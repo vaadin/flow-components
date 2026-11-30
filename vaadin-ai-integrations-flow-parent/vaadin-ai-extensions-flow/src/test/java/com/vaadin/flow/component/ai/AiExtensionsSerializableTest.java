@@ -13,14 +13,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.testutil.ClassesSerializableTest;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 class AiExtensionsSerializableTest extends ClassesSerializableTest {
 
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            AiComponentsFeatureFlagProvider.AI_COMPONENTS);
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
 
@@ -43,7 +39,6 @@ class AiExtensionsSerializableTest extends ClassesSerializableTest {
                 // AiController — intentionally not serializable; restored
                 // via reconnect()
                 "com\\.vaadin\\.flow\\.component\\.ai\\.orchestrator\\.AiController",
-                "com\\.vaadin\\.flow\\.component\\.ai\\.AiComponentsFeatureFlagProvider",
                 "com\\.vaadin\\.flow\\.component\\.ai\\.orchestrator\\.AiOrchestrator\\$Reconnector",
                 "com\\.vaadin\\.flow\\.component\\.ai\\.orchestrator\\.AiOrchestrator\\$Builder",
                 // Static utility class with anonymous ToolSpec instances —
