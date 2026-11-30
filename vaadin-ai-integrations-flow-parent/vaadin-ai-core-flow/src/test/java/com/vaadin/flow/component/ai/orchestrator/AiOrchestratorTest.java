@@ -49,8 +49,6 @@ import org.slf4j.event.Level;
 import com.github.valfirst.slf4jtest.TestLogger;
 import com.github.valfirst.slf4jtest.TestLoggerFactory;
 import com.vaadin.flow.component.UIDetachedException;
-import com.vaadin.flow.component.ai.AiComponentsExperimentalFeatureException;
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
@@ -68,7 +66,6 @@ import com.vaadin.flow.component.upload.UploadManager;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.server.streams.UploadHandler;
 import com.vaadin.flow.signals.local.ValueSignal;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 import reactor.core.publisher.Flux;
@@ -78,9 +75,6 @@ import tools.jackson.databind.JsonNode;
 class AiOrchestratorTest {
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            AiComponentsFeatureFlagProvider.AI_COMPONENTS);
 
     private LlmProvider mockProvider;
     private AiMessageList mockMessageList;
@@ -3849,29 +3843,6 @@ class AiOrchestratorTest {
             // no handling needed, the warning is the subject
         });
         assertBuilderWarning("attachmentClickListener");
-    }
-
-    @Test
-    void prompt_withFeatureFlagDisabled_throwsExperimentalFeatureException() {
-        featureFlagExtension.disableFeature();
-        var orchestrator = AiOrchestrator.builder(mockProvider, null).build();
-
-        Assertions.assertThrows(AiComponentsExperimentalFeatureException.class,
-                () -> orchestrator.prompt("Hello"));
-    }
-
-    @Test
-    void prompt_featureFlagIsCheckedOncePerOrchestrator() {
-        Mockito.when(
-                mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
-                .thenReturn(Flux.just("Response"));
-        var orchestrator = AiOrchestrator.builder(mockProvider, null).build();
-        orchestrator.prompt("Hello");
-
-        featureFlagExtension.disableFeature();
-
-        Assertions.assertDoesNotThrow(() -> orchestrator.prompt("Again"),
-                "The feature flag is checked once, not on every prompt");
     }
 
     @Test
