@@ -27,13 +27,11 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.ui.AiFileReceiver;
 import com.vaadin.flow.component.ai.ui.AiMessage;
 import com.vaadin.flow.component.ai.ui.AiMessageList;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 import reactor.core.publisher.Flux;
@@ -41,9 +39,6 @@ import reactor.core.publisher.Flux;
 class AttachmentListenerTest {
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            AiComponentsFeatureFlagProvider.AI_COMPONENTS);
 
     private LlmProvider mockProvider;
     private AiMessageList mockMessageList;

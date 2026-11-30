@@ -49,7 +49,6 @@ import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.orchestrator.AiController;
 import com.vaadin.flow.component.ai.orchestrator.AiOrchestrator;
@@ -59,7 +58,6 @@ import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.provider.ResponseMetadata;
 import com.vaadin.flow.component.ai.provider.SpringAiLlmProvider;
 import com.vaadin.flow.internal.JacksonUtils;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 /**
@@ -155,8 +153,6 @@ public final class AiBenchmark implements BeforeAllCallback, BeforeEachCallback,
     private static ChatModel chatModel;
 
     private final MockUIExtension ui = new MockUIExtension();
-    private final EnableFeatureFlagExtension featureFlag = new EnableFeatureFlagExtension(
-            AiComponentsFeatureFlagProvider.AI_COMPONENTS);
 
     private String subject;
     private Tally runTally;
@@ -179,7 +175,6 @@ public final class AiBenchmark implements BeforeAllCallback, BeforeEachCallback,
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        featureFlag.beforeEach(context);
         ui.beforeEach(context);
         // Every conversation creates its own provider, and each provider warns
         // on its first turn that a response produced on a background thread
@@ -192,7 +187,6 @@ public final class AiBenchmark implements BeforeAllCallback, BeforeEachCallback,
     @Override
     public void afterEach(ExtensionContext context) {
         ui.afterEach(context);
-        featureFlag.afterEach(context);
     }
 
     @Override

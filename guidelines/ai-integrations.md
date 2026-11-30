@@ -280,15 +280,6 @@ The group has no `-testbench` module and, apart from `FormFieldMarker`'s
 - Never send secrets to the LLM — `FormAiController` auto-ignores password
   fields; preserve that property for new field handling.
 
-## Feature flag
-
-The umbrella flag `aiComponents` gates the whole group. Unlike a component
-flag it is checked in exactly one place — `AiOrchestrator` on the first
-prompt (the orchestrator has no attach lifecycle) — and the result is
-memoized per instance. The extensions module has no checks of its own: the
-controllers are only reachable through the orchestrator. A new entry point
-that bypasses the orchestrator needs its own check.
-
 ## Client-side contracts
 
 There are no connectors. The one client integration, `FormFieldMarker`,
@@ -300,8 +291,7 @@ component's page-global defaults, so multiple controllers on a page cannot
 clobber each other.
 
 Contracts of the AI-related web components that the server side must
-respect (none of them is client-side feature-flagged — gating is
-server-side only):
+respect:
 
 - Streaming renders by resending the **full accumulated text**, not deltas:
   `vaadin-markdown` diffs the new content into the existing DOM, and
@@ -322,9 +312,7 @@ server-side only):
 ## Testing
 
 - Unit and integration tests use the same JUnit setup as the rest of the
-  repo. Both published modules need the Mockito java-agent `surefire.argLine`
-  (already in the poms) because `EnableFeatureFlagExtension` uses
-  `mockStatic`.
+  repo.
 - No unit or integration test uses a real LLM or API key. Unit tests mock `LlmProvider`
   (`Flux.just(...)` + `ArgumentCaptor<LlmRequest>` to assert the built
   request); provider tests mock the vendor model types and hand-build
