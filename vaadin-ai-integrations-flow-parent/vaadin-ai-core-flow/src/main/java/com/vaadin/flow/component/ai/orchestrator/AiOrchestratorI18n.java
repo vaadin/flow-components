@@ -28,7 +28,7 @@ import java.io.Serializable;
  * {@link AiOrchestrator.Builder#withAssistantName(String)}.
  *
  * @author Vaadin Ltd
- * @since 25.5
+ * @since 25.4
  * @see AiOrchestrator.Builder#withI18n(AiOrchestratorI18n)
  */
 public class AiOrchestratorI18n implements Serializable {
