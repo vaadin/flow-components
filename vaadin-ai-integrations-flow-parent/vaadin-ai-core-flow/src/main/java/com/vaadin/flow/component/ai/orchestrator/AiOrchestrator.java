@@ -1600,7 +1600,7 @@ public class AiOrchestrator implements Serializable {
          * @param i18n
          *            the texts to use, not {@code null}
          * @return this builder
-         * @since 25.5
+         * @since 25.4
          */
         public Builder withI18n(AiOrchestratorI18n i18n) {
             Objects.requireNonNull(i18n,
