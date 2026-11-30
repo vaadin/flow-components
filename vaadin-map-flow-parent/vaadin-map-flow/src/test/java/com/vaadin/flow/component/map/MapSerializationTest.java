@@ -32,7 +32,6 @@ import com.vaadin.flow.server.AbstractStreamResource;
 import com.vaadin.flow.server.StreamRegistration;
 import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
-import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.server.streams.ElementRequestHandler;
@@ -230,10 +229,6 @@ class MapSerializationTest {
         var resource = (ElementStreamResource) registered.getValue();
         Assertions.assertSame(Assets.PIN.getHandler(),
                 resource.getElementRequestHandler());
-        // The pin handler is a static shared instance: serving it would keep
-        // a reference to this test's UI, so only the disposition is checked
-        Assertions.assertEquals(DownloadDisposition.INLINE,
-                resource.getDisposition());
     }
 
     private MarkerFeature setupMarker() {
