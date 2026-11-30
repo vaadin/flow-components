@@ -27,7 +27,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import com.vaadin.flow.component.icon.SvgIcon;
 import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
-import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadEvent;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
@@ -222,16 +221,18 @@ class SvgIconTest {
     @Test
     void setSrcDownloadHandler_servedInline_handlerNotChanged()
             throws Exception {
-        InputStreamDownloadHandler handler = DownloadHandler.fromInputStream(
-                event -> DownloadResponse.error(500), "image.svg");
+        InputStreamDownloadHandler handler = DownloadHandler
+                .fromInputStream(event -> new DownloadResponse(
+                        new ByteArrayInputStream(new byte[] { 1 }), "image.svg",
+                        "image/svg+xml", 1), "image.svg");
         var icon = new SvgIcon(handler);
         ui.add(icon);
 
         var resource = (ElementStreamResource) ui.getSession()
                 .getResourceRegistry().getResource(URI.create(icon.getSrc()))
                 .orElseThrow();
-        Assertions.assertEquals(DownloadDisposition.INLINE,
-                resource.getDisposition());
+        Assertions.assertEquals("inline; filename=\"image.svg\"",
+                DownloadHandlerTestUtil.servedContentDisposition(resource));
         Assertions.assertEquals("attachment; filename=\"image.svg\"",
                 DownloadHandlerTestUtil.servedContentDisposition(handler,
                         resource.getOwner()),

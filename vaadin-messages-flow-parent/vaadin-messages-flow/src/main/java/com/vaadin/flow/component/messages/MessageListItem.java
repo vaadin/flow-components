@@ -38,7 +38,6 @@ import com.vaadin.flow.server.StreamRegistration;
 import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.streams.DownloadDisposition;
-import com.vaadin.flow.server.streams.DownloadEvent;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
 
@@ -534,12 +533,6 @@ public class MessageListItem implements Serializable {
      * <p>
      * Setting the image as a resource with this method overrides the image URL
      * set with {@link MessageListItem#setUserImage(String)}.
-     * <p>
-     * The content is served inline, so that the browser shows it: a file name
-     * the handler gives with {@link DownloadEvent#fileName(String)}, as the
-     * built-in handlers do, is sent with a <code>Content-Disposition:
-     * inline</code> header. A handler that asks for <code>attachment</code>
-     * itself keeps that choice.
      * <p>
      * The handler is registered as a resource of the message list that the item
      * belongs to while the list is attached, and is unregistered when the list

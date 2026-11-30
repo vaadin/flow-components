@@ -26,6 +26,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
 import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinResponse;
+import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.communication.StreamRequestHandler;
 import com.vaadin.flow.server.streams.ElementRequestHandler;
@@ -81,6 +82,8 @@ public final class DownloadHandlerTestUtil {
         VaadinResponse response = Mockito.mock(VaadinResponse.class);
         Mockito.when(response.getOutputStream())
                 .thenReturn(new ByteArrayOutputStream());
+        Mockito.when(response.getService())
+                .thenReturn(Mockito.mock(VaadinService.class));
         AtomicReference<String> header = new AtomicReference<>();
         Mockito.doAnswer(invocation -> {
             header.set(invocation.getArgument(1));

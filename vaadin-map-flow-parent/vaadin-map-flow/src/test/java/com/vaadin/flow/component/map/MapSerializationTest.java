@@ -8,6 +8,7 @@
  */
 package com.vaadin.flow.component.map;
 
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
@@ -31,7 +32,6 @@ import com.vaadin.flow.server.AbstractStreamResource;
 import com.vaadin.flow.server.StreamRegistration;
 import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
-import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.server.streams.ElementRequestHandler;
@@ -159,8 +159,10 @@ class MapSerializationTest {
     @Test
     void serializeIcon_handlerServedInline() throws Exception {
         Icon.Options options = new Icon.Options();
-        InputStreamDownloadHandler handler = DownloadHandler.fromInputStream(
-                event -> DownloadResponse.error(500), "custom.png");
+        InputStreamDownloadHandler handler = DownloadHandler
+                .fromInputStream(event -> new DownloadResponse(
+                        new ByteArrayInputStream(new byte[] { 1 }),
+                        "custom.png", "image/png", 1), "custom.png");
         options.setImg(handler);
         MarkerFeature marker = new MarkerFeature();
         marker.setIcon(new Icon(options));
@@ -171,9 +173,9 @@ class MapSerializationTest {
                 .forClass(AbstractStreamResource.class);
         Mockito.verify(streamResourceRegistryMock, Mockito.times(1))
                 .registerResource(registered.capture());
-        Assertions.assertEquals(DownloadDisposition.INLINE,
-                ((ElementStreamResource) registered.getValue())
-                        .getDisposition(),
+        Assertions.assertEquals("inline; filename=\"custom.png\"",
+                DownloadHandlerTestUtil.servedContentDisposition(
+                        (ElementStreamResource) registered.getValue()),
                 "Map images should be served inline");
         Assertions.assertEquals("attachment; filename=\"custom.png\"",
                 DownloadHandlerTestUtil.servedContentDisposition(handler,
@@ -209,7 +211,8 @@ class MapSerializationTest {
     }
 
     @Test
-    void detachMap_reattachMap_streamResourceRegisteredAgain() {
+    void detachMap_reattachMap_streamResourceRegisteredAgain()
+            throws Exception {
         // Sync a marker with an icon to register the stream resource
         setupMarker();
         ui.fakeClientCommunication();
@@ -227,8 +230,8 @@ class MapSerializationTest {
         var resource = (ElementStreamResource) registered.getValue();
         Assertions.assertSame(Assets.PIN.getHandler(),
                 resource.getElementRequestHandler());
-        Assertions.assertEquals(DownloadDisposition.INLINE,
-                resource.getDisposition());
+        Assertions.assertEquals("inline; filename=\"pin.png\"",
+                DownloadHandlerTestUtil.servedContentDisposition(resource));
     }
 
     private MarkerFeature setupMarker() {

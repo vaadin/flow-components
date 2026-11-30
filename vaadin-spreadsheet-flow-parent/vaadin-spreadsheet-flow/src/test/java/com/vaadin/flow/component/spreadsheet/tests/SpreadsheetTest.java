@@ -10,6 +10,7 @@ package com.vaadin.flow.component.spreadsheet.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.spreadsheet.Spreadsheet;
 import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
-import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.server.streams.InputStreamDownloadHandler;
@@ -25,6 +25,9 @@ import com.vaadin.tests.DownloadHandlerTestUtil;
 import com.vaadin.tests.MockUIExtension;
 
 class SpreadsheetTest {
+    @RegisterExtension
+    final MockUIExtension ui = new MockUIExtension();
+
     @Test
     void setId_getId_returnsId() {
         var spreadsheet = new Spreadsheet();
@@ -32,13 +35,12 @@ class SpreadsheetTest {
         assertEquals("foo", spreadsheet.getId().orElse(null));
     }
 
-    @RegisterExtension
-    final MockUIExtension ui = new MockUIExtension();
-
     @Test
     void setResource_servedInline_handlerNotChanged() throws Exception {
-        InputStreamDownloadHandler handler = DownloadHandler.fromInputStream(
-                event -> DownloadResponse.error(500), "chart.png");
+        InputStreamDownloadHandler handler = DownloadHandler
+                .fromInputStream(event -> new DownloadResponse(
+                        new ByteArrayInputStream(new byte[] { 1 }), "chart.png",
+                        "image/png", 1), "chart.png");
         var spreadsheet = new Spreadsheet() {
             {
                 setResource("chart", handler);
@@ -50,7 +52,8 @@ class SpreadsheetTest {
                 .getResourceRegistry().getResource(URI.create(spreadsheet
                         .getElement().getAttribute("resource-chart")))
                 .orElseThrow();
-        assertEquals(DownloadDisposition.INLINE, resource.getDisposition());
+        assertEquals("inline; filename=\"chart.png\"",
+                DownloadHandlerTestUtil.servedContentDisposition(resource));
         assertEquals("attachment; filename=\"chart.png\"",
                 DownloadHandlerTestUtil.servedContentDisposition(handler,
                         resource.getOwner()),
