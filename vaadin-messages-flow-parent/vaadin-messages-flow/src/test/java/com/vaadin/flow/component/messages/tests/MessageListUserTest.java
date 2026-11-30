@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.messages.MessageList;
-import com.vaadin.flow.component.messages.MessageListTypingIndicatorFeatureFlagProvider;
 import com.vaadin.flow.component.messages.MessageListUser;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.server.AbstractStreamResource;
@@ -36,7 +35,6 @@ import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.server.streams.InputStreamDownloadHandler;
 import com.vaadin.tests.DownloadHandlerTestUtil;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.JsonNode;
@@ -46,10 +44,6 @@ class MessageListUserTest {
 
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            MessageListTypingIndicatorFeatureFlagProvider.TYPING_INDICATOR);
 
     private MessageList messageList;
     private MessageListUser alice;
