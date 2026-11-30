@@ -29,9 +29,11 @@ import com.vaadin.flow.component.messages.MessageList;
 import com.vaadin.flow.component.messages.MessageListUser;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.server.AbstractStreamResource;
+import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.server.streams.InputStreamDownloadHandler;
+import com.vaadin.tests.DownloadHandlerTestUtil;
 import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.JsonNode;
@@ -261,11 +263,18 @@ class MessageListUserTest {
     }
 
     @Test
-    void setImageHandler_servedInline() {
+    void setImageHandler_servedInline_handlerNotChanged() throws Exception {
         alice.setImageHandler(imageHandler);
+        messageList.setTypingUsers(alice);
 
-        Assertions.assertTrue(imageHandler.isInline(),
-                "Expected the image to be served inline");
+        var resource = (StreamResourceRegistry.ElementStreamResource) resolveImage(
+                alice.getImage()).orElseThrow();
+        Assertions.assertEquals("inline; filename=\"alice.png\"",
+                DownloadHandlerTestUtil.servedContentDisposition(resource));
+        Assertions.assertEquals("attachment; filename=\"alice.png\"",
+                DownloadHandlerTestUtil.servedContentDisposition(imageHandler,
+                        resource.getOwner()),
+                "The given handler should not be changed");
     }
 
     @Test
