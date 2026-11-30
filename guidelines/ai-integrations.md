@@ -221,6 +221,15 @@ The group has no `-testbench` module and, apart from `FormFieldMarker`'s
 
 ## LLM tools
 
+- The tools of the built-in controllers are an implementation detail, not
+  public API: a release may rename a tool, change its description, parameters
+  or result, split one tool into two, or merge two into one. Public Javadoc
+  and the vaadin.com docs therefore never name a built-in tool, link an
+  `XxxAiTools` factory (the public ones, `QueryExecutorAiTools` included,
+  are marked as internal), or present overriding or wrapping `getTools()` of
+  a built-in controller as a way to customize it. An application adjusts a
+  built-in controller through the system prompt and the controller's own
+  API.
 - Tool names are `snake_case` and must match `^[a-zA-Z0-9_-]{1,64}$`, and a
   declared parameters schema must be a JSON object (both validated on
   registration, so a broken definition fails fast and names the tool).
