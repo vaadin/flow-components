@@ -34,7 +34,6 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -42,11 +41,8 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.vaadin.experimental.FeatureFlags;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.UIDetachedException;
-import com.vaadin.flow.component.ai.AiComponentsExperimentalFeatureException;
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
@@ -162,11 +158,6 @@ public class AiOrchestrator implements Serializable {
     private static final String DEFAULT_TIMEOUT_ERROR_MESSAGE = "Request timed out. Please try again.";
 
     /**
-     * The feature flag ID for AI components.
-     */
-    static final String FEATURE_FLAG_ID = AiComponentsFeatureFlagProvider.FEATURE_FLAG_ID;
-
-    /**
      * Pattern for valid tool names. Popular LLM APIs (OpenAI, Anthropic, etc.)
      * require tool names to contain only alphanumeric characters, underscores,
      * and hyphens, with a maximum length of 64 characters.
@@ -229,7 +220,6 @@ public class AiOrchestrator implements Serializable {
      * paths do not call it.
      */
     private SubmitDisabler submitDisabler;
-    private final AtomicBoolean featureFlagChecked = new AtomicBoolean(false);
 
     /**
      * Creates a new AI orchestrator.
@@ -587,7 +577,6 @@ public class AiOrchestrator implements Serializable {
     private void processUserInput(String userMessage,
             List<AiAttachment> explicitAttachments) {
         var ui = UI.getCurrentOrThrow();
-        checkFeatureFlag(ui);
 
         var attachments = getAttachmentsToProcess(explicitAttachments);
         if (requestInterceptor != null) {
@@ -1048,19 +1037,6 @@ public class AiOrchestrator implements Serializable {
             throw new IllegalArgumentException("Tool '" + tool.getName()
                     + "' has a parameters schema that is not a JSON object.");
         }
-    }
-
-    private void checkFeatureFlag(UI ui) {
-        if (featureFlagChecked.get()) {
-            return;
-        }
-        FeatureFlags featureFlags = FeatureFlags
-                .get(ui.getSessionOrThrow().getService().getContext());
-        if (!featureFlags.isEnabled(FEATURE_FLAG_ID)) {
-            throw new AiComponentsExperimentalFeatureException(
-                    "AiOrchestrator");
-        }
-        featureFlagChecked.set(true);
     }
 
     /**

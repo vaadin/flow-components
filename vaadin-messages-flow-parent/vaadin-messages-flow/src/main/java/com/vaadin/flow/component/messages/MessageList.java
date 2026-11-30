@@ -23,8 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
-import com.vaadin.experimental.FeatureFlags;
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEvent;
 import com.vaadin.flow.component.ComponentEventListener;
@@ -34,7 +32,6 @@ import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.SignalPropertySupport;
 import com.vaadin.flow.component.Tag;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
@@ -72,14 +69,11 @@ public class MessageList extends Component implements HasStyle, HasSize,
 
     private static final String TYPING_INDICATOR_TYPE_PROPERTY = "_typingIndicatorType";
 
-    private static final String AI_COMPONENTS_FEATURE_FLAG_ID = "aiComponents";
-
     private List<MessageListItem> items = new ArrayList<>();
     private final BeforeClientResponseAction clientUpdate = new BeforeClientResponseAction(
             this, this::updateClient);
     private boolean pendingUpdate = false;
     private Integer pendingAddItemsIndex;
-    private boolean typingIndicatorUsed = false;
     private MessageListI18n i18n;
     private MessageListTypingIndicatorType typingIndicatorType = MessageListTypingIndicatorType.DEFAULT;
 
@@ -387,10 +381,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
 
     /**
      * Gets the users that are currently typing.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @return an unmodifiable view of the users that are currently typing,
      *         empty by default
@@ -407,10 +397,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * <p>
      * The message list does not remove the users on its own. It is up to the
      * application to clear them once the users have stopped typing.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @param typingUsers
      *            the users that are currently typing, not {@code null} and not
@@ -418,7 +404,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * @since 25.3
      */
     public void setTypingUsers(List<MessageListUser> typingUsers) {
-        useTypingIndicator();
         typingUsersSupport.set(typingUsers);
     }
 
@@ -429,10 +414,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * <p>
      * The message list does not remove the users on its own. It is up to the
      * application to clear them once the users have stopped typing.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @param typingUsers
      *            the users that are currently typing, none of which can be
@@ -455,10 +436,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * While a signal is bound, any attempt to modify the typing users manually
      * through {@link #setTypingUsers(List)} throws a
      * {@link BindingActiveException}.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @param <S>
      *            the type of signal holding individual users
@@ -471,7 +448,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      */
     public <S extends Signal<MessageListUser>> SignalBinding<List<MessageListUser>> bindTypingUsers(
             Signal<List<S>> typingUsersSignal) {
-        useTypingIndicator();
         Objects.requireNonNull(typingUsersSignal, "Signal cannot be null");
         return typingUsersSupport.bind(() -> typingUsersSignal.get().stream()
                 .map(Signal::get).toList());
@@ -515,10 +491,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
 
     /**
      * Gets the style in which the typing indicator is rendered.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @return the typing indicator type,
      *         {@link MessageListTypingIndicatorType#DEFAULT} by default
@@ -533,10 +505,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * applied right away, also when the typing indicator is currently
      * displayed. By default, the typing indicator is rendered in the
      * {@link MessageListTypingIndicatorType#DEFAULT} style.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @param typingIndicatorType
      *            the typing indicator type, not {@code null}
@@ -544,7 +512,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      */
     public void setTypingIndicatorType(
             MessageListTypingIndicatorType typingIndicatorType) {
-        useTypingIndicator();
         Objects.requireNonNull(typingIndicatorType,
                 "Can't set null typing indicator type to MessageList.");
         this.typingIndicatorType = typingIndicatorType;
@@ -562,10 +529,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * Note: updating the object properties after getting the i18n object does
      * not update the component. Set the object again with
      * {@link #setI18n(MessageListI18n)} to apply the changes.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @return the i18n object, or {@code null} if no i18n object has been set
      * @since 25.3
@@ -581,17 +544,12 @@ public class MessageList extends Component implements HasStyle, HasSize,
      * <p>
      * Note: updating the object properties after setting the i18n object does
      * not update the component. Set the object again to apply the changes.
-     * <p>
-     * This API is experimental and needs to be enabled with the
-     * {@code com.vaadin.experimental.messageListTypingIndicator} or
-     * {@code com.vaadin.experimental.aiComponents} feature flag.
      *
      * @param i18n
      *            the i18n object, not {@code null}
      * @since 25.3
      */
     public void setI18n(MessageListI18n i18n) {
-        useTypingIndicator();
         this.i18n = Objects.requireNonNull(i18n,
                 "The i18n object should not be null");
         var typingIndicatorText = i18n.getTypingIndicatorText();
@@ -600,42 +558,6 @@ public class MessageList extends Component implements HasStyle, HasSize,
         } else {
             getElement().setProperty(TYPING_INDICATOR_TEXT_PROPERTY,
                     typingIndicatorText);
-        }
-    }
-
-    /**
-     * Marks the typing indicator API as used and checks that its feature flag
-     * is enabled. While the component is detached, the check is deferred to the
-     * attach, which is the earliest point where the feature flags can be
-     * resolved.
-     */
-    private void useTypingIndicator() {
-        typingIndicatorUsed = true;
-        getUI().ifPresent(this::checkTypingIndicatorFeatureFlag);
-    }
-
-    @Override
-    protected void onAttach(AttachEvent attachEvent) {
-        super.onAttach(attachEvent);
-        if (typingIndicatorUsed) {
-            checkTypingIndicatorFeatureFlag(attachEvent.getUI());
-        }
-    }
-
-    /**
-     * Checks that the typing indicator feature flag is enabled, and throws
-     * otherwise.
-     *
-     * @param ui
-     *            the UI to resolve the feature flags from
-     */
-    private void checkTypingIndicatorFeatureFlag(UI ui) {
-        var featureFlags = FeatureFlags
-                .get(ui.getSessionOrThrow().getService().getContext());
-        if (!featureFlags.isEnabled(
-                MessageListTypingIndicatorFeatureFlagProvider.FEATURE_FLAG_ID)
-                && !featureFlags.isEnabled(AI_COMPONENTS_FEATURE_FLAG_ID)) {
-            throw new MessageListTypingIndicatorExperimentalFeatureException();
         }
     }
 
