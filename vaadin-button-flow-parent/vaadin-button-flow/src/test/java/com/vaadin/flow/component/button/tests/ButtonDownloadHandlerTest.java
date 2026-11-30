@@ -16,6 +16,7 @@
 package com.vaadin.flow.component.button.tests;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -28,10 +29,12 @@ import org.mockito.Mockito;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
 import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinResponse;
 import com.vaadin.flow.server.communication.StreamRequestHandler;
 import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.tests.DownloadHandlerTestUtil;
 import com.vaadin.tests.MockUIExtension;
 
 class ButtonDownloadHandlerTest {
@@ -39,8 +42,10 @@ class ButtonDownloadHandlerTest {
     MockUIExtension ui = new MockUIExtension();
 
     private final AtomicInteger downloads = new AtomicInteger();
-    private final DownloadHandler handler = event -> downloads
-            .incrementAndGet();
+    private final DownloadHandler handler = event -> {
+        downloads.incrementAndGet();
+        event.fileName("report.pdf");
+    };
 
     private Div parent;
     private Button button;
@@ -56,6 +61,14 @@ class ButtonDownloadHandlerTest {
     @Test
     void enabled_served() throws IOException {
         Assertions.assertTrue(requestDownload());
+    }
+
+    @Test
+    void defaultTarget_servedAsAttachment() throws IOException {
+        Assertions.assertEquals(DownloadTarget.SAVE_AS_FILE,
+                button.getDownloadTarget());
+        Assertions.assertEquals("attachment; filename=\"report.pdf\"",
+                servedContentDisposition());
     }
 
     @Test
@@ -127,7 +140,7 @@ class ButtonDownloadHandlerTest {
     }
 
     @Test
-    void handlerAndTargetConstructor_newTab() {
+    void handlerAndTargetConstructor_newTab() throws IOException {
         parent.remove(button);
         button = new Button("Report", handler, DownloadTarget.NEW_TAB);
         parent.add(button);
@@ -136,31 +149,34 @@ class ButtonDownloadHandlerTest {
         Assertions.assertSame(handler, button.getDownloadHandler());
         Assertions.assertEquals(DownloadTarget.NEW_TAB,
                 button.getDownloadTarget());
-        ui.fakeClientCommunication();
-        Assertions.assertEquals(1, downloadAttributes().count());
+        Assertions.assertEquals("inline; filename=\"report.pdf\"",
+                servedContentDisposition());
     }
 
     @Test
-    void targetChanged_handlerKeptAndRegisteredAgain() {
-        ui.fakeClientCommunication();
-        String saveAsFileAttribute = downloadAttributes().findFirst()
-                .orElseThrow();
-
+    void targetChanged_handlerKeptAndServedForNewTarget() throws IOException {
         button.setDownloadTarget(DownloadTarget.NEW_TAB);
 
         Assertions.assertSame(handler, button.getDownloadHandler());
         ui.fakeClientCommunication();
         Assertions.assertEquals(1, downloadAttributes().count());
-        Assertions.assertNotEquals(saveAsFileAttribute,
-                downloadAttributes().findFirst().orElseThrow());
+        Assertions.assertEquals("inline; filename=\"report.pdf\"",
+                servedContentDisposition());
 
         button.setDownloadHandler(null);
         button.setDownloadHandler(handler);
 
         Assertions.assertEquals(DownloadTarget.NEW_TAB,
                 button.getDownloadTarget());
+        Assertions.assertEquals("inline; filename=\"report.pdf\"",
+                servedContentDisposition());
+
+        button.setDownloadTarget(DownloadTarget.SAVE_AS_FILE);
+
         ui.fakeClientCommunication();
         Assertions.assertEquals(1, downloadAttributes().count());
+        Assertions.assertEquals("attachment; filename=\"report.pdf\"",
+                servedContentDisposition());
     }
 
     @Test
@@ -196,6 +212,19 @@ class ButtonDownloadHandlerTest {
             Mockito.verify(response).sendError(403, "Resource not available");
         }
         return served;
+    }
+
+    /**
+     * Serves the button's download resource and returns the
+     * {@code Content-Disposition} header of the response.
+     */
+    private String servedContentDisposition() throws IOException {
+        String url = downloadAttributes().map(button.getElement()::getAttribute)
+                .findFirst().orElseThrow();
+        ElementStreamResource resource = (ElementStreamResource) ui.getSession()
+                .getResourceRegistry().getResource(URI.create(url))
+                .orElseThrow();
+        return DownloadHandlerTestUtil.servedContentDisposition(resource);
     }
 
     // Each registered download handler is kept as a stream resource attribute
