@@ -30,6 +30,7 @@ public class PdfViewerPage extends Div {
     public PdfViewerPage() {
         var viewer = new PdfViewer();
         viewer.setHeight("500px");
+        viewer.setToolbarCollapsible(true);
 
         add(viewer);
 

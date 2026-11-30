@@ -67,14 +67,14 @@ public class PdfViewerIT extends AbstractComponentIT {
     }
 
     @Test
-    public void toggleToolbar_toolbarCollapsed() {
-        Assert.assertFalse(viewer.isToolbarCollapsed());
+    public void toggleToolbar_toolbarVisibleToggled() {
+        Assert.assertTrue(viewer.isToolbarVisible());
 
         viewer.toggleToolbar();
-        Assert.assertTrue(viewer.isToolbarCollapsed());
+        Assert.assertFalse(viewer.isToolbarVisible());
 
         viewer.toggleToolbar();
-        Assert.assertFalse(viewer.isToolbarCollapsed());
+        Assert.assertTrue(viewer.isToolbarVisible());
     }
 
     @Test
