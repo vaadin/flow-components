@@ -21,9 +21,11 @@ import java.util.Objects;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Factory for creating reusable database {@link LlmProvider.ToolSpec}
- * instances. These tools can be used by any controller that works with a
- * {@link QueryExecutor}.
+ * Factory for the database {@link LlmProvider.ToolSpec} instances shared by the
+ * built-in controllers that work with a {@link QueryExecutor}.
+ * <p>
+ * For internal use only. May be renamed or removed in a future release.
+ * </p>
  *
  * @author Vaadin Ltd
  * @since 25.3

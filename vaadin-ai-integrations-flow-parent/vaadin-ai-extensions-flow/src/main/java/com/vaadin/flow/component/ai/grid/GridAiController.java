@@ -34,11 +34,9 @@ import tools.jackson.databind.JsonNode;
  * AI controller for populating a {@link Grid Grid&lt;AiDataRow&gt;} with
  * database data via LLM tool calls. Attach it to an {@link AiOrchestrator} via
  * {@link AiOrchestrator.Builder#withController(AiController)} to expose its
- * tools to the LLM. Workflow instructions are delivered through the description
- * of the {@code get_grid_instructions} tool, which the LLM reads as part of the
- * tool manifest. The controller's workflow tells the model that where an
- * application's system prompt conflicts with it, the system prompt wins, so a
- * step can be adjusted without subclassing.
+ * tools to the LLM. The controller gives the model a workflow to follow and
+ * tells it that the application's system prompt wins where the two conflict, so
+ * the system prompt is the place to adjust a step.
  *
  * <pre>
  * var grid = new Grid&lt;AiDataRow&gt;();
@@ -103,10 +101,8 @@ import tools.jackson.databind.JsonNode;
  *
  * @author Vaadin Ltd
  * @see AiDataRow
- * @see GridAiTools
  * @see GridRenderer
  * @see GridState
- * @see QueryExecutorAiTools
  * @since 25.3
  */
 public class GridAiController implements AiController {
@@ -163,6 +159,16 @@ public class GridAiController implements AiController {
                 "QueryExecutor must not be null");
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The returned tools are an implementation detail of this controller. Their
+     * names, descriptions, parameters and results can change in any release,
+     * and so can the way the work is split between them. Changing, wrapping or
+     * filtering them, for example in an override of this method, is the
+     * application's own responsibility.
+     * </p>
+     */
     @Override
     public List<LlmProvider.ToolSpec> getTools() {
         var tools = new ArrayList<LlmProvider.ToolSpec>();

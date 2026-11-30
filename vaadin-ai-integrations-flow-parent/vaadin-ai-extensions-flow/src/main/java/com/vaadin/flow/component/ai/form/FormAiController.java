@@ -64,10 +64,10 @@ import tools.jackson.databind.JsonNode;
  * withController(...)}.
  * <p>
  * The controller's workflow tells the model that where an application's system
- * prompt conflicts with a workflow step, the system prompt wins, so a step can
- * be adjusted without subclassing. That precedence covers the workflow steps
- * only: the conventions guarding hidden values and user-supplied content stay
- * in force whatever the system prompt says.
+ * prompt conflicts with a workflow step, the system prompt wins, so the system
+ * prompt is the place to adjust a step. That precedence covers the workflow
+ * steps only: the conventions guarding hidden values and user-supplied content
+ * stay in force whatever the system prompt says.
  *
  * <pre>
  * var controller = new FormAiController(formLayout, binder);
@@ -682,9 +682,9 @@ public class FormAiController implements AiController {
      * Use this for fields the AI must not read or write (internal IDs, PII).
      * Password fields are excluded automatically and do not need to be ignored.
      * <p>
-     * The field is kept out of the form state and the {@code fill_form}
-     * response entirely, so the LLM does not even learn it exists. It can still
-     * be exposed through a bean-level cross-field validator: a
+     * The field is kept out of the form state and the fill results the LLM
+     * receives, so the LLM does not even learn it exists. It can still be
+     * exposed through a bean-level cross-field validator: a
      * {@code binder.withValidator((bean, ctx) -> ...)} rule reads the whole
      * bean, so a rejection message it builds is sent to the LLM as-is. Such a
      * message must not reveal anything about an ignored field — neither its
@@ -795,11 +795,11 @@ public class FormAiController implements AiController {
 
     /**
      * Replaces the meaning the LLM is given for one confidence level,
-     * overriding the built-in wording in the {@code fill_form} tool
-     * description. Levels not touched keep their defaults: {@code high} means
-     * the value is written in the document and copied as it is, {@code medium}
-     * that it follows from the document but needed some interpretation, and
-     * {@code low} that the document is unclear or the value is a guess.
+     * overriding the built-in wording. Levels not touched keep their defaults:
+     * {@code high} means the value is written in the document and copied as it
+     * is, {@code medium} that it follows from the document but needed some
+     * interpretation, and {@code low} that the document is unclear or the value
+     * is a guess.
      *
      * @param level
      *            the level to describe, not {@code null}
@@ -1276,6 +1276,16 @@ public class FormAiController implements AiController {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The returned tools are an implementation detail of this controller. Their
+     * names, descriptions, parameters and results can change in any release,
+     * and so can the way the work is split between them. Changing, wrapping or
+     * filtering them, for example in an override of this method, is the
+     * application's own responsibility.
+     * </p>
+     */
     @Override
     public List<LlmProvider.ToolSpec> getTools() {
         var tools = new ArrayList<LlmProvider.ToolSpec>();
