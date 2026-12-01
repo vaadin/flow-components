@@ -34,7 +34,6 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -42,15 +41,13 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.vaadin.experimental.FeatureFlags;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.UIDetachedException;
-import com.vaadin.flow.component.ai.AiComponentsExperimentalFeatureException;
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.provider.ResponseMetadata;
+import com.vaadin.flow.component.ai.provider.ToolException;
 import com.vaadin.flow.component.ai.ui.AiFileReceiver;
 import com.vaadin.flow.component.ai.ui.AiInput;
 import com.vaadin.flow.component.ai.ui.AiMessage;
@@ -101,9 +98,10 @@ import tools.jackson.databind.json.JsonMapper;
  *         .builder(llmProvider, systemPrompt).withInput(messageInput) // optional
  *         .withMessageList(messageList) // optional
  *         .withFileReceiver(uploadManager) // optional
- *         .withTools(toolObj) // optional, for @Tool annotations
+ *         .withController(controller) // optional
  *         .withUserName(userName) // optional
  *         .withAssistantName(assistantName) // optional
+ *         .withI18n(i18n) // optional
  *         .withResponseListener(e -&gt; save(e.getResponse())) // optional
  *         .withHistory(savedHistory, savedAttachments) // optional, for restore
  *         .build();
@@ -117,13 +115,13 @@ import tools.jackson.databind.json.JsonMapper;
  * {@link Builder#withResponseListener(ResponseListener)}.
  * </p>
  * <p>
- * <b>Serialization:</b> The LLM provider and tool objects are not serialized
- * (they are transient). After deserialization, call
+ * <b>Serialization:</b> The LLM provider, the controller and tool objects are
+ * not serialized (they are transient). After deserialization, call
  * {@link #reconnect(LlmProvider)} to restore transient dependencies and replay
  * the conversation history onto the new provider:
  *
  * <pre>
- * orchestrator.reconnect(provider).withTools(toolObj) // optional
+ * orchestrator.reconnect(provider).withController(controller) // optional
  *         .withAttachments(attachmentsByMsgId) // optional
  *         .apply();
  * </pre>
@@ -147,14 +145,17 @@ public class AiOrchestrator implements Serializable {
 
     /**
      * Shown in the message list in place of, or after, the assistant's answer
-     * when a turn fails for a reason the user cannot act on.
+     * when a turn fails for a reason the user cannot act on, unless
+     * {@link AiOrchestratorI18n#getErrorMessage()} is set.
      */
-    private static final String GENERIC_ERROR_MESSAGE = "An error occurred. Please try again.";
+    private static final String DEFAULT_ERROR_MESSAGE = "An error occurred. Please try again.";
 
     /**
-     * The feature flag ID for AI components.
+     * Shown in the message list in place of the assistant's answer when the
+     * response times out, unless
+     * {@link AiOrchestratorI18n#getTimeoutErrorMessage()} is set.
      */
-    static final String FEATURE_FLAG_ID = AiComponentsFeatureFlagProvider.FEATURE_FLAG_ID;
+    private static final String DEFAULT_TIMEOUT_ERROR_MESSAGE = "Request timed out. Please try again.";
 
     /**
      * Pattern for valid tool names. Popular LLM APIs (OpenAI, Anthropic, etc.)
@@ -194,6 +195,7 @@ public class AiOrchestrator implements Serializable {
     private transient AiController controller;
     private String userName;
     private String assistantName;
+    private AiOrchestratorI18n i18n;
     private RequestInterceptor requestInterceptor;
     private RequestListener requestListener;
     private AttachmentClickListener attachmentClickListener;
@@ -218,7 +220,6 @@ public class AiOrchestrator implements Serializable {
      * paths do not call it.
      */
     private SubmitDisabler submitDisabler;
-    private final AtomicBoolean featureFlagChecked = new AtomicBoolean(false);
 
     /**
      * Creates a new AI orchestrator.
@@ -343,14 +344,14 @@ public class AiOrchestrator implements Serializable {
 
     /**
      * Returns a {@link Reconnector} to restore transient dependencies after
-     * deserialization. The provider is required; tools and attachments are
-     * optional.
+     * deserialization. The provider is required; the controller and attachments
+     * are optional.
      * <p>
      * Example usage:
      * </p>
      *
      * <pre>
-     * orchestrator.reconnect(provider).withTools(toolObj)
+     * orchestrator.reconnect(provider).withController(controller)
      *         .withAttachments(attachmentsByMsgId).apply();
      * </pre>
      * <p>
@@ -490,11 +491,11 @@ public class AiOrchestrator implements Serializable {
         }, error -> {
             String userMessage;
             if (error instanceof TimeoutException) {
-                userMessage = "Request timed out. Please try again.";
+                userMessage = getTimeoutErrorMessage();
                 LOGGER.warn("LLM request timed out after {} seconds",
                         TIMEOUT_SECONDS);
             } else {
-                userMessage = GENERIC_ERROR_MESSAGE;
+                userMessage = getErrorMessage();
                 LOGGER.error("Error during LLM streaming", error);
             }
             if (messageList != null) {
@@ -576,7 +577,6 @@ public class AiOrchestrator implements Serializable {
     private void processUserInput(String userMessage,
             List<AiAttachment> explicitAttachments) {
         var ui = UI.getCurrentOrThrow();
-        checkFeatureFlag(ui);
 
         var attachments = getAttachmentsToProcess(explicitAttachments);
         if (requestInterceptor != null) {
@@ -650,10 +650,20 @@ public class AiOrchestrator implements Serializable {
             // fireResponseListener (which appends rather than rewrites).
             var message = getOrCreateAssistantMessage(assistantMessage);
             if (message != null) {
-                message.setText(GENERIC_ERROR_MESSAGE);
+                message.setText(getErrorMessage());
             }
             throw t;
         }
+    }
+
+    private String getErrorMessage() {
+        var message = i18n == null ? null : i18n.getErrorMessage();
+        return message == null ? DEFAULT_ERROR_MESSAGE : message;
+    }
+
+    private String getTimeoutErrorMessage() {
+        var message = i18n == null ? null : i18n.getTimeoutErrorMessage();
+        return message == null ? DEFAULT_TIMEOUT_ERROR_MESSAGE : message;
     }
 
     /**
@@ -839,6 +849,7 @@ public class AiOrchestrator implements Serializable {
             }
 
             @Override
+            @SuppressWarnings("deprecation")
             public Object[] tools() {
                 return tools == null ? new Object[0] : tools;
             }
@@ -961,7 +972,7 @@ public class AiOrchestrator implements Serializable {
             // the success path: the failure path already rewrote the
             // assistant message to a generic error message.
             if (messageList != null) {
-                messageList.addMessage(GENERIC_ERROR_MESSAGE, assistantName,
+                messageList.addMessage(getErrorMessage(), assistantName,
                         Collections.emptyList());
             }
             return new ResponseListener.ResponseEvent("", e,
@@ -1028,34 +1039,20 @@ public class AiOrchestrator implements Serializable {
         }
     }
 
-    private void checkFeatureFlag(UI ui) {
-        if (featureFlagChecked.get()) {
-            return;
-        }
-        FeatureFlags featureFlags = FeatureFlags
-                .get(ui.getSessionOrThrow().getService().getContext());
-        if (!featureFlags.isEnabled(FEATURE_FLAG_ID)) {
-            throw new AiComponentsExperimentalFeatureException(
-                    "AiOrchestrator");
-        }
-        featureFlagChecked.set(true);
-    }
-
     /**
      * Fluent API for restoring transient dependencies on an
      * {@link AiOrchestrator} after deserialization. Obtain an instance via
      * {@link AiOrchestrator#reconnect(LlmProvider)}.
      * <p>
      * The provider is specified when the reconnector is created. Optional
-     * transient dependencies (tools, controller, and file attachments) can be
-     * restored via chained methods before calling {@link #apply()}. The
-     * {@code apply()} call replays the existing conversation history onto the
-     * new provider but does not modify the UI.
+     * transient dependencies (controller and file attachments) can be restored
+     * via chained methods before calling {@link #apply()}. The {@code apply()}
+     * call replays the existing conversation history onto the new provider but
+     * does not modify the UI.
      * </p>
      *
      * <pre>
-     * orchestrator.reconnect(provider).withTools(toolObj) // optional
-     *         .withController(controller) // optional
+     * orchestrator.reconnect(provider).withController(controller) // optional
      *         .withAttachments(attachmentsByMsgId) // optional
      *         .apply();
      * </pre>
@@ -1075,11 +1072,49 @@ public class AiOrchestrator implements Serializable {
         /**
          * Sets the objects containing vendor-specific tool-annotated methods
          * that will be available to the LLM.
+         * <p>
+         * The vendor framework runs these tools, so it handles an exception
+         * that a tool throws with its own defaults, not as described in
+         * {@link ToolException}. By default, the raw message of the exception
+         * may be sent to the LLM. See the vendor documentation for how to send
+         * the LLM a message that is safe for it to see, such as LangChain4j's
+         * {@code ToolErrorVisibleToLlmException}.
+         * </p>
+         * <p>
+         * Instead of this method, register the tool objects with the vendor
+         * framework when you create the new provider. For Spring AI, add them
+         * to a {@code ChatClient} and create {@code SpringAiLlmProvider} with
+         * that client:
+         * </p>
+         *
+         * <pre>
+         * var chatClient = ChatClient.builder(chatModel).defaultTools(tools).build();
+         * var provider = new SpringAiLlmProvider(chatClient);
+         * </pre>
+         * <p>
+         * For LangChain4j, add them in the customizer of
+         * {@code LangChain4jLlmProvider}:
+         * </p>
+         *
+         * <pre>
+         * var provider = new LangChain4jLlmProvider(chatModel,
+         *         service -&gt; service.tools(tools));
+         * </pre>
          *
          * @param tools
          *            the objects containing tool methods
          * @return this reconnector
+         * @deprecated Register the tool objects with the vendor framework when
+         *             you create the new provider instead: add them to the
+         *             {@code ChatClient} that you pass to
+         *             {@link com.vaadin.flow.component.ai.provider.SpringAiLlmProvider#SpringAiLlmProvider(org.springframework.ai.chat.client.ChatClient)
+         *             SpringAiLlmProvider(ChatClient)}, or in the customizer of
+         *             {@link com.vaadin.flow.component.ai.provider.LangChain4jLlmProvider
+         *             LangChain4jLlmProvider}. The description of this method
+         *             shows both. There, too, the vendor framework handles
+         *             their errors.
          */
+        @Deprecated(since = "25.4")
         public Reconnector withTools(Object... tools) {
             this.tools = tools;
             return this;
@@ -1182,15 +1217,15 @@ public class AiOrchestrator implements Serializable {
      * {@link #withFileReceiver(Upload) withFileReceiver(Upload)} – enables file
      * upload support. Uploaded files are sent to the LLM as attachments with
      * the next prompt.</li>
-     * <li>{@link #withTools(Object...)} – registers objects containing
-     * vendor-specific tool-annotated methods (e.g. LangChain4j's {@code @Tool}
-     * or Spring AI's {@code @Tool}) that the LLM can invoke.</li>
      * <li>{@link #withController(AiController)} – sets the controller that
      * provides framework-agnostic tools and lifecycle hooks.</li>
      * <li>{@link #withUserName(String)} – sets the display name for user
      * messages (defaults to "You").</li>
      * <li>{@link #withAssistantName(String)} – sets the display name for
      * assistant messages (defaults to "Assistant").</li>
+     * <li>{@link #withI18n(AiOrchestratorI18n)} – sets the texts the
+     * orchestrator shows in the message list on its own, such as the error
+     * message of a failed turn, for example to localize them.</li>
      * <li>{@link #withRequestInterceptor(RequestInterceptor)} – sets an
      * interceptor that can validate, sanitize, replace, reject, or postpone the
      * user's message and attachments before anything is sent to the LLM.</li>
@@ -1231,6 +1266,7 @@ public class AiOrchestrator implements Serializable {
         private AiController controller;
         private String userName;
         private String assistantName;
+        private AiOrchestratorI18n i18n;
         private RequestInterceptor requestInterceptor;
         private RequestListener requestListener;
         private AttachmentClickListener attachmentClickListener;
@@ -1416,11 +1452,49 @@ public class AiOrchestrator implements Serializable {
          * For LangChain4j, use {@code @dev.langchain4j.agent.tool.Tool}. For
          * Spring AI, use {@code @org.springframework.ai.tool.annotation.Tool}.
          * </p>
+         * <p>
+         * The vendor framework runs these tools, so it handles an exception
+         * that a tool throws with its own defaults, not as described in
+         * {@link ToolException}. By default, the raw message of the exception
+         * may be sent to the LLM. See the vendor documentation for how to send
+         * the LLM a message that is safe for it to see, such as LangChain4j's
+         * {@code ToolErrorVisibleToLlmException}.
+         * </p>
+         * <p>
+         * Instead of this method, register the tool objects with the vendor
+         * framework when you create the provider. For Spring AI, add them to a
+         * {@code ChatClient} and create {@code SpringAiLlmProvider} with that
+         * client:
+         * </p>
+         *
+         * <pre>
+         * var chatClient = ChatClient.builder(chatModel).defaultTools(tools).build();
+         * var provider = new SpringAiLlmProvider(chatClient);
+         * </pre>
+         * <p>
+         * For LangChain4j, add them in the customizer of
+         * {@code LangChain4jLlmProvider}:
+         * </p>
+         *
+         * <pre>
+         * var provider = new LangChain4jLlmProvider(chatModel,
+         *         service -&gt; service.tools(tools));
+         * </pre>
          *
          * @param tools
          *            the objects containing tool methods
          * @return this builder
+         * @deprecated Register the tool objects with the vendor framework when
+         *             you create the provider instead: add them to the
+         *             {@code ChatClient} that you pass to
+         *             {@link com.vaadin.flow.component.ai.provider.SpringAiLlmProvider#SpringAiLlmProvider(org.springframework.ai.chat.client.ChatClient)
+         *             SpringAiLlmProvider(ChatClient)}, or in the customizer of
+         *             {@link com.vaadin.flow.component.ai.provider.LangChain4jLlmProvider
+         *             LangChain4jLlmProvider}. The description of this method
+         *             shows both. There, too, the vendor framework handles
+         *             their errors.
          */
+        @Deprecated(since = "25.4")
         public Builder withTools(Object... tools) {
             if (this.tools != null) {
                 warnIfAlreadySet(this.tools, "Tools");
@@ -1486,6 +1560,29 @@ public class AiOrchestrator implements Serializable {
                     "Assistant name cannot be null");
             warnIfAlreadySet(this.assistantName, "Assistant name");
             this.assistantName = assistantName;
+            return this;
+        }
+
+        /**
+         * Sets the texts the orchestrator shows in the message list on its own,
+         * such as the message that replaces the assistant's answer when a turn
+         * fails. Use to localize them; any text left {@code null} in the given
+         * object falls back to the built-in English default.
+         * <p>
+         * The names shown as the authors of the messages are set with
+         * {@link #withUserName(String)} and {@link #withAssistantName(String)}
+         * instead.
+         *
+         * @param i18n
+         *            the texts to use, not {@code null}
+         * @return this builder
+         * @since 25.4
+         */
+        public Builder withI18n(AiOrchestratorI18n i18n) {
+            Objects.requireNonNull(i18n,
+                    "The i18n properties object should not be null");
+            warnIfAlreadySet(this.i18n, "I18n");
+            this.i18n = i18n;
             return this;
         }
 
@@ -1702,6 +1799,7 @@ public class AiOrchestrator implements Serializable {
             orchestrator.userName = userName == null ? "You" : userName;
             orchestrator.assistantName = assistantName == null ? "Assistant"
                     : assistantName;
+            orchestrator.i18n = i18n;
             orchestrator.requestInterceptor = requestInterceptor;
             orchestrator.requestListener = requestListener;
             orchestrator.attachmentClickListener = attachmentClickListener;

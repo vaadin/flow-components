@@ -32,7 +32,7 @@ import com.vaadin.flow.function.SerializableRunnable;
  * @author Vaadin Ltd
  * @since 23.3
  */
-@NpmPackage(value = "@vaadin/tooltip", version = "25.4.0-beta2")
+@NpmPackage(value = "@vaadin/tooltip", version = "25.4.0-beta3")
 @JsModule("@vaadin/tooltip/src/vaadin-tooltip.js")
 public class Tooltip implements Serializable {
 
@@ -150,12 +150,18 @@ public class Tooltip implements Serializable {
 
         // Handle target attach
         SerializableRunnable onTargetAttach = () -> {
-            // Remove the tooltip from its current state tree
-            tooltip.tooltipElement.removeFromTree(false);
+            var ui = UI.getCurrentOrThrow();
+            var stateTree = ui.getInternals().getStateTree();
+            // Reset the node without a client detach only when it moves to
+            // another UI (@PreserveOnRefresh) or the client resyncs
+            if (tooltip.tooltipElement.getNode().getOwner() != stateTree
+                    || stateTree.isPreparingForResync()) {
+                tooltip.tooltipElement.removeFromTree(false);
+            }
 
             // The host under which the <vaadin-tooltip> element is
             // auto-attached
-            var tooltipHost = UI.getCurrentOrThrow().getElement();
+            var tooltipHost = ui.getElement();
             tooltipHost.appendChild(tooltip.tooltipElement);
             tooltip.tooltipElement.executeJs(TooltipJs.class)
                     .setTarget(element);

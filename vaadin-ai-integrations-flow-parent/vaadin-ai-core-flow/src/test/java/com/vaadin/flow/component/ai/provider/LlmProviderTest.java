@@ -13,20 +13,27 @@
  * License for the specific language governing permissions and limitations under
  * the License.
  */
-package com.vaadin.flow.component.messages.tests;
+package com.vaadin.flow.component.ai.provider;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import com.vaadin.flow.component.messages.MessageListTypingIndicatorFeatureFlagProvider;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 
-class MessageListTypingIndicatorFeatureFlagProviderTest {
+class LlmProviderTest {
 
     @Test
-    void typingIndicatorFeature_takesEffectWithoutServerRestart() {
-        var feature = MessageListTypingIndicatorFeatureFlagProvider.TYPING_INDICATOR;
+    @SuppressWarnings("deprecation")
+    void request_toolsNotImplemented_returnsEmptyArray() {
+        var request = new MinimalRequest("Hello", List.of(), null);
 
-        Assertions.assertEquals("messageListTypingIndicator", feature.getId());
-        Assertions.assertFalse(feature.isRequiresServerRestart());
+        Assertions.assertEquals(0, request.tools().length);
+    }
+
+    private record MinimalRequest(String userMessage,
+            List<AiAttachment> attachments,
+            String systemPrompt) implements LlmProvider.LlmRequest {
     }
 }

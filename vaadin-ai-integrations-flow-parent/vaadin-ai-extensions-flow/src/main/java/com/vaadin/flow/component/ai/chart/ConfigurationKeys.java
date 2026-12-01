@@ -12,8 +12,7 @@ import java.io.Serializable;
 
 /**
  * Highcharts configuration property key constants used by
- * {@link ChartConfigurationParser} and referenced in the
- * {@link ChartAiTools#updateChartConfiguration} tool parameter schema.
+ * {@link ChartConfigurationParser}.
  * <p>
  * These match the Highcharts options object property names.
  * </p>

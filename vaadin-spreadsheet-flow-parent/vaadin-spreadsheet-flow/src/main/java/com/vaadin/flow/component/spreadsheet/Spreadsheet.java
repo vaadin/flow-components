@@ -86,6 +86,7 @@ import com.vaadin.flow.component.dependency.Uses;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.component.spreadsheet.SheetOverlayWrapper.OverlayChangeListener;
 import com.vaadin.flow.component.spreadsheet.action.SpreadsheetDefaultActionHandler;
+import com.vaadin.flow.component.spreadsheet.charts.converter.DefaultChartCreator;
 import com.vaadin.flow.component.spreadsheet.client.CellData;
 import com.vaadin.flow.component.spreadsheet.client.MergedRegion;
 import com.vaadin.flow.component.spreadsheet.client.MergedRegionUtil.MergedRegionContainer;
@@ -100,7 +101,7 @@ import com.vaadin.flow.component.spreadsheet.shared.GroupingData;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.VaadinService;
-import com.vaadin.flow.server.streams.AbstractDownloadHandler;
+import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.pro.licensechecker.BuildType;
@@ -121,9 +122,10 @@ import tools.jackson.databind.JsonNode;
  */
 @Tag("vaadin-spreadsheet")
 @JsModule("./vaadin-spreadsheet/vaadin-spreadsheet.js")
-// Need an explicit reference to Chart class, since the DefaultChartCreator
-// class that references it is only accessed through reflection
+// The DefaultChartCreator class is only accessed through reflection, so name
+// it and the Chart class that it creates for the production build
 @Uses(Chart.class)
+@Uses(DefaultChartCreator.class)
 @SuppressWarnings("serial")
 public class Spreadsheet extends Component
         implements HasSize, HasStyle, Action.Container {
@@ -3681,17 +3683,12 @@ public class Spreadsheet extends Component
             resources.remove(key);
             getElement().removeAttribute("resource-" + key);
         } else {
-            if (resource instanceof AbstractDownloadHandler<?> handler) {
-                // change disposition to inline in pre-defined handlers,
-                // where it is 'attachment' by default
-                handler.inline();
-            }
             resources.put(key, resource.toString());
             getElement().executeJs(SpreadsheetJs.class)
                     .setResources(new HashSet<>(resources.keySet()));
             getElement().setAttribute("resource-" + key,
                     new StreamResourceRegistry.ElementStreamResource(resource,
-                            this.getElement()));
+                            this.getElement(), DownloadDisposition.INLINE));
         }
     }
 

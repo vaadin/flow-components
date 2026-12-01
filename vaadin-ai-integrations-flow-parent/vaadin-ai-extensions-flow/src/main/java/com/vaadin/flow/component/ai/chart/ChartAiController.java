@@ -21,9 +21,9 @@ import com.vaadin.flow.component.ai.extensions.AiExtensionsLicense;
 import com.vaadin.flow.component.ai.orchestrator.AiController;
 import com.vaadin.flow.component.ai.orchestrator.AiOrchestrator;
 import com.vaadin.flow.component.ai.orchestrator.ResponseListener;
-import com.vaadin.flow.component.ai.provider.DatabaseProvider;
-import com.vaadin.flow.component.ai.provider.DatabaseProviderAiTools;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
+import com.vaadin.flow.component.ai.provider.QueryExecutor;
+import com.vaadin.flow.component.ai.provider.QueryExecutorAiTools;
 import com.vaadin.flow.component.ai.provider.ToolException;
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.charts.model.Configuration;
@@ -47,15 +47,13 @@ import tools.jackson.databind.JsonNode;
  * and create or update chart visualizations based on natural language requests.
  * Attach it to an {@link AiOrchestrator} via
  * {@link AiOrchestrator.Builder#withController(AiController)} to expose its
- * tools to the LLM. Workflow instructions are delivered through the description
- * of the {@code get_chart_instructions} tool, which the LLM reads as part of
- * the tool manifest. The controller's workflow tells the model that where an
- * application's system prompt conflicts with it, the system prompt wins, so a
- * step can be adjusted without subclassing.
+ * tools to the LLM. The controller gives the model a workflow to follow and
+ * tells it that the application's system prompt wins where the two conflict, so
+ * the system prompt is the place to adjust a step.
  * </p>
  *
  * <pre>
- * var controller = new ChartAiController(chart, databaseProvider);
+ * var controller = new ChartAiController(chart, queryExecutor);
  * AiOrchestrator orchestrator = AiOrchestrator
  *         .builder(llmProvider, systemPrompt).withController(controller)
  *         .withMessageList(messageList).build();
@@ -76,10 +74,9 @@ import tools.jackson.databind.JsonNode;
  * The controller sends the LLM nothing from the query results: when it reads
  * the chart state, it gets the SQL queries and the configuration it has set
  * itself, not the series, axis categories or other values the chart builds from
- * the rows. Only the schema description your {@link DatabaseProvider} returns
- * from {@link DatabaseProvider#getSchema()} and the message of a
- * {@link ToolException} it throws reach the LLM as is, so keep row values out
- * of both.
+ * the rows. Only the schema description your {@link QueryExecutor} returns from
+ * {@link QueryExecutor#getSchema()} and the message of a {@link ToolException}
+ * it throws reach the LLM as is, so keep row values out of both.
  * </p>
  * <p>
  * Data conversion from SQL query results to chart series is handled by a
@@ -96,7 +93,7 @@ import tools.jackson.databind.JsonNode;
  * </p>
  *
  * <pre>
- * var controller = new ChartAiController(chart, databaseProvider);
+ * var controller = new ChartAiController(chart, queryExecutor);
  * orchestrator.reconnect(llmProvider).withController(controller).apply();
  * if (savedState != null) {
  *     controller.restoreState(savedState);
@@ -118,11 +115,9 @@ import tools.jackson.databind.JsonNode;
  * </p>
  *
  * @author Vaadin Ltd
- * @see ChartAiTools
  * @see ChartRenderer
  * @see ChartState
  * @see DataConverter
- * @see DatabaseProviderAiTools
  * @since 25.3
  */
 public class ChartAiController implements AiController {
@@ -172,7 +167,7 @@ public class ChartAiController implements AiController {
             """;
 
     private final Chart chart;
-    private final DatabaseProvider databaseProvider;
+    private final QueryExecutor queryExecutor;
     private final List<SerializableConsumer<ChartState>> stateChangeListeners = new ArrayList<>();
     private DataConverter dataConverter;
 
@@ -181,15 +176,15 @@ public class ChartAiController implements AiController {
      *
      * @param chart
      *            the chart component to update, not {@code null}
-     * @param databaseProvider
-     *            the database provider for schema and query execution, not
+     * @param queryExecutor
+     *            the query executor for schema and query execution, not
      *            {@code null}
      */
-    public ChartAiController(Chart chart, DatabaseProvider databaseProvider) {
+    public ChartAiController(Chart chart, QueryExecutor queryExecutor) {
         AiExtensionsLicense.check();
         this.chart = Objects.requireNonNull(chart, "Chart cannot be null");
-        this.databaseProvider = Objects.requireNonNull(databaseProvider,
-                "Database provider cannot be null");
+        this.queryExecutor = Objects.requireNonNull(queryExecutor,
+                "Query executor cannot be null");
         this.dataConverter = new DefaultDataConverter();
     }
 
@@ -206,11 +201,21 @@ public class ChartAiController implements AiController {
                 "Data converter cannot be null");
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The returned tools are an implementation detail of this controller. Their
+     * names, descriptions, parameters and results can change in any release,
+     * and so can the way the work is split between them. Changing, wrapping or
+     * filtering them, for example in an override of this method, is the
+     * application's own responsibility.
+     * </p>
+     */
     @Override
     public List<LlmProvider.ToolSpec> getTools() {
         List<LlmProvider.ToolSpec> tools = new ArrayList<>();
         tools.add(createInstructionsTool());
-        tools.addAll(DatabaseProviderAiTools.createAll(databaseProvider));
+        tools.addAll(QueryExecutorAiTools.createAll(queryExecutor));
         tools.addAll(ChartAiTools.createAll(new ChartAiTools.Callbacks() {
             @Override
             public String getState(String chartId) {
@@ -236,7 +241,7 @@ public class ChartAiController implements AiController {
             @Override
             public void updateData(String chartId, List<String> queries) {
                 // Execute queries eagerly so an invalid query is
-                // rejected within the turn. A DatabaseProvider that
+                // rejected within the turn. A QueryExecutor that
                 // throws ToolException gets its message relayed to the
                 // LLM so it can fix the query; any other exception is
                 // replaced with a generic error. Results are only checked
@@ -244,7 +249,7 @@ public class ChartAiController implements AiController {
                 // ChartRenderer.
                 for (var i = 0; i < queries.size(); i++) {
                     checkPlottable(i + 1,
-                            databaseProvider.executeQuery(queries.get(i)));
+                            queryExecutor.executeQuery(queries.get(i)));
                 }
                 ChartEntry.getOrCreate(chart, chartId)
                         .setPendingQueries(queries);
@@ -449,7 +454,7 @@ public class ChartAiController implements AiController {
             // decided the same way for both.
             entry.getLlmConfiguration().getChart()
                     .setType(chart.getConfiguration().getChart().getType());
-            ChartRenderer.renderChart(chart, databaseProvider, dataConverter,
+            ChartRenderer.renderChart(chart, queryExecutor, dataConverter,
                     queries, configJsons);
             configJsons.forEach(entry::applyLlmConfiguration);
             entry.setQueries(queries);

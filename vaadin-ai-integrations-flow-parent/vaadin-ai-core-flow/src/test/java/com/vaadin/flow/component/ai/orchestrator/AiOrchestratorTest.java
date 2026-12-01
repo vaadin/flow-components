@@ -49,8 +49,6 @@ import org.slf4j.event.Level;
 import com.github.valfirst.slf4jtest.TestLogger;
 import com.github.valfirst.slf4jtest.TestLoggerFactory;
 import com.vaadin.flow.component.UIDetachedException;
-import com.vaadin.flow.component.ai.AiComponentsExperimentalFeatureException;
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
@@ -68,7 +66,6 @@ import com.vaadin.flow.component.upload.UploadManager;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.server.streams.UploadHandler;
 import com.vaadin.flow.signals.local.ValueSignal;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 import reactor.core.publisher.Flux;
@@ -78,9 +75,6 @@ import tools.jackson.databind.JsonNode;
 class AiOrchestratorTest {
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            AiComponentsFeatureFlagProvider.AI_COMPONENTS);
 
     private LlmProvider mockProvider;
     private AiMessageList mockMessageList;
@@ -172,6 +166,7 @@ class AiOrchestratorTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void builder_withToolObjects_setsTools() {
         var tool = new SampleTool();
         var mockMessage = createMockMessage();
@@ -194,6 +189,7 @@ class AiOrchestratorTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void builder_withNullToolObjects_handlesNullGracefully() {
         var orchestrator = AiOrchestrator.builder(mockProvider, null)
                 .withTools((Object[]) null).build();
@@ -477,6 +473,7 @@ class AiOrchestratorTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void prompt_withTools_includesToolsInRequest() {
         var mockMessage = createMockMessage();
         Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
@@ -1068,6 +1065,99 @@ class AiOrchestratorTest {
     }
 
     @Test
+    void prompt_withStreamingError_withI18n_setsCustomErrorMessage() {
+        var mockMessage = createMockMessage();
+        Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
+                Mockito.anyString(), Mockito.anyList()))
+                .thenReturn(mockMessage);
+        Mockito.when(
+                mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
+                .thenReturn(Flux.error(new RuntimeException("API Error")));
+
+        orchestratorWithI18n(
+                new AiOrchestratorI18n().setErrorMessage("Virhe tapahtui."))
+                .prompt("Hello");
+
+        Mockito.verify(mockMessage).setText("Virhe tapahtui.");
+    }
+
+    @Test
+    void prompt_withTimeout_withI18n_setsCustomTimeoutErrorMessage() {
+        var mockMessage = createMockMessage();
+        Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
+                Mockito.anyString(), Mockito.anyList()))
+                .thenReturn(mockMessage);
+        Mockito.when(
+                mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
+                .thenReturn(Flux.error(new TimeoutException("Timed out")));
+
+        orchestratorWithI18n(new AiOrchestratorI18n()
+                .setTimeoutErrorMessage("Pyyntö aikakatkaistiin."))
+                .prompt("Hello");
+
+        Mockito.verify(mockMessage).setText("Pyyntö aikakatkaistiin.");
+    }
+
+    @Test
+    void prompt_withStreamingError_withI18nWithoutErrorMessage_setsDefaultErrorMessage() {
+        var mockMessage = createMockMessage();
+        Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
+                Mockito.anyString(), Mockito.anyList()))
+                .thenReturn(mockMessage);
+        Mockito.when(
+                mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
+                .thenReturn(Flux.error(new RuntimeException("API Error")));
+
+        orchestratorWithI18n(new AiOrchestratorI18n()
+                .setTimeoutErrorMessage("Pyyntö aikakatkaistiin."))
+                .prompt("Hello");
+
+        Mockito.verify(mockMessage)
+                .setText("An error occurred. Please try again.");
+    }
+
+    @Test
+    void prompt_withPreStreamThrow_withI18n_setsCustomErrorMessage() {
+        var mockMessage = createMockMessage();
+        Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
+                Mockito.anyString(), Mockito.anyList()))
+                .thenReturn(mockMessage);
+        var controller = mockController();
+        Mockito.doThrow(new RuntimeException("onRequest failed"))
+                .when(controller).onRequest(Mockito.any());
+
+        var orchestrator = AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList).withController(controller)
+                .withI18n(new AiOrchestratorI18n()
+                        .setErrorMessage("Virhe tapahtui."))
+                .build();
+        Assertions.assertThrows(RuntimeException.class,
+                () -> orchestrator.prompt("Hello"));
+
+        Mockito.verify(mockMessage).setText("Virhe tapahtui.");
+    }
+
+    @Test
+    void prompt_withControllerOnResponseThrows_withI18n_addsCustomErrorMessage() {
+        stubAddMessage();
+        Mockito.when(
+                mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
+                .thenReturn(Flux.just("Response"));
+        var controller = mockController();
+        Mockito.doThrow(new RuntimeException("Controller error"))
+                .when(controller).onResponse(Mockito.any());
+
+        AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList).withController(controller)
+                .withI18n(new AiOrchestratorI18n()
+                        .setErrorMessage("Virhe tapahtui."))
+                .build().prompt("Hello");
+
+        Mockito.verify(mockMessageList).addMessage("Virhe tapahtui.",
+                "Assistant", Collections.emptyList());
+    }
+
+    @Test
     void prompt_withoutMessageList_stillSendsToProvider() {
         Mockito.when(
                 mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
@@ -1145,6 +1235,7 @@ class AiOrchestratorTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void prompt_requestContainsCorrectTools() {
         var mockMessage = createMockMessage();
         Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
@@ -1320,6 +1411,13 @@ class AiOrchestratorTest {
                 .withMessageList(mockMessageList);
         Assertions.assertThrows(NullPointerException.class,
                 () -> builder.withAssistantName(null));
+    }
+
+    @Test
+    void builder_withNullI18n_throws() {
+        var builder = AiOrchestrator.builder(mockProvider, null);
+        Assertions.assertThrows(NullPointerException.class,
+                () -> builder.withI18n(null));
     }
 
     @Test
@@ -3477,6 +3575,7 @@ class AiOrchestratorTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void builder_withToolsCalledTwice_logsWarning() {
         var orchestratorBuilder = AiOrchestrator.builder(mockProvider, null)
                 .withTools(new SampleTool());
@@ -3504,6 +3603,15 @@ class AiOrchestratorTest {
     }
 
     @Test
+    void builder_withI18nCalledTwice_logsWarning() {
+        var orchestratorBuilder = AiOrchestrator.builder(mockProvider, null)
+                .withI18n(new AiOrchestratorI18n());
+        assertNoBuilderWarning();
+        orchestratorBuilder.withI18n(new AiOrchestratorI18n()).build();
+        assertBuilderWarning("i18n");
+    }
+
+    @Test
     void builder_withResponseListenerCalledTwice_logsWarning() {
         var orchestratorBuilder = AiOrchestrator.builder(mockProvider, null)
                 .withResponseListener(event -> {
@@ -3523,7 +3631,7 @@ class AiOrchestratorTest {
         // with-method (component, controller, ...), do not add it here —
         // ensure build() claims it.
         Set<String> nonResourceSetters = Set.of("withTools", "withUserName",
-                "withAssistantName", "withRequestInterceptor",
+                "withAssistantName", "withI18n", "withRequestInterceptor",
                 "withRequestListener", "withAttachmentClickListener",
                 "withResponseListener", "withHistory", "withMetadata");
 
@@ -3735,29 +3843,6 @@ class AiOrchestratorTest {
             // no handling needed, the warning is the subject
         });
         assertBuilderWarning("attachmentClickListener");
-    }
-
-    @Test
-    void prompt_withFeatureFlagDisabled_throwsExperimentalFeatureException() {
-        featureFlagExtension.disableFeature();
-        var orchestrator = AiOrchestrator.builder(mockProvider, null).build();
-
-        Assertions.assertThrows(AiComponentsExperimentalFeatureException.class,
-                () -> orchestrator.prompt("Hello"));
-    }
-
-    @Test
-    void prompt_featureFlagIsCheckedOncePerOrchestrator() {
-        Mockito.when(
-                mockProvider.stream(Mockito.any(LlmProvider.LlmRequest.class)))
-                .thenReturn(Flux.just("Response"));
-        var orchestrator = AiOrchestrator.builder(mockProvider, null).build();
-        orchestrator.prompt("Hello");
-
-        featureFlagExtension.disableFeature();
-
-        Assertions.assertDoesNotThrow(() -> orchestrator.prompt("Again"),
-                "The feature flag is checked once, not on every prompt");
     }
 
     @Test
@@ -4295,6 +4380,11 @@ class AiOrchestratorTest {
         // window in which the hook would have run.
         Mockito.verify(controller, Mockito.after(500).never())
                 .onResponse(Mockito.any());
+    }
+
+    private AiOrchestrator orchestratorWithI18n(AiOrchestratorI18n i18n) {
+        return AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList).withI18n(i18n).build();
     }
 
     private AiOrchestrator orchestratorWith(AiController controller) {

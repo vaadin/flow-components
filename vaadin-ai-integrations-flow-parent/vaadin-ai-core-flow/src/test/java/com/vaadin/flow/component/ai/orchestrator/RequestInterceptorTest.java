@@ -33,7 +33,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.ai.AiComponentsFeatureFlagProvider;
 import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.ui.AiFileReceiver;
@@ -41,7 +40,6 @@ import com.vaadin.flow.component.ai.ui.AiInput;
 import com.vaadin.flow.component.ai.ui.AiMessage;
 import com.vaadin.flow.component.ai.ui.AiMessageList;
 import com.vaadin.flow.function.SerializableConsumer;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 import reactor.core.publisher.Flux;
@@ -58,9 +56,6 @@ class RequestInterceptorTest {
 
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            AiComponentsFeatureFlagProvider.AI_COMPONENTS);
 
     private LlmProvider mockProvider;
     private AiMessageList mockMessageList;
