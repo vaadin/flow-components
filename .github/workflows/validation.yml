@@ -20,6 +20,11 @@ concurrency:
 
 env:
   FORK_COUNT: 4
+  # Keeps download errors visible in steps that run with -q
+  MAVEN_ARGS: >-
+    -ntp -B
+    -gs ${{ github.workspace }}/.github/maven/settings.xml
+    -Dorg.slf4j.simpleLogger.log.org.codehaus.plexus.PlexusContainer=warn
 
 jobs:
   build:
@@ -34,7 +39,7 @@ jobs:
     steps:
       - name: Set Maven args
         run: |
-          args="-ntp -B"
+          args="$MAVEN_ARGS"
           [ "${{ runner.debug }}" != "1" ] && args="$args -q"
           echo "MAVEN_ARGS=$args" >> "$GITHUB_ENV"
 
@@ -177,7 +182,7 @@ jobs:
     steps:
       - name: Set Maven args
         run: |
-          args="-ntp -B"
+          args="$MAVEN_ARGS"
           [ "${{ runner.debug }}" != "1" ] && args="$args -q"
           echo "MAVEN_ARGS=$args" >> "$GITHUB_ENV"
 
@@ -185,6 +190,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
           fetch-depth: 1
+
+      - name: Setup JDK 11
+        uses: actions/setup-java@v5
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: 'maven'
 
       - name: Setup Node
         if: matrix.type != 'unit'
@@ -199,13 +211,6 @@ jobs:
       - name: Merge ITs
         if: matrix.type == 'war'
         run: node scripts/mergeITs.js ${{ needs.build.outputs.components }}
-
-      - name: Setup JDK 11
-        uses: actions/setup-java@v5
-        with:
-          java-version: '11'
-          distribution: 'temurin'
-          cache: 'maven'
 
       - name: Install TestBench license
         if: env.TB_LICENSE != ''
@@ -335,7 +340,7 @@ jobs:
     steps:
       - name: Set Maven args
         run: |
-          args="-ntp -B"
+          args="$MAVEN_ARGS"
           [ "${{ runner.debug }}" != "1" ] && args="$args -q"
           echo "MAVEN_ARGS=$args" >> "$GITHUB_ENV"
 
