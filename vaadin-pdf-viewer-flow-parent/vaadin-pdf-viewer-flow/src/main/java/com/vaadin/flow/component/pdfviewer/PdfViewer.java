@@ -334,9 +334,9 @@ public class PdfViewer extends Component implements HasSize {
 
     /**
      * Sets whether the viewer shows the header above the toolbar. The header
-     * shows the title, see {@link #setHeaderTitle(String)}. If the toolbar is
-     * collapsible, see {@link #setToolbarCollapsible(boolean)}, the header also
-     * hides and shows the toolbar when the user clicks it.
+     * shows the title set with {@link #setHeaderTitle(String)}, or else the
+     * name of the document. With {@link #setToolbarCollapsible(boolean)}, it
+     * also hides and shows the toolbar when clicked.
      *
      * @param headerVisible
      *            {@code true} to show the header, {@code false} to hide it
@@ -387,12 +387,9 @@ public class PdfViewer extends Component implements HasSize {
      * Sets whether the toolbar is visible. By default, the controls of a hidden
      * toolbar are not rendered in the browser.
      * <p>
-     * To let the user hide and show the toolbar by clicking the header, make
-     * the toolbar collapsible, see {@link #setToolbarCollapsible(boolean)}. A
-     * collapsible toolbar always renders its controls, also while it is hidden.
-     * <p>
-     * {@link #download()}, {@link #setZoom(Zoom)} and
-     * {@link #setSidebarOpened(boolean)} work also while the toolbar is hidden.
+     * To let the user hide and show the toolbar by clicking the header, use
+     * {@link #setToolbarCollapsible(boolean)}. A collapsible toolbar always
+     * renders its controls, also while it is hidden.
      *
      * @param toolbarVisible
      *            {@code true} to show the toolbar, {@code false} to hide it
@@ -414,9 +411,8 @@ public class PdfViewer extends Component implements HasSize {
 
     /**
      * Sets whether the user can hide and show the toolbar by clicking the
-     * header. While the toolbar is not collapsible, the header only shows the
-     * title, and only {@link #setToolbarVisible(boolean)} shows and hides the
-     * toolbar.
+     * header, which changes {@link #isToolbarVisible()}. By default, the header
+     * only shows the title.
      *
      * @param toolbarCollapsible
      *            {@code true} to let the user hide and show the toolbar,
