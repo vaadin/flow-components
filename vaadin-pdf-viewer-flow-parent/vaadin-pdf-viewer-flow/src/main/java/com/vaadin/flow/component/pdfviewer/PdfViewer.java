@@ -384,12 +384,12 @@ public class PdfViewer extends Component implements HasSize {
     }
 
     /**
-     * Sets whether the toolbar is visible.
+     * Sets whether the toolbar is visible. By default, the controls of a hidden
+     * toolbar are not rendered in the browser.
      * <p>
-     * By default, the user has no way to show a hidden toolbar, and its
-     * controls are not rendered in the browser. To let the user show and hide
-     * the toolbar by clicking the header, make the toolbar collapsible, see
-     * {@link #setToolbarCollapsible(boolean)}.
+     * To let the user hide and show the toolbar by clicking the header, make
+     * the toolbar collapsible, see {@link #setToolbarCollapsible(boolean)}. A
+     * collapsible toolbar always renders its controls, also while it is hidden.
      * <p>
      * {@link #download()}, {@link #setZoom(Zoom)} and
      * {@link #setSidebarOpened(boolean)} work also while the toolbar is hidden.
