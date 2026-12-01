@@ -78,6 +78,14 @@ public class PdfViewerIT extends AbstractComponentIT {
     }
 
     @Test
+    public void toggleToolbarCollapsible_isToolbarCollapsible() {
+        Assert.assertTrue(viewer.isToolbarCollapsible());
+
+        clickElementWithJs("toggle-toolbar-collapsible");
+        Assert.assertFalse(viewer.isToolbarCollapsible());
+    }
+
+    @Test
     public void showHideSidebar_sidebarOpened() {
         clickElementWithJs("set-url-src");
         waitUntil(driver -> !viewer.isLoading());
