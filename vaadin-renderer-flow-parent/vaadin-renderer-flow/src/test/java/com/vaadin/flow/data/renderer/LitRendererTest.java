@@ -32,7 +32,7 @@ import com.vaadin.flow.function.ValueProvider;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsSnippets;
-import com.vaadin.flow.server.CspMode;
+import com.vaadin.flow.server.ContentSecurityPolicyMode;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.tests.MockUIExtension;
 
@@ -122,7 +122,7 @@ class LitRendererTest {
 
     @Test
     void noClientActions_clientStillGetsAnEmptyBundle() {
-        ui.setCspMode(CspMode.OFF);
+        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.OFF);
         TestDiv container = new TestDiv();
         ui.add(container);
 
@@ -141,7 +141,7 @@ class LitRendererTest {
 
     @Test
     void removingTheRenderer_unbindsItsClientActions() {
-        ui.setCspMode(CspMode.OFF);
+        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.OFF);
         TestDiv container = new TestDiv();
         ui.add(container);
         AtomicBoolean unbound = new AtomicBoolean();
