@@ -46,6 +46,17 @@ public class PdfViewerElement extends TestBenchElement {
     }
 
     /**
+     * Checks whether the user can hide and show the toolbar by clicking the
+     * header.
+     *
+     * @return {@code true} if the toolbar is collapsible, {@code false}
+     *         otherwise
+     */
+    public boolean isToolbarCollapsible() {
+        return getPropertyBoolean("toolbarCollapsible");
+    }
+
+    /**
      * Hides the toolbar if it is visible, or shows it if it is hidden, by
      * clicking the header of the viewer. The toolbar must be collapsible.
      */
