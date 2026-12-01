@@ -11,6 +11,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  MAVEN_ARGS: -gs ${{ github.workspace }}/.github/maven/settings.xml
+
 jobs:
   format-check:
     runs-on: ubuntu-26.04
