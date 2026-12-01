@@ -15,7 +15,6 @@
  */
 package com.vaadin.flow.component.contextmenu;
 
-import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
@@ -23,19 +22,12 @@ import com.vaadin.flow.js.JsInvokers;
 
 /**
  * The JavaScript that {@link ContextMenuBase} runs in the browser, for
- * {@link Element#executeJs(Class)}. Unless stated otherwise, the methods are
- * called on the context menu element.
+ * {@link Element#executeJs(Class)}, on the context menu element.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
 interface ContextMenuJs extends JsInvokers {
-
-    /**
-     * Installs the context menu connector on the context menu element.
-     */
-    @JsExpression("window.Vaadin.Flow.contextMenuConnector.initLazy(this)")
-    void initConnector();
 
     /**
      * Sets the element that opens the context menu.
@@ -46,25 +38,4 @@ interface ContextMenuJs extends JsInvokers {
      */
     @JsExpression("this.listenOn=$0;")
     void setListenOn(Element listenOn);
-
-    /**
-     * Installs the target connector, <code>$contextMenuTargetConnector</code>,
-     * and sets the event that opens the context menu. Runs on the target
-     * element.
-     *
-     * @param openOn
-     *            the name of the event that opens the context menu
-     * @return the pending result of the call
-     */
-    @JsExpression("""
-            window.Vaadin.Flow.contextMenuTargetConnector.init(this);
-            this.$contextMenuTargetConnector.updateOpenOn($0);""")
-    PendingJavaScriptResult initTargetConnector(String openOn);
-
-    /**
-     * Removes the target connector, if it is installed. Runs on the target
-     * element.
-     */
-    @JsExpression("if (this.$contextMenuTargetConnector) { this.$contextMenuTargetConnector.removeConnector() }")
-    void removeTargetConnector();
 }

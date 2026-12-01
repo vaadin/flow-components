@@ -1,4 +1,4 @@
-import './gridConnector.ts';
+import { initLazy as initGridLazy } from './gridConnector.ts';
 import type { FlowTreeGrid } from './vaadin-grid-types.js';
 
 /**
@@ -26,12 +26,12 @@ import type { FlowTreeGrid } from './vaadin-grid-types.js';
  * parameter of $server.setViewportRangeByIndexPath, which defines how many items to
  * include above and below the target item in the range.
  */
-function initLazy(grid: FlowTreeGrid) {
+export function initLazy(grid: FlowTreeGrid) {
   if (grid.$connector) {
     return;
   }
 
-  window.Vaadin.Flow.gridConnector.initLazy(grid);
+  initGridLazy(grid);
 
   grid._dataProviderController._shouldLoadCachePage = function (cache, page) {
     // `$server.setViewportRangeByIndexPath` sends a preloaded viewport range based on

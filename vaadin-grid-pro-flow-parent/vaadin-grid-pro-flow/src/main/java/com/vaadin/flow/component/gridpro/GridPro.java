@@ -147,14 +147,16 @@ public class GridPro<E> extends Grid<E> {
                 column.getEditorField().setValue(gridProPreEditValue);
                 var itemKey = getDataCommunicator().getKeyMapper()
                         .key(e.getItem());
-                UI.getCurrentOrThrow().getPage().executeJs(GridProJs.class)
+                UI.getCurrentOrThrow().getPage()
+                        .executeModuleJs(GridProConnectorJs.class)
                         .handleCustomEditorValueUpdate(
                                 column.getEditorField().getElement(), itemKey,
                                 this.getElement());
             }
         });
-        addAttachListener(e -> getElement().executeJs(GridProJs.class)
-                .initUpdatingCellAnimation());
+        addAttachListener(e -> e.getUI().getPage()
+                .executeModuleJs(GridProConnectorJs.class)
+                .initUpdatingCellAnimation(getElement()));
     }
 
     /**
@@ -212,8 +214,9 @@ public class GridPro<E> extends Grid<E> {
 
             addDataGenerator(this::generateCellEditableData);
 
-            addAttachListener(e -> this.getElement().executeJs(GridProJs.class)
-                    .initCellEditableProvider());
+            addAttachListener(e -> e.getUI().getPage()
+                    .executeModuleJs(GridProConnectorJs.class)
+                    .initCellEditableProvider(getElement()));
         }
 
         private void generateCellEditableData(T item, ObjectNode jsonObject) {
@@ -695,7 +698,9 @@ public class GridPro<E> extends Grid<E> {
             var gridProPreEditValue = ComponentUtil.getData(column,
                     "gridProPreEditValue");
 
-            getElement().executeJs(GridProJs.class).clearUpdatingCell();
+            getUI().ifPresent(
+                    ui -> ui.getPage().executeModuleJs(GridProConnectorJs.class)
+                            .clearUpdatingCell(getElement()));
 
             if (column.getEditorField() != null) {
                 // Custom editor column

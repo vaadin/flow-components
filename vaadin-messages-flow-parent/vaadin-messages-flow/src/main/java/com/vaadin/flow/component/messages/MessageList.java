@@ -272,6 +272,15 @@ public class MessageList extends Component implements HasStyle, HasSize,
     }
 
     /**
+     * Gets the connector functions to call. Only called before a client
+     * response while the component is attached.
+     */
+    private MessageListConnectorJs connector() {
+        return getUI().orElseThrow().getPage()
+                .executeModuleJs(MessageListConnectorJs.class);
+    }
+
+    /**
      * Handles a full update of the message list items.
      */
     private void handleFullUpdate() {
@@ -279,7 +288,7 @@ public class MessageList extends Component implements HasStyle, HasSize,
         items.forEach(item -> item.clientText = item.getText());
 
         var itemsJson = JacksonUtils.listToJson(items);
-        getElement().executeJs(MessageListJs.class).setItems(itemsJson,
+        connector().setItems(getElement(), itemsJson,
                 getLocale().toLanguageTag());
     }
 
@@ -298,12 +307,12 @@ public class MessageList extends Component implements HasStyle, HasSize,
                     // Append optimization
                     var diff = item.getText()
                             .substring(item.clientText.length());
-                    getElement().executeJs(MessageListJs.class)
-                            .appendItemText(diff, items.indexOf(item));
+                    connector().appendItemText(getElement(), diff,
+                            items.indexOf(item));
                 } else {
                     // Full text update for this item
-                    getElement().executeJs(MessageListJs.class)
-                            .setItemText(item.getText(), items.indexOf(item));
+                    connector().setItemText(getElement(), item.getText(),
+                            items.indexOf(item));
                 }
                 // Sync clientText *after* sending the update
                 item.clientText = item.getText();
@@ -323,7 +332,7 @@ public class MessageList extends Component implements HasStyle, HasSize,
 
         var newItemsJson = JacksonUtils.listToJson(newItems);
         // Call the connector function to add items
-        getElement().executeJs(MessageListJs.class).addItems(newItemsJson,
+        connector().addItems(getElement(), newItemsJson,
                 getLocale().toLanguageTag());
     }
 

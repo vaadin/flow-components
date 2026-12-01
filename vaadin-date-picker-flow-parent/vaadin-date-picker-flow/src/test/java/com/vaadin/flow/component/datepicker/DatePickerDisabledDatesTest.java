@@ -215,8 +215,8 @@ class DatePickerDisabledDatesTest {
         int initIndex = indexOf(invocations,
                 invocation -> invocation.getJsCall() != null
                         && invocation.getJsCall()
-                                .definitionType() == DatePickerJs.class
-                        && "initConnector"
+                                .definitionType() == DatePickerConnectorJs.class
+                        && "initLazy"
                                 .equals(invocation.getJsCall().methodName()));
         int configIndex = indexOf(invocations,
                 invocation -> invocation.getJsCall() != null

@@ -31,25 +31,13 @@ import tools.jackson.databind.node.ArrayNode;
  * called on the grid element.
  * <p>
  * Most methods call the grid connector, <code>this.$connector</code>, which
- * {@link #initConnector(Element)} installs. The methods that can run before the
- * connector is installed skip the call in that case.
+ * {@link GridConnectorJs#initLazy(Element)} installs. The methods that can run
+ * before the connector is installed skip the call in that case.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
 interface GridJs extends JsInvokers {
-
-    /**
-     * Installs the grid connector, <code>$connector</code>, on the grid
-     * element, if the element exists on the client. Called on the page rather
-     * than on the grid element, with
-     * {@link com.vaadin.flow.component.page.Page#executeJs(Class)}.
-     *
-     * @param grid
-     *            the grid element
-     */
-    @JsExpression("if ($0) window.Vaadin.Flow.gridConnector.initLazy($0)")
-    void initConnector(Element grid);
 
     /**
      * Sets the internal id of a column on its client-side element, looked up by

@@ -180,7 +180,7 @@ export class VirtualListConnector {
   }
 }
 
-function initLazy(list: FlowVirtualList): void {
+export function initLazy(list: FlowVirtualList): void {
   // Init the connector only once for the virtual list
   list.$connector ??= new VirtualListConnector(list);
 }

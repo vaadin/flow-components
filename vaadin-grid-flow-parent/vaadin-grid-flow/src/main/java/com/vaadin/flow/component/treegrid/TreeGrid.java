@@ -113,11 +113,11 @@ public class TreeGrid<T> extends Grid<T>
 
     @Override
     protected void initConnector() {
-        // Using Page.executeJs to ensure this runs before any other
+        // Called on the page to ensure this runs before any other
         // executeJs calls scheduled on the component that require the
         // connector.
-        getUIOrThrow().getPage().executeJs(TreeGridJs.class)
-                .initConnector(getElement());
+        getUIOrThrow().getPage().executeModuleJs(TreeGridConnectorJs.class)
+                .initLazy(getElement());
     }
 
     /**

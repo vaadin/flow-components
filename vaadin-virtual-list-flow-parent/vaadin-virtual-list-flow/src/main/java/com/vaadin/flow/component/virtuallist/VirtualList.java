@@ -145,11 +145,11 @@ public class VirtualList<T> extends Component
     }
 
     private void initConnector() {
-        // Using Page.executeJs to ensure this runs before any other
+        // Called on the page to ensure this runs before any other
         // executeJs calls scheduled on the component that require the
         // connector.
-        getUIOrThrow().getPage().executeJs(VirtualListJs.class)
-                .initConnector(getElement());
+        getUIOrThrow().getPage().executeModuleJs(VirtualListConnectorJs.class)
+                .initLazy(getElement());
     }
 
     private void generateItemAccessibleName(T item, ObjectNode jsonObject) {

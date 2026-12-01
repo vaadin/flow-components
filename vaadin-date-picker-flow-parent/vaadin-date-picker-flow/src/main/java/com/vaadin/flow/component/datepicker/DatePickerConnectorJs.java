@@ -17,27 +17,30 @@ package com.vaadin.flow.component.datepicker;
 
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsDefinitionImport;
 import com.vaadin.flow.js.JsExpression;
-import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.JsModuleInvokers;
 
 /**
- * The JavaScript that {@link DatePicker} runs in the browser, for
- * {@link Element#executeJs(Class)}.
+ * The functions of the date picker connector module that {@link DatePicker}
+ * calls, for
+ * {@link com.vaadin.flow.component.page.Page#executeModuleJs(Class)}. The
+ * module is loaded with the views that use the component, so a call runs before
+ * the calls on the date picker element that follow it and use the connector.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
-interface DatePickerJs extends JsInvokers {
+@JsDefinitionImport(from = "./vaadin-date-picker/datepickerConnector.ts")
+interface DatePickerConnectorJs extends JsModuleInvokers {
 
     /**
      * Installs the date picker connector, <code>$connector</code>, on the date
-     * picker element. Called on the page rather than on the date picker
-     * element, with
-     * {@link com.vaadin.flow.component.page.Page#executeJs(Class)}.
+     * picker element, if the element exists on the client.
      *
      * @param datePicker
      *            the date picker element
      */
-    @JsExpression("window.Vaadin.Flow.datepickerConnector.initLazy($0)")
-    void initConnector(Element datePicker);
+    @JsExpression("if ($0) this.initLazy($0)")
+    void initLazy(Element datePicker);
 }

@@ -28,6 +28,7 @@ import com.vaadin.flow.component.HasEnabled;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.contextmenu.HasMenuItems;
 import com.vaadin.flow.component.contextmenu.MenuDownloadManager;
 import com.vaadin.flow.component.contextmenu.MenuItem;
@@ -94,7 +95,7 @@ public class MenuBar extends Component implements HasEnabled, HasMenuItems,
                 (menu, contentReset) -> new MenuBarRootItem(this, contentReset),
                 MenuItem.class, null);
         addAttachListener(event -> {
-            initConnector();
+            initConnector(event.getUI());
             resetContent();
         });
     }
@@ -468,8 +469,11 @@ public class MenuBar extends Component implements HasEnabled, HasMenuItems,
         return downloadManager;
     }
 
-    private void initConnector() {
-        getElement().executeJs(MenuBarJs.class).initConnector();
+    private void initConnector(UI ui) {
+        // Called on the page to ensure this runs before any other executeJs
+        // calls scheduled on the component that require the connector.
+        ui.getPage().executeModuleJs(MenuBarConnectorJs.class)
+                .initLazy(getElement());
     }
 
     /**

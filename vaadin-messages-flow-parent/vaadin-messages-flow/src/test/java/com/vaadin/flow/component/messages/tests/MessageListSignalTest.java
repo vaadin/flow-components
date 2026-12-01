@@ -198,7 +198,7 @@ class MessageListSignalTest extends AbstractSignalsTest {
 
         // Expect the parameters to equal the items in the message list
         var parameterItems = (ArrayNode) invocation.getInvocation()
-                .getParameters().getFirst();
+                .getParameters().get(1);
         var expectedItems = JacksonUtils.listToJson(messageList.getItems());
         Assertions.assertTrue(
                 JacksonUtils.jsonEquals(expectedItems, parameterItems));

@@ -63,11 +63,14 @@ class TreeGridHierarchyColumnTest {
     }
 
     private void assertRendersWithDeclaredTemplate(Column<String> column) {
+        // The renderer is set on the page, with the column element as the
+        // first argument
         List<String> calls = ui.dumpPendingJavaScriptInvocations().stream()
-                .filter(pending -> pending.getOwner() == column.getElement()
-                        .getNode())
                 .map(pending -> pending.getInvocation().getJsCall())
-                .filter(Objects::nonNull).map(JsCall::methodName).toList();
+                .filter(Objects::nonNull)
+                .filter(call -> !call.arguments().isEmpty()
+                        && call.arguments().get(0) == column.getElement())
+                .map(JsCall::methodName).toList();
         Assertions.assertTrue(calls.contains("setCompiledLitRenderer"),
                 "The column should render with a declared template: " + calls);
         Assertions.assertFalse(calls.contains("setLitRenderer"),

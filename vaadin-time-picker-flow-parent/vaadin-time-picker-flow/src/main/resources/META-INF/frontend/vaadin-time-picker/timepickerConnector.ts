@@ -159,7 +159,7 @@ export class TimePickerConnector {
   }
 }
 
-function initLazy(timePicker: FlowTimePicker): void {
+export function initLazy(timePicker: FlowTimePicker): void {
   // Init the connector only once for the time picker
   timePicker.$connector ??= new TimePickerConnector(timePicker);
 }

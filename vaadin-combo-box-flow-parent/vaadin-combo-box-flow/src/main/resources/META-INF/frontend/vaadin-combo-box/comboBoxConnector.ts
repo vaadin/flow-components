@@ -288,7 +288,7 @@ function isMultiSelectComboBox(comboBox: FlowComboBox): comboBox is FlowMultiSel
   return comboBox.localName === 'vaadin-multi-select-combo-box';
 }
 
-function initLazy(comboBox: FlowComboBox): void {
+export function initLazy(comboBox: FlowComboBox): void {
   // Init the connector only once for the combo box
   comboBox.$connector ??= new ComboBoxConnector(comboBox);
 }

@@ -105,7 +105,7 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
 
         menuItemsArrayGenerator = new MenuItemsArrayGenerator<>(this);
         addAttachListener(event -> {
-            initConnector();
+            initConnector(event.getUI());
             resetContent();
             updateListenOn();
         });
@@ -130,8 +130,14 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
             targetBeforeOpenRegistration.remove();
             targetAttachRegistration.remove();
             targetDetachRegistration.remove();
-            getTarget().getElement().executeJs(ContextMenuJs.class)
-                    .removeTargetConnector();
+            // Called on the page, so that it runs before the target connector
+            // is installed again, if this method is called again in the same
+            // round trip
+            Element oldTarget = getTarget().getElement();
+            getTarget().getUI()
+                    .ifPresent(ui -> ui.getPage()
+                            .executeModuleJs(ContextMenuTargetConnectorJs.class)
+                            .removeConnector(oldTarget));
             cancelTargetJavascriptExecution();
         }
 
@@ -553,9 +559,12 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
     private void requestTargetJsExecutions() {
         if (target != null) {
             cancelTargetJavascriptExecution();
-            targetJsRegistration = target.getElement()
-                    .executeJs(ContextMenuJs.class)
-                    .initTargetConnector(openOnEventName);
+            // When the target is not attached, onTargetAttach calls this
+            // again once it is
+            target.getUI()
+                    .ifPresent(ui -> targetJsRegistration = ui.getPage()
+                            .executeModuleJs(ContextMenuTargetConnectorJs.class)
+                            .init(target.getElement(), openOnEventName));
         }
     }
 
@@ -580,8 +589,11 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
         }
     }
 
-    private void initConnector() {
-        getElement().executeJs(ContextMenuJs.class).initConnector();
+    private void initConnector(UI ui) {
+        // Called on the page to ensure this runs before any other executeJs
+        // calls scheduled on the component that require the connector.
+        ui.getPage().executeModuleJs(ContextMenuConnectorJs.class)
+                .initLazy(getElement());
     }
 
     void ensureTooltipElement() {

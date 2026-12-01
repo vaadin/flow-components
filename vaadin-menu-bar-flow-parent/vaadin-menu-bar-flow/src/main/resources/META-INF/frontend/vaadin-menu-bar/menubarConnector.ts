@@ -14,7 +14,7 @@
  * the License.
  */
 // Resolved from the folder Flow merges all jar frontend resources into
-import '../vaadin-context-menu/contextMenuConnector.ts';
+import { generateItemsTree } from '../vaadin-context-menu/contextMenuConnector.ts';
 import type { FlowMenuBar, FlowMenuBarItem } from './vaadin-menu-bar-types.js';
 
 /**
@@ -71,7 +71,7 @@ export class MenuBarConnector {
     }
 
     if (appId && nodeId) {
-      this.#generatedItems = window.Vaadin.Flow.contextMenuConnector.generateItemsTree(appId, nodeId) ?? [];
+      this.#generatedItems = generateItemsTree(appId, nodeId) ?? [];
     }
 
     this.#generatedItems.forEach((item) => {
@@ -90,7 +90,7 @@ export class MenuBarConnector {
   }
 }
 
-function initLazy(menuBar: FlowMenuBar): void {
+export function initLazy(menuBar: FlowMenuBar): void {
   // Init the connector only once for the menu bar
   menuBar.$connector ??= new MenuBarConnector(menuBar);
 }

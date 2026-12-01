@@ -149,8 +149,8 @@ public class Popover extends Component implements HasAriaLabel, HasAriaRole,
     }
 
     private static void applyConfigurationForUI(UI ui) {
-        PopoverJs popoverJs = ui.getElement().executeJs(PopoverJs.class);
-        popoverJs.initConfiguration();
+        PopoverConfigurationJs popoverJs = ui.getPage()
+                .executeModuleJs(PopoverConfigurationJs.class);
 
         if (defaultHideDelay != null) {
             popoverJs.setDefaultHideDelay(defaultHideDelay);
