@@ -6,6 +6,9 @@ on:
 permissions:
   contents: read
 
+env:
+  MAVEN_ARGS: -gs ${{ github.workspace }}/.github/maven/settings.xml
+
 jobs:
   sonar-scan:
     runs-on: ubuntu-latest
