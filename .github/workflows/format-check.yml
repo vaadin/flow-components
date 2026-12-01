@@ -7,6 +7,9 @@ permissions:
   contents: read
   pull-requests: write
 
+env:
+  MAVEN_ARGS: -gs ${{ github.workspace }}/.github/maven/settings.xml
+
 jobs:
   format-check:
     runs-on: ubuntu-latest
