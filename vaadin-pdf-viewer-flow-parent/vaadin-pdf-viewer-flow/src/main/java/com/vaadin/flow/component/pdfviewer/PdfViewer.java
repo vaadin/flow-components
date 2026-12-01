@@ -67,7 +67,7 @@ public class PdfViewer extends Component implements HasSize {
 
     private PdfViewerToolbarActions toolbarActions;
     private PdfViewerI18n i18n;
-    private Registration toolbarHiddenSyncRegistration;
+    private Registration toolbarHiddenPropertyRegistration;
 
     /**
      * Creates a PDF viewer without a document.
@@ -423,13 +423,13 @@ public class PdfViewer extends Component implements HasSize {
 
         // The user can change toolbarHidden only while the toolbar is
         // collapsible, so the property is synchronized only then.
-        if (toolbarHiddenSyncRegistration != null) {
-            toolbarHiddenSyncRegistration.remove();
-            toolbarHiddenSyncRegistration = null;
+        if (toolbarHiddenPropertyRegistration != null) {
+            toolbarHiddenPropertyRegistration.remove();
+            toolbarHiddenPropertyRegistration = null;
         }
 
         if (toolbarCollapsible) {
-            toolbarHiddenSyncRegistration = getElement()
+            toolbarHiddenPropertyRegistration = getElement()
                     .addPropertyChangeListener("toolbarHidden",
                             "toolbar-hidden-changed", event -> {
                             });
