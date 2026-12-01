@@ -87,6 +87,7 @@
         <karaf-maven-plugin.version>4.4.13</karaf-maven-plugin.version>
         <maven.surefire.plugin.version>3.6.1</maven.surefire.plugin.version>
         <maven.failsafe.plugin.version>3.5.6</maven.failsafe.plugin.version>
+        <maven.dependency.plugin.version>3.11.0</maven.dependency.plugin.version>
         <maven.resources.plugin.version>3.5.0</maven.resources.plugin.version>
         <exec.maven.plugin.version>3.7.0</exec.maven.plugin.version>
         <jandex.plugin.version>3.6.1</jandex.plugin.version>
@@ -456,6 +457,11 @@
                              busy loop or a deadlock -->
                         <forkedProcessTimeoutInSeconds>600</forkedProcessTimeoutInSeconds>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${maven.dependency.plugin.version}</version>
                 </plugin>
                 <!-- Reports calls of forbidden APIs in the compiled classes,
                      run by scripts/checkstyle.sh. The main classes are checked
