@@ -392,6 +392,7 @@ class PdfViewerTest {
     void toolbarHiddenOnClient_toolbarVisibleChangeEventFired() {
         var events = new ArrayList<ToolbarVisibleChangeEvent>();
         viewer.addToolbarVisibleChangeListener(events::add);
+        viewer.setToolbarCollapsible(true);
 
         fakeClientPropertyChange("toolbarHidden", true);
         fakeClientPropertyChange("toolbarHidden", false);
@@ -404,10 +405,19 @@ class PdfViewerTest {
     }
 
     @Test
-    void toolbarHiddenSynchronizedOnToolbarHiddenChangedEvent() {
+    void toolbarHiddenSynchronizedOnlyWhileToolbarCollapsible() {
+        var expression = JsonConstants.SYNCHRONIZE_PROPERTY_TOKEN
+                + "toolbarHidden";
+        Assertions.assertFalse(getSyncExpressions("toolbar-hidden-changed")
+                .contains(expression));
+
+        viewer.setToolbarCollapsible(true);
         Assertions.assertTrue(getSyncExpressions("toolbar-hidden-changed")
-                .contains(JsonConstants.SYNCHRONIZE_PROPERTY_TOKEN
-                        + "toolbarHidden"));
+                .contains(expression));
+
+        viewer.setToolbarCollapsible(false);
+        Assertions.assertFalse(getSyncExpressions("toolbar-hidden-changed")
+                .contains(expression));
     }
 
     @Test
