@@ -49,7 +49,7 @@ import com.vaadin.flow.server.AbstractStreamResource;
 import com.vaadin.flow.server.StreamRegistration;
 import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.VaadinSession;
-import com.vaadin.flow.server.streams.AbstractDownloadHandler;
+import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.signals.Signal;
@@ -72,7 +72,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Tag("vaadin-avatar-group")
 @JsModule("@vaadin/avatar-group/src/vaadin-avatar-group.js")
-@NpmPackage(value = "@vaadin/avatar-group", version = "25.4.0-beta1")
+@NpmPackage(value = "@vaadin/avatar-group", version = "25.4.0-beta3")
 public class AvatarGroup extends Component
         implements HasStyle, HasSize, HasThemeVariant<AvatarGroupVariant> {
 
@@ -241,11 +241,6 @@ public class AvatarGroup extends Component
          * Setting the image as a resource with this method resets the image URL
          * that was set with {@link AvatarGroupItem#setImage(String)}.
          * <p>
-         * Sets the <code>Content-Disposition</code> header to
-         * <code>inline</code> for pre-defined download handlers, created by
-         * factory methods in {@link DownloadHandler}, as well as for other
-         * {@link AbstractDownloadHandler} implementations.
-         * <p>
          * The handler is registered as a resource of the avatar group that the
          * item belongs to while the group is attached, and is unregistered when
          * the group is detached or the item is removed from the group. When the
@@ -259,11 +254,6 @@ public class AvatarGroup extends Component
          * @since 24.8
          */
         public void setImageHandler(DownloadHandler downloadHandler) {
-            if (downloadHandler instanceof AbstractDownloadHandler<?> handler) {
-                // change disposition to inline in pre-defined handlers,
-                // where it is 'attachment' by default
-                handler.inline();
-            }
             setImageSource(downloadHandler, null);
             if (getHost() != null) {
                 getHost().clientItemsUpdate.schedule();
@@ -329,8 +319,10 @@ public class AvatarGroup extends Component
                 // owner element is detached, so the resource is created for
                 // the current host
                 imageResource = new StreamResourceRegistry.ElementStreamResource(
-                        imageHandler, getHost() != null ? getHost().getElement()
-                                : UI.getCurrentOrThrow().getElement());
+                        imageHandler,
+                        getHost() != null ? getHost().getElement()
+                                : UI.getCurrentOrThrow().getElement(),
+                        DownloadDisposition.INLINE);
             }
             if (imageResource == null) {
                 return;
