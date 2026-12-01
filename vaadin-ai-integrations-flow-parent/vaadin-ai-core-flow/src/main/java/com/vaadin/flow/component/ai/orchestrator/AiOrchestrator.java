@@ -131,7 +131,7 @@ import tools.jackson.databind.json.JsonMapper;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public class AiOrchestrator implements Serializable {
 
@@ -1576,7 +1576,6 @@ public class AiOrchestrator implements Serializable {
          * @param i18n
          *            the texts to use, not {@code null}
          * @return this builder
-         * @since 25.4
          */
         public Builder withI18n(AiOrchestratorI18n i18n) {
             Objects.requireNonNull(i18n,

@@ -24,7 +24,7 @@ import com.vaadin.flow.function.SerializableConsumer;
  * Interface for input components that are used in an AI conversation.
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public interface AiInput extends Serializable {
 
@@ -61,7 +61,6 @@ public interface AiInput extends Serializable {
      *
      * @param submitDisabled
      *            {@code true} to disable submitting, {@code false} to enable it
-     * @since 25.4
      */
     default void setSubmitDisabled(boolean submitDisabled) {
         // Submitting is not disabled unless the input implements this
@@ -75,7 +74,6 @@ public interface AiInput extends Serializable {
      * would disable it. The default implementation returns {@code false}.
      *
      * @return {@code true} if submitting is disabled, {@code false} otherwise
-     * @since 25.4
      */
     default boolean isSubmitDisabled() {
         return false;

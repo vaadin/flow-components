@@ -144,6 +144,7 @@ public class ChartSerialization implements Serializable {
      * @param object
      *            the object to serialize
      * @return the JSON tree and the functions
+     * @since 25.4
      */
     public static JsonWithFunctions toJsonWithFunctions(
             AbstractConfigurationObject object) {
@@ -183,6 +184,7 @@ public class ChartSerialization implements Serializable {
      * @param hasStringFunction
      *            whether the JSON has a function given as a string, which is
      *            only looked for when the CSP mode reports it
+     * @since 25.4
      */
     public record JsonWithFunctions(JsonNode json, ArrayNode functionPaths,
             List<ChartFunction> functions,

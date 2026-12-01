@@ -213,7 +213,7 @@ import tools.jackson.databind.JsonNode;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public class FormAiController implements AiController {
 

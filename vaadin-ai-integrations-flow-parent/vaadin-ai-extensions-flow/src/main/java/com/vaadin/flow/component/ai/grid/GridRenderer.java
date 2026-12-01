@@ -63,6 +63,7 @@ public final class GridRenderer implements Serializable {
      *            the query executor, not {@code null}
      * @param query
      *            the SQL SELECT query, not {@code null}
+     * @since 25.4
      */
     public static void renderGrid(Grid<AiDataRow> grid,
             QueryExecutor queryExecutor, String query) {

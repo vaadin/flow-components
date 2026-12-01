@@ -26,7 +26,7 @@ import com.vaadin.pro.licensechecker.LicenseChecker;
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  * 
- * @since 25.3
+ * @since 25.4
  */
 public final class AiExtensionsLicense {
 

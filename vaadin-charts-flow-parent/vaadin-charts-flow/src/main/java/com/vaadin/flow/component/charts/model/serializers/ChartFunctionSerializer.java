@@ -40,6 +40,8 @@ import tools.jackson.databind.node.ObjectNode;
  * properties of type {@link ChartFunction} only when they are not empty.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
 

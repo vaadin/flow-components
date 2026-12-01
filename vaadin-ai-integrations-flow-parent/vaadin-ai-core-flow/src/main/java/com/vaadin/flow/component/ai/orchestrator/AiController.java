@@ -31,7 +31,7 @@ import com.vaadin.flow.component.ai.provider.LlmProvider;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public interface AiController {
 

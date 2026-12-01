@@ -155,6 +155,7 @@ public class DragHandle extends AbstractConfigurationObject {
 
     /**
      * @see #setPathFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPathFormatterFunction() {
         return pathFormatter;
