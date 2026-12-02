@@ -12,6 +12,7 @@ import java.io.Serializable;
 
 import com.vaadin.flow.component.charts.util.ChartSerialization.JsonWithFunctions;
 import com.vaadin.flow.internal.ContentSecurityPolicyViolationReporter;
+import com.vaadin.flow.shared.util.SharedUtil;
 
 /**
  * Reports chart configuration that is sent to the browser with a JavaScript
@@ -27,22 +28,36 @@ import com.vaadin.flow.internal.ContentSecurityPolicyViolationReporter;
  */
 final class StringFunctionReporter implements Serializable {
 
+    private static final String FIX = """
+            Declare it as a ChartFunction in a @JsDefinition interface that \
+            extends JsSnippets, with only the body of the function in \
+            @JsExpression and its parameter names, if any, in \
+            @JsFunctionParameterNames, and set it with \
+            set%sFunction(ChartFunction)""";
+
     private StringFunctionReporter() {
         // Only static helpers
     }
 
     /**
-     * Reports the given serialized configuration if it has a JavaScript
-     * function as a string, at any depth, and returns it.
+     * Reports each JavaScript function given as a string in the given
+     * serialized configuration, at any depth, and returns the configuration.
+     * The report tells the path of the option and the function, since it is
+     * often made when the chart is drawn, where the stack does not reach the
+     * code that set the option.
      *
      * @param json
      *            the configuration that is about to be sent to the browser
      * @return the given configuration
      */
     static JsonWithFunctions report(JsonWithFunctions json) {
-        if (json.hasStringFunction()) {
-            ContentSecurityPolicyViolationReporter.reportStringJavaScript();
-        }
+        json.stringFunctions().forEach((path, function) -> {
+            String option = path.substring(path.lastIndexOf('.') + 1);
+            ContentSecurityPolicyViolationReporter.reportStringJavaScript(
+                    "the chart option %s with the function \"%s\""
+                            .formatted(path, function),
+                    FIX.formatted(SharedUtil.capitalize(option)));
+        });
         return json;
     }
 }
