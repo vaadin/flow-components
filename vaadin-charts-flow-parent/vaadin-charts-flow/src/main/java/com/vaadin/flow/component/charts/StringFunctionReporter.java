@@ -28,6 +28,13 @@ import com.vaadin.flow.shared.util.SharedUtil;
  */
 final class StringFunctionReporter implements Serializable {
 
+    private static final String FIX = """
+            Declare it as a ChartFunction in a @JsDefinition interface that \
+            extends JsSnippets, with only the body of the function in \
+            @JsExpression and its parameter names, if any, in \
+            @JsFunctionParameterNames, and set it with \
+            set%sFunction(ChartFunction)""";
+
     private StringFunctionReporter() {
         // Only static helpers
     }
@@ -49,14 +56,7 @@ final class StringFunctionReporter implements Serializable {
             ContentSecurityPolicyViolationReporter.reportStringJavaScript(
                     "the chart option %s with the function \"%s\""
                             .formatted(path, function),
-                    """
-                            Declare it as a ChartFunction in a @JsDefinition \
-                            interface that extends JsSnippets, with only the \
-                            body of the function in @JsExpression and its \
-                            parameter names, if any, in \
-                            @JsFunctionParameterNames, and set it with \
-                            set%sFunction(ChartFunction)"""
-                            .formatted(SharedUtil.capitalize(option)));
+                    FIX.formatted(SharedUtil.capitalize(option)));
         });
         return json;
     }
