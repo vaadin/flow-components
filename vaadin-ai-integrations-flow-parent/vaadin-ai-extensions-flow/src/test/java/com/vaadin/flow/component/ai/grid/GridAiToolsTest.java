@@ -198,6 +198,15 @@ class GridAiToolsTest {
     }
 
     @Test
+    void updateGridData_trailingSemicolon_leftOut() {
+        var updated = new AtomicReference<String>();
+        var tool = GridAiTools
+                .updateGridData(singleGridCallbacks(null, updated));
+        tool.execute(json("{\"query\": \"SELECT 1 ;\\n\"}"));
+        Assertions.assertEquals("SELECT 1", updated.get());
+    }
+
+    @Test
     void updateGridData_handlerThrows_returnsError() {
         var tool = GridAiTools.updateGridData(new GridAiTools.Callbacks() {
             @Override
