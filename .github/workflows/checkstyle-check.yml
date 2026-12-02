@@ -7,6 +7,9 @@ permissions:
   contents: read
   pull-requests: write
 
+env:
+  MAVEN_ARGS: -gs ${{ github.workspace }}/.github/maven/settings.xml
+
 jobs:
   checkstyle-check:
     runs-on: ubuntu-26.04
