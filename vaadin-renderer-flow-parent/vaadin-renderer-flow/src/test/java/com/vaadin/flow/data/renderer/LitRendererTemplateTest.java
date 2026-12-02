@@ -95,13 +95,17 @@ class LitRendererTemplateTest {
     }
 
     @Test
-    void strictCsp_stringTemplate_throws() {
+    void strictCsp_stringTemplate_throwsWithTemplateAndFix() {
         ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
         LitRenderer<String> renderer = LitRenderer
                 .of("<span>${item.name}</span>");
 
-        Assertions.assertThrows(ContentSecurityPolicyViolationException.class,
-                () -> render(renderer));
+        ContentSecurityPolicyViolationException exception = Assertions
+                .assertThrows(ContentSecurityPolicyViolationException.class,
+                        () -> render(renderer));
+        Assertions.assertTrue(exception.getMessage().contains(
+                "the LitRenderer template <span>${item.name}</span>; declare it as a CompiledLitTemplate"),
+                exception.getMessage());
     }
 
     @Test

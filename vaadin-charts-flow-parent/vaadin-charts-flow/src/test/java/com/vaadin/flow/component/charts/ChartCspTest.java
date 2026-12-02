@@ -62,26 +62,37 @@ class ChartCspTest {
     }
 
     @Test
-    void strictMode_functionInConfiguration_drawChart_throws() {
+    void strictMode_functionInConfiguration_drawChart_throwsWithOptionAndFix() {
         ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
         ui.add(chart);
         ui.dumpPendingJavaScriptInvocations();
         chart.getConfiguration().getTooltip().setFormatter(FUNCTION);
 
-        Assertions.assertThrows(ContentSecurityPolicyViolationException.class,
-                () -> chart.drawChart());
+        ContentSecurityPolicyViolationException exception = Assertions
+                .assertThrows(ContentSecurityPolicyViolationException.class,
+                        () -> chart.drawChart());
+        Assertions.assertTrue(exception.getMessage().contains(
+                "the chart option tooltip.formatter with the function "
+                        + FUNCTION
+                        + "; declare it as a ChartFunction in a JsSnippets interface and set it with setFormatterFunction(ChartFunction)"),
+                exception.getMessage());
     }
 
     @Test
-    void strictMode_functionInSeries_drawChart_throws() {
+    void strictMode_functionInSeries_drawChart_throwsWithOptionPath() {
         ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
         ui.add(chart);
         ui.dumpPendingJavaScriptInvocations();
-        chart.getConfiguration()
-                .setSeries(withFormatter(new ListSeries(1, 2, 3)));
+        chart.getConfiguration().setSeries(new ListSeries(1, 2),
+                withFormatter(new ListSeries(1, 2, 3)));
 
-        Assertions.assertThrows(ContentSecurityPolicyViolationException.class,
-                () -> chart.drawChart());
+        ContentSecurityPolicyViolationException exception = Assertions
+                .assertThrows(ContentSecurityPolicyViolationException.class,
+                        () -> chart.drawChart());
+        Assertions.assertTrue(
+                exception.getMessage().contains(
+                        "the chart option series[1].dataLabels.formatter with"),
+                exception.getMessage());
     }
 
     @Test
