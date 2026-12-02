@@ -558,11 +558,16 @@ public final class AiBenchmark implements BeforeAllCallback, BeforeEachCallback,
         if (variable(TEAMCITY_VARIABLE).isEmpty()) {
             return;
         }
+        // The charts in TeamCity are set up against these keys, which spell
+        // the controller names with an upper-case "AI". The keys keep that
+        // spelling whatever the classes are called, so that a chart does not
+        // lose its series.
+        var name = key.replace("AiController", "AIController");
         // A model name can carry a provider prefix, as in
         // "vendor/model-name", and TeamCity addresses a statistic by
         // its key in REST paths, so anything outside the key charset goes.
         // That also leaves nothing to escape in the service message.
-        var fullKey = (key + "." + variable(MODEL_VARIABLE).orElse("unknown"))
+        var fullKey = (name + "." + variable(MODEL_VARIABLE).orElse("unknown"))
                 .replaceAll("[^A-Za-z0-9._-]", "_");
         // Service messages are read from the build log by TeamCity, so they
         // must go to stdout as-is rather than through the logger. The value
