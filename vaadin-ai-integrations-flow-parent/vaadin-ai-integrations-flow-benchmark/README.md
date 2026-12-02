@@ -83,14 +83,19 @@ prints a build statistic per scenario, per controller and for the run as a
 whole, keyed by name and model, with the pass rate as the value:
 
 ```
-##teamcity[buildStatisticValue key='GridAiController.findsCustomersWithoutRecentOrders.vendor_model-name' value='1.000']
-##teamcity[buildStatisticValue key='GridAiController.vendor_model-name' value='0.667']
+##teamcity[buildStatisticValue key='GridAIController.findsCustomersWithoutRecentOrders.vendor_model-name' value='1.000']
+##teamcity[buildStatisticValue key='GridAIController.vendor_model-name' value='0.667']
 ##teamcity[buildStatisticValue key='AIControllers.vendor_model-name' value='0.917']
 ```
 
 Anything outside `A-Za-z0-9._-` in the model name becomes an underscore, since
 TeamCity addresses a statistic by its key. `AIControllers` covers the whole
 run: the series to graph and the one to hang a failure condition on.
+
+The keys spell the controller names with an upper-case `AI`
+(`GridAIController`), unlike the classes and the lines in
+`target/ai-benchmark.jsonl`. The TeamCity charts are set up against that
+spelling, so the keys keep it even when a class is renamed.
 
 TeamCity graphs these over builds, which is the intended way to track the
 effect of prompt changes. For a scheduled build, set
