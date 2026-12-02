@@ -125,6 +125,28 @@ class GridAiControllerBenchmark {
                 names());
     }
 
+    @Test
+    void showsTheTopRows() {
+        conversation.say("Show the 3 biggest orders, largest first");
+        Assertions.assertEquals(List.of(30000, 27000, 15000), rows().stream()
+                .map(GridAiControllerBenchmark::orderTotal).toList());
+    }
+
+    /**
+     * Reads the order total from a row. The column is found by its value, the
+     * first one that is the total of an order, so the assertion does not depend
+     * on the alias the LLM chose.
+     */
+    private static int orderTotal(Map<String, Object> row) {
+        var totals = Set.of(12000, 8000, 4500, 2300, 1900, 15000, 30000, 27000);
+        return row.values().stream().filter(Number.class::isInstance)
+                .map(value -> ((Number) value).intValue())
+                .filter(totals::contains).findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "Result has no column of order totals, only "
+                                + row.keySet()));
+    }
+
     /** The state is {@code null} until the model has given the grid a query. */
     private String currentQuery() {
         var state = controller.getState();
@@ -140,7 +162,11 @@ class GridAiControllerBenchmark {
      */
     private List<Map<String, Object>> rows() {
         var query = currentQuery();
-        Assertions.assertFalse(query.matches("(?is).*\\border\\s+by\\b.*"),
+        // An ORDER BY only belongs in the query when a row limit picks the
+        // top rows by it
+        Assertions.assertFalse(
+                query.matches("(?is).*\\border\\s+by\\b.*")
+                        && !query.matches("(?is).*\\b(limit|top|fetch)\\b.*"),
                 () -> "ORDER BY in the query instead of the sort: " + query);
         var rows = new ArrayList<>(db.executeQuery(query));
         Comparator<Map<String, Object>> order = (a, b) -> 0;

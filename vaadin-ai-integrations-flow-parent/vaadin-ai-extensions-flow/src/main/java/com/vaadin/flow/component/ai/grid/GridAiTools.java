@@ -201,8 +201,10 @@ public final class GridAiTools {
                         SQL RULES:
                         - ALWAYS list specific columns — NEVER use SELECT *
                         - ALWAYS give every column a human-readable AS alias
-                        - Do NOT use LIMIT or OFFSET — the grid handles pagination
-                        - Do NOT use ORDER BY: the grid rejects it. Pass the order of the rows in sort instead
+                        - Do NOT use LIMIT or OFFSET for paging: the grid pages the rows itself
+                        - Do NOT use ORDER BY to order the rows: the grid rejects it. Pass the order in sort instead
+                        - Only when the user asks for a number of top rows (for example "the 5 biggest orders"),
+                          pick them with ORDER BY and a row limit (LIMIT, or TOP on SQL Server), and still pass the order in sort
                         - Use double quotes for aliases with spaces or dots
                         - Use ONLY tables and columns from get_database_schema()
                         Shape (placeholders, not real names):
@@ -238,7 +240,7 @@ public final class GridAiTools {
                             },
                             "query": {
                               "type": "string",
-                              "description": "SQL SELECT query with specific columns and AS aliases. No LIMIT/OFFSET. No ORDER BY. No SELECT *."
+                              "description": "SQL SELECT query with specific columns and AS aliases. No SELECT *. No ORDER BY or LIMIT/OFFSET, except ORDER BY with a row limit that picks top rows."
                             },
                             "sort": {
                               "type": "array",

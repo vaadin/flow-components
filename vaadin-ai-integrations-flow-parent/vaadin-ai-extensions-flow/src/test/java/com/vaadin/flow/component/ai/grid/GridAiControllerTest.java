@@ -259,14 +259,35 @@ class GridAiControllerTest {
     void updateDataTool_queryWithOrderBy_returnsErrorWithoutRunningIt() {
         queryExecutor.queryResults = List.of(row("a", 1));
 
-        var result = findTool("update_grid_data").execute(
-                json("{\"query\": \"SELECT a FROM t ORDER BY a DESC\"}"));
+        for (var query : List.of("SELECT a FROM t ORDER BY a DESC",
+                "SELECT a AS \\\"Credit Limit\\\" FROM t ORDER BY a",
+                "SELECT a FROM (SELECT a FROM u LIMIT 3) AS s ORDER BY a",
+                "(SELECT a FROM t ORDER BY a)")) {
+            var result = findTool("update_grid_data")
+                    .execute(json("{\"query\": \"" + query + "\"}"));
+            Assertions.assertTrue(
+                    result.startsWith("Error updating grid data:"),
+                    query + " gave " + result);
+        }
         controller.onResponse(AiTurnEvents.success());
 
-        Assertions.assertTrue(result.startsWith("Error updating grid data:"),
-                result);
         Assertions.assertTrue(queryExecutor.executedQueries.isEmpty());
         Assertions.assertNull(controller.getState());
+    }
+
+    @Test
+    void updateDataTool_orderByWithARowLimit_isAccepted() {
+        queryExecutor.queryResults = List.of(row("a", 1));
+        for (var query : List.of("SELECT a FROM t ORDER BY a DESC LIMIT 5",
+                "SELECT TOP 5 a FROM t ORDER BY a DESC",
+                "SELECT DISTINCT TOP (5) a FROM t ORDER BY a",
+                "SELECT a FROM t ORDER BY a OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY",
+                "(SELECT a FROM t ORDER BY a LIMIT 5)")) {
+            var result = findTool("update_grid_data")
+                    .execute(json("{\"query\": \"" + query + "\"}"));
+            Assertions.assertTrue(result.contains("queued successfully"),
+                    query + " gave " + result);
+        }
     }
 
     @Test

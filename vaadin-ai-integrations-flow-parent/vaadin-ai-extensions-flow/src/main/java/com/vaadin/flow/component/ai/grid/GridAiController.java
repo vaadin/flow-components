@@ -195,12 +195,13 @@ public class GridAiController implements AiController {
                 // that throws ToolException gets its message relayed to
                 // the LLM so it can fix the query; any other exception is
                 // replaced with a generic error.
-                if (GridQueryCheck.ordersRows(query)) {
+                if (GridQueryCheck.ordersRowsWithoutLimit(query)) {
                     // The grid orders the rows with the sort, so no query
                     // executor gets an ORDER BY it would have to work around
                     throw new ToolException("The query must not have its own "
-                            + "ORDER BY. Remove it and pass the order of the "
-                            + "rows in sort instead.");
+                            + "ORDER BY, except with a row limit that picks "
+                            + "the top rows. Remove it and pass the order of "
+                            + "the rows in sort instead.");
                 }
                 var sampleRows = queryExecutor.executeQuery(query,
                         new QueryPage(0, 1, List.of()));
