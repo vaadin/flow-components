@@ -10,8 +10,10 @@ package com.vaadin.flow.component.ai.grid;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +26,9 @@ import com.vaadin.flow.component.ai.orchestrator.ResponseListener;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.provider.QueryExecutor;
 import com.vaadin.flow.component.ai.provider.QueryExecutorAiTools;
+import com.vaadin.flow.component.ai.provider.ToolException;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.data.provider.QuerySortOrder;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.shared.Registration;
 
@@ -120,7 +124,7 @@ public class GridAiController implements AiController {
             TOOLS:
             1. get_database_schema() - Retrieves database schema (tables, columns, types)
             2. get_grid_state() - Returns current grid state (query)
-            3. update_grid_data(query) - Updates grid data with SQL SELECT query
+            3. update_grid_data(query, sort) - Updates grid data with a SQL SELECT query and the order of its rows
 
             WORKFLOW:
             Complete the user's request in a SINGLE response by calling all needed tools.
@@ -130,7 +134,10 @@ public class GridAiController implements AiController {
             Call get_grid_state() only when the request changes what is already
             shown (for example "sort by date" or "add a column"). Write the new
             query from the schema rather than editing the previous one, so every
-            column keeps the table qualifier the schema gives it.
+            column keeps the table qualifier the schema gives it. Keep the
+            current sort unless the request changes the order. For a request
+            that only changes the order, call update_grid_data() with the
+            current query and the new sort.
 
             IMPORTANT:
             - Always finish the response with update_grid_data()
@@ -181,15 +188,26 @@ public class GridAiController implements AiController {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
                 // Validate eagerly by fetching one row, so an invalid
                 // query is rejected within the turn. A QueryExecutor
                 // that throws ToolException gets its message relayed to
                 // the LLM so it can fix the query; any other exception is
                 // replaced with a generic error.
-                queryExecutor.executeQuery(query,
+                if (GridQueryCheck.ordersRows(query)) {
+                    // The grid orders the rows with the sort, so no query
+                    // executor gets an ORDER BY it would have to work around
+                    throw new ToolException("The query must not have its own "
+                            + "ORDER BY. Remove it and pass the order of the "
+                            + "rows in sort instead.");
+                }
+                var sampleRows = queryExecutor.executeQuery(query,
                         new QueryPage(0, 1, List.of()));
-                GridEntry.getOrCreate(grid, gridId).setPendingQuery(query);
+                var resultSortOrders = toResultColumns(sortOrders, sampleRows);
+                var entry = GridEntry.getOrCreate(grid, gridId);
+                entry.setPendingSortOrders(resultSortOrders);
+                entry.setPendingQuery(query);
             }
 
             @Override
@@ -198,6 +216,45 @@ public class GridAiController implements AiController {
             }
         }));
         return tools;
+    }
+
+    /**
+     * Returns the sort orders with each column named the way the query result
+     * names it, which is how the grid keys its columns and how the query
+     * executor receives them. The LLM's names match the result's ignoring case,
+     * since some databases change the case of an alias. The columns are checked
+     * only when the result has a row to read them from.
+     *
+     * @throws ToolException
+     *             if a sort column is not a column of the result. The message
+     *             names the result's columns, which come from the query the LLM
+     *             wrote, never a value of a row.
+     */
+    private static List<QuerySortOrder> toResultColumns(
+            List<QuerySortOrder> sortOrders,
+            List<Map<String, Object>> sampleRows) {
+        if (sortOrders.isEmpty() || sampleRows.isEmpty()) {
+            return sortOrders;
+        }
+        var columns = sampleRows.getFirst().keySet();
+        var resultSortOrders = new ArrayList<QuerySortOrder>();
+        for (var order : sortOrders) {
+            var column = columns.contains(order.getSorted()) ? order.getSorted()
+                    : columns.stream().filter(
+                            name -> name.equalsIgnoreCase(order.getSorted()))
+                            .findFirst()
+                            .orElseThrow(() -> new ToolException(
+                                    "Unknown sort column \"" + order.getSorted()
+                                            + "\". The query result has the columns "
+                                            + columns.stream().map(
+                                                    name -> "\"" + name + "\"")
+                                                    .collect(Collectors
+                                                            .joining(", "))
+                                            + "."));
+            resultSortOrders
+                    .add(new QuerySortOrder(column, order.getDirection()));
+        }
+        return List.copyOf(resultSortOrders);
     }
 
     private LlmProvider.ToolSpec createInstructionsTool() {
@@ -245,12 +302,14 @@ public class GridAiController implements AiController {
             return;
         }
         var query = entry.getPendingQuery();
-        LOGGER.info("onResponse: applying query: {}", query);
+        var sortOrders = entry.getPendingSortOrders();
+        LOGGER.info("onResponse: applying query: {} sort: {}", query,
+                sortOrders);
         // Render synchronously so exceptions propagate to the orchestrator,
         // which runs this on the UI thread under session lock. Attachment
         // is not required: grid state (columns, data provider) is
         // server-side and syncs to the client on attach.
-        render(entry, query, true);
+        render(entry, query, sortOrders, true);
         LOGGER.info("Grid updated successfully");
     }
 
@@ -265,7 +324,8 @@ public class GridAiController implements AiController {
         if (entry == null || entry.getCurrentQuery() == null) {
             return null;
         }
-        return new GridState(entry.getCurrentQuery());
+        return new GridState(entry.getCurrentQuery(),
+                entry.getCurrentSortOrders());
     }
 
     /**
@@ -285,16 +345,18 @@ public class GridAiController implements AiController {
         }
         var entry = GridEntry.getOrCreate(grid, GRID_ID);
         try {
-            render(entry, state.query(), false);
+            render(entry, state.query(), state.sortOrders(), false);
         } catch (Exception e) {
             LOGGER.error("Error updating grid during state restore", e);
         }
     }
 
-    private void render(GridEntry entry, String query, boolean fireListeners) {
+    private void render(GridEntry entry, String query,
+            List<QuerySortOrder> sortOrders, boolean fireListeners) {
         try {
-            GridRenderer.renderGrid(grid, queryExecutor, query);
+            GridRenderer.renderGrid(grid, queryExecutor, query, sortOrders);
             entry.setCurrentQuery(query);
+            entry.setCurrentSortOrders(sortOrders);
             if (fireListeners) {
                 fireStateChangeListeners();
             }

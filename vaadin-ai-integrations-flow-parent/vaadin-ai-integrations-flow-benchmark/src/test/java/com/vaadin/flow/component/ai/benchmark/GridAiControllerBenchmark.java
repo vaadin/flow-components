@@ -8,6 +8,8 @@
  */
 package com.vaadin.flow.component.ai.benchmark;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import com.vaadin.flow.component.ai.grid.AiDataRow;
 import com.vaadin.flow.component.ai.grid.GridAiController;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.data.provider.SortDirection;
 
 /**
  * Benchmarks {@link GridAiController}: the query the model writes is run
@@ -112,6 +115,16 @@ class GridAiControllerBenchmark {
                 () -> "column groups nobody asked for: " + labels);
     }
 
+    @Test
+    void ordersRowsOnRequest() {
+        conversation.say("Show all customers with their country and revenue");
+        conversation.say("Sort them by revenue, highest first");
+        Assertions.assertEquals(
+                List.of("Pacific Devices", "Nordic Traders", "Sakura Robotics",
+                        "Maple Logistics", "Alpine Foods", "Iberia Textiles"),
+                names());
+    }
+
     /** The state is {@code null} until the model has given the grid a query. */
     private String currentQuery() {
         var state = controller.getState();
@@ -120,8 +133,35 @@ class GridAiControllerBenchmark {
         return state.query();
     }
 
+    /**
+     * Returns the rows of the model's query in the order the grid shows them
+     * while the user has not sorted it: in the order the model asked for with
+     * the tool's sort, which the query itself must leave out.
+     */
     private List<Map<String, Object>> rows() {
-        return db.executeQuery(currentQuery());
+        var query = currentQuery();
+        Assertions.assertFalse(query.matches("(?is).*\\border\\s+by\\b.*"),
+                () -> "ORDER BY in the query instead of the sort: " + query);
+        var rows = new ArrayList<>(db.executeQuery(query));
+        Comparator<Map<String, Object>> order = (a, b) -> 0;
+        for (var sortOrder : controller.getState().sortOrders()) {
+            Comparator<Map<String, Object>> column = (a, b) -> compare(
+                    a.get(sortOrder.getSorted()), b.get(sortOrder.getSorted()));
+            order = order.thenComparing(
+                    sortOrder.getDirection() == SortDirection.DESCENDING
+                            ? column.reversed()
+                            : column);
+        }
+        rows.sort(order);
+        return rows;
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static int compare(Object a, Object b) {
+        if (a == null || b == null) {
+            return a == null ? (b == null ? 0 : -1) : 1;
+        }
+        return ((Comparable) a).compareTo(b);
     }
 
     private List<Object> names() {

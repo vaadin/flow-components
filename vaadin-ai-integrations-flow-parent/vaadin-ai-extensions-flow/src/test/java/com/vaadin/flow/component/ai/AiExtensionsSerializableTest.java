@@ -36,6 +36,8 @@ class AiExtensionsSerializableTest extends ClassesSerializableTest {
                 // via reconnect()
                 "com\\.vaadin\\.flow\\.component\\.ai\\.grid\\.GridAiController(\\$\\d+)?",
                 "com\\.vaadin\\.flow\\.component\\.ai\\.grid\\.GridAiTools.*",
+                // Static utility class checking a query, without state
+                "com\\.vaadin\\.flow\\.component\\.ai\\.grid\\.GridQueryCheck",
                 // AiController — intentionally not serializable; restored
                 // via reconnect()
                 "com\\.vaadin\\.flow\\.component\\.ai\\.orchestrator\\.AiController",

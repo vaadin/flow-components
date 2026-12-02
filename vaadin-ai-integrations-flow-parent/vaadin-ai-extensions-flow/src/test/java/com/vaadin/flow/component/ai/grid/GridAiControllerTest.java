@@ -196,6 +196,109 @@ class GridAiControllerTest {
     }
 
     @Test
+    void getState_afterUpdateWithSort_returnsSortOrders() {
+        queryExecutor.queryResults = List.of(row("a", 1));
+        simulateUpdate("SELECT a FROM t",
+                "[{\"column\": \"a\", \"direction\": \"desc\"}]");
+
+        var state = controller.getState();
+        Assertions.assertEquals("SELECT a FROM t", state.query());
+        Assertions.assertEquals(List.of("a DESCENDING"),
+                describe(state.sortOrders()));
+    }
+
+    @Test
+    void getState_afterUpdateWithoutSort_returnsNoSortOrders() {
+        queryExecutor.queryResults = List.of(row("a", 1));
+        simulateUpdate("SELECT a FROM t",
+                "[{\"column\": \"a\", \"direction\": \"desc\"}]");
+        simulateUpdate("SELECT a FROM t");
+
+        Assertions.assertEquals(List.of(), controller.getState().sortOrders());
+    }
+
+    @Test
+    void updateDataTool_unknownSortColumn_returnsErrorAndKeepsGrid() {
+        queryExecutor.queryResults = List.of(row("Name", "x", "Revenue", 1));
+        simulateUpdate("SELECT 1");
+
+        var result = findTool("update_grid_data").execute(
+                json("""
+                        {"query": "SELECT 2", "sort": [{"column": "Size", "direction": "asc"}]}"""));
+        controller.onResponse(AiTurnEvents.success());
+
+        Assertions.assertTrue(result.startsWith("Error updating grid data:"),
+                result);
+        // The LLM learns the columns it can sort by, not the values
+        Assertions.assertTrue(result.contains("Revenue"), result);
+        Assertions.assertFalse(result.contains("x\""), result);
+        Assertions.assertEquals("SELECT 1", controller.getState().query());
+    }
+
+    @Test
+    void updateDataTool_sortColumnInOtherCase_usesTheResultColumn() {
+        queryExecutor.queryResults = List.of(row("revenue", 1));
+        simulateUpdate("SELECT revenue AS \\\"Revenue\\\" FROM t",
+                "[{\"column\": \"Revenue\", \"direction\": \"asc\"}]");
+
+        Assertions.assertEquals(List.of("revenue ASCENDING"),
+                describe(controller.getState().sortOrders()));
+    }
+
+    @Test
+    void updateDataTool_emptyResult_keepsTheSortAsGiven() {
+        queryExecutor.queryResults = List.of();
+        simulateUpdate("SELECT a FROM t",
+                "[{\"column\": \"a\", \"direction\": \"asc\"}]");
+
+        Assertions.assertEquals(List.of("a ASCENDING"),
+                describe(controller.getState().sortOrders()));
+    }
+
+    @Test
+    void updateDataTool_queryWithOrderBy_returnsErrorWithoutRunningIt() {
+        queryExecutor.queryResults = List.of(row("a", 1));
+
+        var result = findTool("update_grid_data").execute(
+                json("{\"query\": \"SELECT a FROM t ORDER BY a DESC\"}"));
+        controller.onResponse(AiTurnEvents.success());
+
+        Assertions.assertTrue(result.startsWith("Error updating grid data:"),
+                result);
+        Assertions.assertTrue(queryExecutor.executedQueries.isEmpty());
+        Assertions.assertNull(controller.getState());
+    }
+
+    @Test
+    void updateDataTool_orderByOnlyInsideTheQuery_isAccepted() {
+        queryExecutor.queryResults = List.of(row("a", 1));
+        for (var query : List.of(
+                "SELECT a, RANK() OVER (ORDER BY b) AS r FROM t",
+                "SELECT a FROM t WHERE a IN (SELECT a FROM u ORDER BY a LIMIT 3)",
+                "SELECT a AS [Order By] FROM t",
+                "SELECT a FROM t WHERE b = 'order by'",
+                "SELECT a FROM t -- order by a")) {
+            var result = findTool("update_grid_data")
+                    .execute(json("{\"query\": \"" + query + "\"}"));
+            Assertions.assertTrue(result.contains("queued successfully"),
+                    query + " gave " + result);
+        }
+    }
+
+    @Test
+    void currentStateTool_afterUpdateWithSort_returnsSort() {
+        queryExecutor.queryResults = List.of(row("a", 1));
+        simulateUpdate("SELECT a FROM t",
+                "[{\"column\": \"a\", \"direction\": \"desc\"}]");
+
+        var state = json(findTool("get_grid_state").execute(json("{}")));
+        Assertions.assertEquals("a",
+                state.get("sort").get(0).get("column").asString());
+        Assertions.assertEquals("desc",
+                state.get("sort").get(0).get("direction").asString());
+    }
+
+    @Test
     void getState_afterFailedRender_returnsNull() {
         queryExecutor.queryResults = List.of(row("a", 1));
         findTool("update_grid_data")
@@ -286,8 +389,17 @@ class GridAiControllerTest {
     // --- GridState serialization ---
 
     @Test
+    void gridState_withoutSortOrders_hasNoSortOrders() {
+        Assertions.assertEquals(List.of(),
+                new GridState("SELECT * FROM t").sortOrders());
+        Assertions.assertEquals(List.of(),
+                new GridState("SELECT * FROM t", null).sortOrders());
+    }
+
+    @Test
     void gridState_isSerializable() throws Exception {
-        var state = new GridState("SELECT * FROM t");
+        var state = new GridState("SELECT * FROM t",
+                List.of(new QuerySortOrder("a", SortDirection.DESCENDING)));
         var baos = new ByteArrayOutputStream();
         try (var oos = new ObjectOutputStream(baos)) {
             oos.writeObject(state);
@@ -296,6 +408,8 @@ class GridAiControllerTest {
                 new ByteArrayInputStream(baos.toByteArray()))) {
             var deserialized = (GridState) ois.readObject();
             Assertions.assertEquals("SELECT * FROM t", deserialized.query());
+            Assertions.assertEquals(List.of("a DESCENDING"),
+                    describe(deserialized.sortOrders()));
         }
     }
 
@@ -1005,6 +1119,55 @@ class GridAiControllerTest {
         }
 
         @Test
+        void fetch_withoutGridSort_ordersByTheLlmSort() {
+            simulateUpdate("SELECT a FROM t",
+                    "[{\"column\": \"a\", \"direction\": \"desc\"}]");
+            queryExecutor.executedQueries.clear();
+
+            grid.getDataProvider()
+                    .fetch(new Query<>(0, 10, List.of(), null, null)).toList();
+
+            Assertions.assertEquals(List.of(
+                    "SELECT * FROM (SELECT a FROM t\n) AS _t ORDER BY \"a\" DESC LIMIT 10 OFFSET 0"),
+                    queryExecutor.executedQueries);
+        }
+
+        @Test
+        void fetch_withGridSort_ordersByItFirstThenByTheLlmSort() {
+            queryExecutor.queryResults = List.of(row("a", 1, "b", 2));
+            simulateUpdate("SELECT a, b FROM t",
+                    "[{\"column\": \"a\", \"direction\": \"desc\"}]");
+            queryExecutor.executedQueries.clear();
+
+            grid.getDataProvider()
+                    .fetch(new Query<>(0, 10,
+                            List.of(new QuerySortOrder("b",
+                                    SortDirection.ASCENDING)),
+                            null, null))
+                    .toList();
+
+            Assertions.assertEquals(List.of(
+                    "SELECT * FROM (SELECT a, b FROM t\n) AS _t ORDER BY \"b\" ASC, \"a\" DESC LIMIT 10 OFFSET 0"),
+                    queryExecutor.executedQueries);
+        }
+
+        @Test
+        void restoreState_withSort_ordersByIt() {
+            controller.restoreState(new GridState("SELECT a FROM t",
+                    List.of(new QuerySortOrder("a", SortDirection.ASCENDING))));
+            queryExecutor.executedQueries.clear();
+
+            grid.getDataProvider()
+                    .fetch(new Query<>(0, 10, List.of(), null, null)).toList();
+
+            Assertions.assertEquals(List.of(
+                    "SELECT * FROM (SELECT a FROM t\n) AS _t ORDER BY \"a\" ASC LIMIT 10 OFFSET 0"),
+                    queryExecutor.executedQueries);
+            Assertions.assertEquals(List.of("a ASCENDING"),
+                    describe(controller.getState().sortOrders()));
+        }
+
+        @Test
         void dataProvider_replacedOnSubsequentUpdate() {
             var first = grid.getDataProvider();
 
@@ -1034,6 +1197,23 @@ class GridAiControllerTest {
         findTool("update_grid_data")
                 .execute(json("{\"query\": \"" + query + "\"}"));
         controller.onResponse(AiTurnEvents.success());
+    }
+
+    /**
+     * Simulates a full LLM update cycle with the given sort argument, written
+     * as JSON.
+     */
+    private void simulateUpdate(String query, String sort) {
+        var result = findTool("update_grid_data").execute(
+                json("{\"query\": \"" + query + "\", \"sort\": " + sort + "}"));
+        Assertions.assertTrue(result.contains("queued successfully"), result);
+        controller.onResponse(AiTurnEvents.success());
+    }
+
+    private static List<String> describe(List<QuerySortOrder> sortOrders) {
+        return sortOrders.stream()
+                .map(order -> order.getSorted() + " " + order.getDirection())
+                .toList();
     }
 
     private static Map<String, Object> row(Object... keysAndValues) {

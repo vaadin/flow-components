@@ -9,10 +9,13 @@
 package com.vaadin.flow.component.ai.grid;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.Objects;
 
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.data.provider.QuerySortOrder;
+import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.internal.JacksonUtils;
 
 /**
@@ -26,7 +29,9 @@ class GridEntry implements Serializable {
 
     private final String id;
     private String currentQuery;
+    private List<QuerySortOrder> currentSortOrders = List.of();
     private String pendingQuery;
+    private List<QuerySortOrder> pendingSortOrders = List.of();
 
     /**
      * Gets the {@link GridEntry} for the given grid, or {@code null} if none
@@ -78,6 +83,16 @@ class GridEntry implements Serializable {
             node.put("message", "No grid data has been loaded yet");
         } else {
             node.put("query", entry.currentQuery);
+            if (!entry.currentSortOrders.isEmpty()) {
+                var sort = node.putArray("sort");
+                for (var order : entry.currentSortOrders) {
+                    sort.addObject().put("column", order.getSorted()).put(
+                            "direction",
+                            order.getDirection() == SortDirection.DESCENDING
+                                    ? "desc"
+                                    : "asc");
+                }
+            }
         }
         return node.toString();
     }
@@ -122,6 +137,25 @@ class GridEntry implements Serializable {
     }
 
     /**
+     * Returns the order of the rows that was last successfully rendered.
+     *
+     * @return the sort orders, never {@code null}
+     */
+    public List<QuerySortOrder> getCurrentSortOrders() {
+        return currentSortOrders;
+    }
+
+    /**
+     * Sets the order of the rows after successful rendering.
+     *
+     * @param sortOrders
+     *            the sort orders, not {@code null}
+     */
+    public void setCurrentSortOrders(List<QuerySortOrder> sortOrders) {
+        this.currentSortOrders = List.copyOf(sortOrders);
+    }
+
+    /**
      * Returns the pending query waiting to be rendered, or {@code null} if
      * none.
      *
@@ -142,6 +176,25 @@ class GridEntry implements Serializable {
     }
 
     /**
+     * Returns the order of the rows to apply with the pending query.
+     *
+     * @return the sort orders, never {@code null}
+     */
+    public List<QuerySortOrder> getPendingSortOrders() {
+        return pendingSortOrders;
+    }
+
+    /**
+     * Sets the order of the rows to apply with the pending query.
+     *
+     * @param sortOrders
+     *            the sort orders, not {@code null}
+     */
+    public void setPendingSortOrders(List<QuerySortOrder> sortOrders) {
+        this.pendingSortOrders = List.copyOf(sortOrders);
+    }
+
+    /**
      * Returns whether this entry has a pending query waiting to be applied.
      *
      * @return {@code true} if there is a pending query
@@ -155,5 +208,6 @@ class GridEntry implements Serializable {
      */
     public void clearPendingState() {
         pendingQuery = null;
+        pendingSortOrders = List.of();
     }
 }

@@ -8,6 +8,7 @@
  */
 package com.vaadin.flow.component.ai.grid;
 
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.ai.provider.LlmProvider;
+import com.vaadin.flow.data.provider.QuerySortOrder;
 import com.vaadin.flow.internal.JacksonUtils;
 
 import tools.jackson.databind.JsonNode;
@@ -41,7 +43,8 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
                 if (updated != null) {
                     updated.set(query);
                 }
@@ -62,7 +65,8 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
             }
 
             @Override
@@ -80,12 +84,34 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
             }
 
             @Override
             public Set<String> getGridIds() {
                 return Set.of();
+            }
+        };
+    }
+
+    private static GridAiTools.Callbacks sortCapturing(
+            AtomicReference<List<QuerySortOrder>> sorted) {
+        return new GridAiTools.Callbacks() {
+            @Override
+            public String getState(String gridId) {
+                return "{}";
+            }
+
+            @Override
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
+                sorted.set(sortOrders);
+            }
+
+            @Override
+            public Set<String> getGridIds() {
+                return Set.of("grid");
             }
         };
     }
@@ -170,7 +196,8 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
                 throw new UnsupportedOperationException(
                         "updateData not expected in getState leak test");
             }
@@ -206,7 +233,8 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
                 throw new RuntimeException("bad query");
             }
 
@@ -228,7 +256,8 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
                 throw new RuntimeException("SENSITIVE_INTERNAL_DETAIL_XYZ");
             }
 
@@ -273,7 +302,8 @@ class GridAiToolsTest {
             }
 
             @Override
-            public void updateData(String gridId, String query) {
+            public void updateData(String gridId, String query,
+                    List<QuerySortOrder> sortOrders) {
                 updated.set(gridId + ":" + query);
             }
 
@@ -286,6 +316,63 @@ class GridAiToolsTest {
                 .execute(json("{\"gridId\": \"g1\", \"query\": \"SELECT 1\"}"));
         Assertions.assertTrue(result.contains("queued successfully"));
         Assertions.assertEquals("g1:SELECT 1", updated.get());
+    }
+
+    @Test
+    void updateGridData_withSort_passesTheSortOrders() {
+        var sorted = new AtomicReference<List<QuerySortOrder>>();
+        var tool = GridAiTools.updateGridData(sortCapturing(sorted));
+
+        var result = tool.execute(json("""
+                {"query": "SELECT 1", "sort": [
+                  {"column": "Revenue", "direction": "desc"},
+                  {"column": "Name", "direction": "ASC"}]}"""));
+
+        Assertions.assertTrue(result.contains("queued successfully"), result);
+        Assertions.assertEquals(List.of("Revenue DESCENDING", "Name ASCENDING"),
+                sorted.get().stream().map(
+                        order -> order.getSorted() + " " + order.getDirection())
+                        .toList());
+    }
+
+    @Test
+    void updateGridData_withoutSort_passesNoSortOrders() {
+        var sorted = new AtomicReference<List<QuerySortOrder>>();
+        var tool = GridAiTools.updateGridData(sortCapturing(sorted));
+
+        tool.execute(json("{\"query\": \"SELECT 1\", \"sort\": null}"));
+        Assertions.assertEquals(List.of(), sorted.get());
+        tool.execute(json("{\"query\": \"SELECT 1\"}"));
+        Assertions.assertEquals(List.of(), sorted.get());
+    }
+
+    @Test
+    void updateGridData_invalidSort_returnsErrorWithoutUpdating() {
+        var sorted = new AtomicReference<List<QuerySortOrder>>();
+        var tool = GridAiTools.updateGridData(sortCapturing(sorted));
+
+        for (var sort : List.of("\"desc\"",
+                "[{\"column\": \"a\", \"direction\": \"down\"}]",
+                "[{\"column\": \"a\"}]", "[{\"direction\": \"asc\"}]",
+                "[{\"column\": \" \", \"direction\": \"asc\"}]")) {
+            var result = tool.execute(
+                    json("{\"query\": \"SELECT 1\", \"sort\": " + sort + "}"));
+            Assertions.assertTrue(
+                    result.startsWith("Error updating grid data:"),
+                    sort + " gave " + result);
+        }
+        Assertions.assertNull(sorted.get());
+    }
+
+    @Test
+    void updateGridData_parameterSchemaHasSort() {
+        var schema = JacksonUtils.readTree(
+                GridAiTools.updateGridData(singleGridCallbacks(null, null))
+                        .getParametersSchema());
+        var sort = schema.get("properties").get("sort");
+        Assertions.assertEquals("array", sort.get("type").asString());
+        Assertions.assertTrue(
+                sort.get("items").get("properties").has("direction"));
     }
 
     @Test

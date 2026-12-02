@@ -9,7 +9,9 @@
 package com.vaadin.flow.component.ai.grid;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -19,6 +21,8 @@ import org.slf4j.LoggerFactory;
 import com.vaadin.flow.component.ai.extensions.AiExtensionsLicense;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.provider.ToolException;
+import com.vaadin.flow.data.provider.QuerySortOrder;
+import com.vaadin.flow.data.provider.SortDirection;
 
 import tools.jackson.databind.JsonNode;
 
@@ -73,19 +77,23 @@ public final class GridAiTools {
         String getState(String gridId);
 
         /**
-         * Handles a SQL query for the given grid. Implementations should
-         * validate the query and store it for deferred rendering. Should throw
-         * if the grid is not found or the query is invalid: a
-         * {@link ToolException} relays its message to the LLM so it can correct
-         * the query, any other exception is replaced with a generic error
-         * message.
+         * Handles a SQL query and the order of its rows for the given grid.
+         * Implementations should validate both and store them for deferred
+         * rendering. Should throw if the grid is not found or the query or the
+         * order is invalid: a {@link ToolException} relays its message to the
+         * LLM so it can correct the call, any other exception is replaced with
+         * a generic error message.
          *
          * @param gridId
          *            the grid ID
          * @param query
          *            the SQL SELECT query
+         * @param sortOrders
+         *            the order of the rows, by result column name, most
+         *            significant first; empty for no particular order
          */
-        void updateData(String gridId, String query);
+        void updateData(String gridId, String query,
+                List<QuerySortOrder> sortOrders);
 
         /**
          * Returns the set of available grid IDs.
@@ -133,7 +141,7 @@ public final class GridAiTools {
             @Override
             public String getDescription() {
                 return "Returns the current grid state including the SQL "
-                        + "query.";
+                        + "query and the sort order of its rows.";
             }
 
             @Override
@@ -194,10 +202,17 @@ public final class GridAiTools {
                         - ALWAYS list specific columns — NEVER use SELECT *
                         - ALWAYS give every column a human-readable AS alias
                         - Do NOT use LIMIT or OFFSET — the grid handles pagination
+                        - Do NOT use ORDER BY: the grid rejects it. Pass the order of the rows in sort instead
                         - Use double quotes for aliases with spaces or dots
                         - Use ONLY tables and columns from get_database_schema()
                         Shape (placeholders, not real names):
                         SELECT ColumnA AS "Readable A", ColumnB AS "Readable B" FROM TableName
+
+                        SORTING:
+                        sort lists result columns by their alias, most significant first.
+                        Example: sort [{"column": "Readable B", "direction": "desc"}]
+                        To change only the order, call again with the same query and a new sort.
+                        Leave sort out when the user asks for no particular order.
 
                         COLUMN GROUPING (only when the user asks for grouping):
                         When the user mentions "grouped under X" in their request:
@@ -223,7 +238,25 @@ public final class GridAiTools {
                             },
                             "query": {
                               "type": "string",
-                              "description": "SQL SELECT query with specific columns and AS aliases. No LIMIT/OFFSET. No SELECT *."
+                              "description": "SQL SELECT query with specific columns and AS aliases. No LIMIT/OFFSET. No ORDER BY. No SELECT *."
+                            },
+                            "sort": {
+                              "type": "array",
+                              "description": "The order of the rows, most significant column first. Omit for no particular order.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "column": {
+                                    "type": "string",
+                                    "description": "The alias of a column in the query result"
+                                  },
+                                  "direction": {
+                                    "type": "string",
+                                    "enum": ["asc", "desc"]
+                                  }
+                                },
+                                "required": ["column", "direction"]
+                              }
                             }
                           },
                           "required": ["query"]
@@ -236,9 +269,10 @@ public final class GridAiTools {
                     LOGGER.info("update_grid_data called with: {}", arguments);
                     var gridId = resolveGridId(arguments, callbacks);
                     var query = arguments.get("query").asString();
-                    LOGGER.info("update_grid_data gridId={} query={}", gridId,
-                            query);
-                    callbacks.updateData(gridId, query);
+                    var sortOrders = parseSortOrders(arguments.get("sort"));
+                    LOGGER.info("update_grid_data gridId={} query={} sort={}",
+                            gridId, query, sortOrders);
+                    callbacks.updateData(gridId, query, sortOrders);
                     return "Grid '" + gridId
                             + "' data update queued successfully";
                 } catch (ToolException e) {
@@ -250,6 +284,40 @@ public final class GridAiTools {
                 }
             }
         };
+    }
+
+    /**
+     * Reads the sort orders of the {@code sort} argument, which is a list of
+     * objects with a {@code column} and a {@code direction} of {@code asc} or
+     * {@code desc}. A missing or {@code null} argument is no particular order.
+     */
+    private static List<QuerySortOrder> parseSortOrders(JsonNode sort) {
+        if (sort == null || sort.isNull()) {
+            return List.of();
+        }
+        if (!sort.isArray()) {
+            throw new ToolException(
+                    "sort must be a list of {column, direction} objects.");
+        }
+        var sortOrders = new ArrayList<QuerySortOrder>();
+        for (var item : sort) {
+            var column = item.get("column");
+            var direction = item.get("direction");
+            if (column == null || !column.isString()
+                    || column.asString().isBlank() || direction == null
+                    || !direction.isString()) {
+                throw new ToolException(
+                        "Each sort item needs a column and a direction.");
+            }
+            sortOrders.add(new QuerySortOrder(column.asString(),
+                    switch (direction.asString().toLowerCase(Locale.ROOT)) {
+                    case "asc" -> SortDirection.ASCENDING;
+                    case "desc" -> SortDirection.DESCENDING;
+                    default -> throw new ToolException(
+                            "The sort direction must be asc or desc.");
+                    }));
+        }
+        return List.copyOf(sortOrders);
     }
 
     /**

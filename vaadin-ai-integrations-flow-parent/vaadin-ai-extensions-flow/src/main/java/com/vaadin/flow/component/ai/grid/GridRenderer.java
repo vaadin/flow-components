@@ -25,7 +25,7 @@ import com.vaadin.flow.component.ai.provider.QueryExecutor;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.data.provider.CallbackDataProvider;
-import com.vaadin.flow.data.provider.DataProvider;
+import com.vaadin.flow.data.provider.QuerySortOrder;
 import com.vaadin.flow.data.renderer.LocalDateRenderer;
 import com.vaadin.flow.data.renderer.LocalDateTimeRenderer;
 import com.vaadin.flow.data.renderer.NumberRenderer;
@@ -66,6 +66,35 @@ public final class GridRenderer implements Serializable {
      */
     public static void renderGrid(Grid<AiDataRow> grid,
             QueryExecutor queryExecutor, String query) {
+        renderGrid(grid, queryExecutor, query, List.of());
+    }
+
+    /**
+     * Renders the grid with results from the given SQL query, in the given
+     * order of the rows. Columns are created dynamically from the query result,
+     * with type-appropriate renderers, grouping, and lazy loading.
+     * <p>
+     * The order applies while the user has not sorted the grid by a column.
+     * When the user sorts by a column, the order is used for the rows that have
+     * the same value in that column.
+     * <p>
+     * The caller is responsible for ensuring this method runs on the UI thread
+     * (e.g., via {@code runWhenAttached} and {@code UI.access()}).
+     *
+     * @param grid
+     *            the grid to render, not {@code null}
+     * @param queryExecutor
+     *            the query executor, not {@code null}
+     * @param query
+     *            the SQL SELECT query, not {@code null}
+     * @param sortOrders
+     *            the order of the rows, by result column name, not
+     *            {@code null}; empty for no particular order
+     * @since 25.5
+     */
+    public static void renderGrid(Grid<AiDataRow> grid,
+            QueryExecutor queryExecutor, String query,
+            List<QuerySortOrder> sortOrders) {
         var sampleRows = queryExecutor.executeQuery(query,
                 new QueryPage(0, 1, List.of()));
         removeExtraHeaderRows(grid);
@@ -91,6 +120,9 @@ public final class GridRenderer implements Serializable {
         }
         applyColumnGrouping(grid);
         var dataProvider = createDataProvider(queryExecutor, query);
+        // The default order of the data provider, which the grid's own sort
+        // comes before when the user sorts by a column
+        dataProvider.setSortOrders(sortOrders);
         grid.setItems(dataProvider);
         LOGGER.info("Grid configured with {} columns", sortedColumns.size());
     }
@@ -161,7 +193,7 @@ public final class GridRenderer implements Serializable {
         }
     }
 
-    private static DataProvider<AiDataRow, Void> createDataProvider(
+    private static CallbackDataProvider<AiDataRow, Void> createDataProvider(
             QueryExecutor queryExecutor, String query) {
         return new CallbackDataProvider<>(fetchQuery -> {
             if (fetchQuery.getLimit() == 0) {
