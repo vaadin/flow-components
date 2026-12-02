@@ -192,6 +192,22 @@ class LitRendererTemplateTest {
         Assertions.assertEquals("renderer", call.arguments().get(1));
     }
 
+    @Test
+    void detachContainer_removeRegistration_doesNotUnsetRenderer() {
+        LitRenderer<String> renderer = LitRenderer
+                .of(JsSnippets.of(TestTemplates.class).name("Name"));
+        Registration registration = renderer
+                .render(container, new KeyMapper<>(), "renderer")
+                .getRegistration();
+        container.removeFromParent();
+        ui.dumpPendingJavaScriptInvocations();
+
+        Assertions.assertDoesNotThrow(registration::remove);
+
+        Assertions.assertTrue(ui.dumpJsCalls(ui.getUI().getElement(),
+                LitRendererConnectorJs.class).isEmpty());
+    }
+
     private void render(LitRenderer<String> renderer) {
         renderer.render(container, new KeyMapper<>(), "renderer");
     }
