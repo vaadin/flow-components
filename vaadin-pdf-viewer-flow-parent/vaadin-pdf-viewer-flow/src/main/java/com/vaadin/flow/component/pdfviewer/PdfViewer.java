@@ -67,6 +67,7 @@ public class PdfViewer extends Component implements HasSize {
 
     private PdfViewerToolbarActions toolbarActions;
     private PdfViewerI18n i18n;
+    private Registration toolbarHiddenPropertyRegistration;
 
     /**
      * Creates a PDF viewer without a document.
@@ -74,7 +75,7 @@ public class PdfViewer extends Component implements HasSize {
     public PdfViewer() {
         getElement().setProperty("page", 1);
         getElement().setProperty("zoom", Zoom.PAGE_WIDTH.getMode());
-        getElement().setProperty("toolbarCollapsed", false);
+        getElement().setProperty("toolbarHidden", false);
         getElement().setProperty("sidebarOpened", false);
         getElement().addPropertyChangeListener("page", event -> {
             pageSignal.set(getPage());
@@ -84,9 +85,9 @@ public class PdfViewer extends Component implements HasSize {
         getElement().addPropertyChangeListener("zoom",
                 event -> fireEvent(new ZoomChangeEvent(this,
                         event.isUserOriginated(), getZoom())));
-        getElement().addPropertyChangeListener("toolbarCollapsed",
-                event -> fireEvent(new ToolbarCollapsedChangeEvent(this,
-                        event.isUserOriginated(), isToolbarCollapsed())));
+        getElement().addPropertyChangeListener("toolbarHidden",
+                event -> fireEvent(new ToolbarVisibleChangeEvent(this,
+                        event.isUserOriginated(), isToolbarVisible())));
         getElement().addPropertyChangeListener("sidebarOpened",
                 event -> fireEvent(new SidebarOpenedChangeEvent(this,
                         event.isUserOriginated(), isSidebarOpened())));
@@ -334,11 +335,9 @@ public class PdfViewer extends Component implements HasSize {
 
     /**
      * Sets whether the viewer shows the header above the toolbar. The header
-     * shows the title, see {@link #setHeaderTitle(String)}, and collapses and
-     * expands the toolbar when the user clicks it.
-     * <p>
-     * While the header is hidden, the toolbar is always shown, also when it is
-     * collapsed with {@link #setToolbarCollapsed(boolean)}.
+     * shows the title set with {@link #setHeaderTitle(String)}, or else the
+     * name of the document. With {@link #setToolbarCollapsible(boolean)}, it
+     * also hides and shows the toolbar when clicked.
      *
      * @param headerVisible
      *            {@code true} to show the header, {@code false} to hide it
@@ -376,32 +375,65 @@ public class PdfViewer extends Component implements HasSize {
     }
 
     /**
-     * Gets whether the toolbar is collapsed. The default value is
-     * {@code false}.
-     * <p>
-     * While the header is hidden, the toolbar is shown also when this is
-     * {@code true}, see {@link #setHeaderVisible(boolean)}.
+     * Gets whether the toolbar is visible. The default value is {@code true}.
      *
-     * @return {@code true} if the toolbar is collapsed, {@code false} otherwise
+     * @return {@code true} if the toolbar is visible, {@code false} otherwise
      */
-    @Synchronize(property = "toolbarCollapsed", value = "toolbar-collapsed-changed")
-    public boolean isToolbarCollapsed() {
-        return getElement().getProperty("toolbarCollapsed", false);
+    public boolean isToolbarVisible() {
+        return !getElement().getProperty("toolbarHidden", false);
     }
 
     /**
-     * Sets whether the toolbar is collapsed. A collapsed toolbar is hidden, and
-     * the user can expand it again by clicking the header.
+     * Sets whether the toolbar is visible. By default, the controls of a hidden
+     * toolbar are not rendered in the DOM.
      * <p>
-     * The toolbar collapses only while the header is visible, see
-     * {@link #setHeaderVisible(boolean)}.
+     * To let the user hide and show the toolbar by clicking the header, use
+     * {@link #setToolbarCollapsible(boolean)}. A collapsible toolbar always
+     * renders its controls in the DOM, also while it is hidden.
      *
-     * @param toolbarCollapsed
-     *            {@code true} to collapse the toolbar, {@code false} to expand
-     *            it
+     * @param toolbarVisible
+     *            {@code true} to show the toolbar, {@code false} to hide it
      */
-    public void setToolbarCollapsed(boolean toolbarCollapsed) {
-        getElement().setProperty("toolbarCollapsed", toolbarCollapsed);
+    public void setToolbarVisible(boolean toolbarVisible) {
+        getElement().setProperty("toolbarHidden", !toolbarVisible);
+    }
+
+    /**
+     * Gets whether the user can hide and show the toolbar by clicking the
+     * header. The default value is {@code false}.
+     *
+     * @return {@code true} if the toolbar is collapsible, {@code false}
+     *         otherwise
+     */
+    public boolean isToolbarCollapsible() {
+        return getElement().getProperty("toolbarCollapsible", false);
+    }
+
+    /**
+     * Sets whether the user can hide and show the toolbar by clicking the
+     * header, which changes {@link #isToolbarVisible()}. By default, the header
+     * only shows the title.
+     *
+     * @param toolbarCollapsible
+     *            {@code true} to let the user hide and show the toolbar,
+     *            {@code false} otherwise
+     */
+    public void setToolbarCollapsible(boolean toolbarCollapsible) {
+        getElement().setProperty("toolbarCollapsible", toolbarCollapsible);
+
+        // The user can change toolbarHidden only while the toolbar is
+        // collapsible, so the property is synchronized only then.
+        if (toolbarHiddenPropertyRegistration != null) {
+            toolbarHiddenPropertyRegistration.remove();
+            toolbarHiddenPropertyRegistration = null;
+        }
+
+        if (toolbarCollapsible) {
+            toolbarHiddenPropertyRegistration = getElement()
+                    .addPropertyChangeListener("toolbarHidden",
+                            "toolbar-hidden-changed", event -> {
+                            });
+        }
     }
 
     /**
@@ -554,17 +586,18 @@ public class PdfViewer extends Component implements HasSize {
     }
 
     /**
-     * Adds a listener that is called when the toolbar is collapsed or expanded,
-     * either by the user clicking the header or with
-     * {@link #setToolbarCollapsed(boolean)}.
+     * Adds a listener that is called when the toolbar is shown or hidden,
+     * either with {@link #setToolbarVisible(boolean)} or by the user clicking
+     * the header of a collapsible toolbar, see
+     * {@link #setToolbarCollapsible(boolean)}.
      *
      * @param listener
      *            the listener to add, not {@code null}
      * @return a registration for removing the listener
      */
-    public Registration addToolbarCollapsedChangeListener(
-            ComponentEventListener<ToolbarCollapsedChangeEvent> listener) {
-        return addListener(ToolbarCollapsedChangeEvent.class, listener);
+    public Registration addToolbarVisibleChangeListener(
+            ComponentEventListener<ToolbarVisibleChangeEvent> listener) {
+        return addListener(ToolbarVisibleChangeEvent.class, listener);
     }
 
     /**
@@ -718,11 +751,11 @@ public class PdfViewer extends Component implements HasSize {
     }
 
     /**
-     * Event fired when the toolbar is collapsed or expanded.
+     * Event fired when the toolbar is shown or hidden.
      */
-    public static class ToolbarCollapsedChangeEvent
+    public static class ToolbarVisibleChangeEvent
             extends ComponentEvent<PdfViewer> {
-        private final boolean toolbarCollapsed;
+        private final boolean toolbarVisible;
 
         /**
          * Creates a new event.
@@ -731,24 +764,24 @@ public class PdfViewer extends Component implements HasSize {
          *            the source component
          * @param fromClient
          *            {@code true} if the event originated from the client
-         * @param toolbarCollapsed
-         *            {@code true} if the toolbar is now collapsed,
-         *            {@code false} if it is now expanded
+         * @param toolbarVisible
+         *            {@code true} if the toolbar is now visible, {@code false}
+         *            if it is now hidden
          */
-        public ToolbarCollapsedChangeEvent(PdfViewer source, boolean fromClient,
-                boolean toolbarCollapsed) {
+        public ToolbarVisibleChangeEvent(PdfViewer source, boolean fromClient,
+                boolean toolbarVisible) {
             super(source, fromClient);
-            this.toolbarCollapsed = toolbarCollapsed;
+            this.toolbarVisible = toolbarVisible;
         }
 
         /**
-         * Gets whether the toolbar is now collapsed.
+         * Gets whether the toolbar is now visible.
          *
-         * @return {@code true} if the toolbar is collapsed, {@code false} if it
-         *         is expanded
+         * @return {@code true} if the toolbar is visible, {@code false} if it
+         *         is hidden
          */
-        public boolean isToolbarCollapsed() {
-            return toolbarCollapsed;
+        public boolean isToolbarVisible() {
+            return toolbarVisible;
         }
     }
 
