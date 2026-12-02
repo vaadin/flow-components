@@ -9,6 +9,7 @@
 package com.vaadin.flow.component.charts;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -150,6 +151,29 @@ class ChartFunctionTest {
 
         Assertions.assertTrue(json.hasFunctions());
         Assertions.assertFalse(json.hasStringFunction());
+    }
+
+    @Test
+    void toJsonWithFunctions_stringFunctions_foundWithTheirOptionPaths() {
+        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.WARN);
+        Configuration configuration = chart.getConfiguration();
+        configuration.getTooltip().setFormatter("function() { return 1; }");
+        DataLabels dataLabels = new DataLabels(true);
+        dataLabels.setFormatter("function() { return 2; }");
+        PlotOptionsLine plotOptions = new PlotOptionsLine();
+        plotOptions.setDataLabels(dataLabels);
+        ListSeries series = new ListSeries(1, 2);
+        series.setPlotOptions(plotOptions);
+        configuration.setSeries(new ListSeries(1, 2), series);
+
+        JsonWithFunctions json = ChartSerialization
+                .toJsonWithFunctions(configuration);
+
+        Assertions.assertEquals(List.of(
+                Map.entry("series[1].dataLabels.formatter",
+                        "function() { return 2; }"),
+                Map.entry("tooltip.formatter", "function() { return 1; }")),
+                List.copyOf(json.stringFunctions().entrySet()));
     }
 
     @Test

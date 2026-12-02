@@ -9,7 +9,10 @@
 package com.vaadin.flow.component.charts.util;
 
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -164,7 +167,8 @@ public class ChartSerialization implements Serializable {
                 ContentSecurityPolicyViolationReporter.isEnabled());
         return new JsonWithFunctions(json, collector.getPaths(),
                 List.copyOf(collector.getFunctions()),
-                collector.hasStringFunction());
+                Collections.unmodifiableMap(
+                        new LinkedHashMap<>(collector.getStringFunctions())));
     }
 
     /**
@@ -180,13 +184,25 @@ public class ChartSerialization implements Serializable {
      *            names and array indexes
      * @param functions
      *            the functions, in the order of their paths
-     * @param hasStringFunction
-     *            whether the JSON has a function given as a string, which is
-     *            only looked for when the CSP mode reports it
+     * @param stringFunctions
+     *            the source code of each function given as a string, by the
+     *            path of its option in the serialized object, such as
+     *            <code>series[0].dataLabels.formatter</code> for a
+     *            configuration; only looked for when the CSP mode reports them
      */
     public record JsonWithFunctions(JsonNode json, ArrayNode functionPaths,
             List<ChartFunction> functions,
-            boolean hasStringFunction) implements Serializable {
+            Map<String, String> stringFunctions) implements Serializable {
+
+        /**
+         * Gets whether the JSON has a function given as a string, which is only
+         * looked for when the CSP mode reports it.
+         *
+         * @return <code>true</code> if there is a function as a string
+         */
+        public boolean hasStringFunction() {
+            return !stringFunctions.isEmpty();
+        }
 
         /**
          * Gets whether the configuration object has any functions.
