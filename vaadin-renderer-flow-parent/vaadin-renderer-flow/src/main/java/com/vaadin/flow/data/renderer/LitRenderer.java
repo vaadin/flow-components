@@ -230,7 +230,8 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
             // created the renderer, so the template tells which one it is
             ContentSecurityPolicyViolationReporter.reportStringJavaScript("""
                     the LitRenderer template %s; declare it as a \
-                    CompiledLitTemplate in a JsSnippets interface and pass it \
+                    CompiledLitTemplate in a @JsDefinition interface that \
+                    extends JsSnippets and pass it \
                     to LitRenderer.of(CompiledLitTemplate), or return it from \
                     getTemplate() in a subclass"""
                     .formatted(templateExpression));

@@ -48,7 +48,8 @@ final class StringFunctionReporter implements Serializable {
             String option = path.substring(path.lastIndexOf('.') + 1);
             ContentSecurityPolicyViolationReporter.reportStringJavaScript("""
                     the chart option %s with the function %s; declare \
-                    it as a ChartFunction in a JsSnippets interface and \
+                    it as a ChartFunction in a @JsDefinition interface that \
+                    extends JsSnippets and \
                     set it with set%sFunction(ChartFunction)""".formatted(path,
                     function, SharedUtil.capitalize(option)));
         });

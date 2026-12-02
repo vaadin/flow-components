@@ -104,7 +104,7 @@ class LitRendererTemplateTest {
                 .assertThrows(ContentSecurityPolicyViolationException.class,
                         () -> render(renderer));
         Assertions.assertTrue(exception.getMessage().contains(
-                "the LitRenderer template <span>${item.name}</span>; declare it as a CompiledLitTemplate"),
+                "the LitRenderer template <span>${item.name}</span>; declare it as a CompiledLitTemplate in a @JsDefinition interface that extends JsSnippets"),
                 exception.getMessage());
     }
 

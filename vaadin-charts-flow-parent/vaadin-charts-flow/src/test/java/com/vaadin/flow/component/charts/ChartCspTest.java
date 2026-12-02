@@ -74,7 +74,7 @@ class ChartCspTest {
         Assertions.assertTrue(exception.getMessage().contains(
                 "the chart option tooltip.formatter with the function "
                         + FUNCTION
-                        + "; declare it as a ChartFunction in a JsSnippets interface and set it with setFormatterFunction(ChartFunction)"),
+                        + "; declare it as a ChartFunction in a @JsDefinition interface that extends JsSnippets and set it with setFormatterFunction(ChartFunction)"),
                 exception.getMessage());
     }
 
