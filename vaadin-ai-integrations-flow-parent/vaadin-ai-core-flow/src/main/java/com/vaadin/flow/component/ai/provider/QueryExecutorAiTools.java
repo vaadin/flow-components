@@ -81,4 +81,24 @@ public final class QueryExecutorAiTools {
             QueryExecutor queryExecutor) {
         return List.of(getDatabaseSchema(queryExecutor));
     }
+
+    /**
+     * Returns the given SQL query without the semicolons and whitespace at its
+     * end. Some databases reject a query that ends in a semicolon, and an LLM
+     * may write one.
+     *
+     * @param query
+     *            the SQL query, not {@code null}
+     * @return the query without semicolons and whitespace at its end, never
+     *         {@code null}
+     * @since 25.4
+     */
+    public static String stripTrailingSemicolons(String query) {
+        var end = query.length();
+        while (end > 0 && (query.charAt(end - 1) == ';'
+                || Character.isWhitespace(query.charAt(end - 1)))) {
+            end--;
+        }
+        return query.substring(0, end);
+    }
 }

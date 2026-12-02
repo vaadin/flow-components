@@ -309,6 +309,15 @@ class ChartAiToolsTest {
         }
 
         @Test
+        void execute_withTrailingSemicolons_leavesThemOut() {
+            tool.execute(json(
+                    "{\"chartId\": \"chart-1\", \"queries\": [\"SELECT 1;\", \"SELECT 2 ;\\n\"]}"));
+
+            Assertions.assertEquals(List.of("SELECT 1", "SELECT 2"),
+                    callbacks.lastUpdateDataQueries);
+        }
+
+        @Test
         void execute_withSingleChart_defaultsToThatChart() {
             callbacks.chartIds = Set.of("my-chart");
             tool.execute(json("{\"queries\": [\"SELECT 1\"]}"));
