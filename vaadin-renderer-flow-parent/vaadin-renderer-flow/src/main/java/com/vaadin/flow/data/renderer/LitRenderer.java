@@ -233,9 +233,11 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
                             .formatted(templateExpression),
                     """
                             Declare it as a CompiledLitTemplate in a \
-                            @JsDefinition interface that extends JsSnippets \
-                            and pass it to LitRenderer.of(CompiledLitTemplate), \
-                            or return it from getTemplate() in a subclass""");
+                            @JsDefinition interface that extends JsSnippets, \
+                            with the template wrapped as \
+                            @JsExpression("return html`...`;"), and pass it to \
+                            LitRenderer.of(CompiledLitTemplate), or return it \
+                            from getTemplate() in a subclass""");
             container.executeJs(LitRendererJs.class).setLitRenderer(
                     rendererName, templateExpression, returnChannel,
                     clientCallablesArray, propertyNamespace, appId);

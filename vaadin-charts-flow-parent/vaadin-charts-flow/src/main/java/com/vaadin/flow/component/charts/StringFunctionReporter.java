@@ -51,7 +51,10 @@ final class StringFunctionReporter implements Serializable {
                             .formatted(path, function),
                     """
                             Declare it as a ChartFunction in a @JsDefinition \
-                            interface that extends JsSnippets and set it with \
+                            interface that extends JsSnippets, with only the \
+                            body of the function in @JsExpression and its \
+                            parameter names, if any, in \
+                            @JsFunctionParameterNames, and set it with \
                             set%sFunction(ChartFunction)"""
                             .formatted(SharedUtil.capitalize(option)));
         });
