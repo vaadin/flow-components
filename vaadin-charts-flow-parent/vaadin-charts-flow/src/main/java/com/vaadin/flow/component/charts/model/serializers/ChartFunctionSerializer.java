@@ -165,7 +165,8 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
         /**
          * Gets the functions given as strings that
          * {@link #extract(JsonNode, boolean)} found, by the path of their
-         * option, such as <code>series[0].dataLabels.formatter</code>.
+         * option in the JSON, such as
+         * <code>series[0].dataLabels.formatter</code>.
          *
          * @return the source code of each function by the path of its option,
          *         in the order they were found, not <code>null</code>

@@ -9,6 +9,8 @@
 package com.vaadin.flow.component.charts.util;
 
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -165,7 +167,8 @@ public class ChartSerialization implements Serializable {
                 ContentSecurityPolicyViolationReporter.isEnabled());
         return new JsonWithFunctions(json, collector.getPaths(),
                 List.copyOf(collector.getFunctions()),
-                collector.getStringFunctions());
+                Collections.unmodifiableMap(
+                        new LinkedHashMap<>(collector.getStringFunctions())));
     }
 
     /**
@@ -183,9 +186,9 @@ public class ChartSerialization implements Serializable {
      *            the functions, in the order of their paths
      * @param stringFunctions
      *            the source code of each function given as a string, by the
-     *            path of its option, such as
-     *            <code>series[0].dataLabels.formatter</code>; only looked for
-     *            when the CSP mode reports them
+     *            path of its option in the serialized object, such as
+     *            <code>series[0].dataLabels.formatter</code> for a
+     *            configuration; only looked for when the CSP mode reports them
      */
     public record JsonWithFunctions(JsonNode json, ArrayNode functionPaths,
             List<ChartFunction> functions,
