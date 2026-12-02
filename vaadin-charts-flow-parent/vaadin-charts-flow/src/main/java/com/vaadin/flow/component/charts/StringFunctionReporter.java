@@ -46,12 +46,14 @@ final class StringFunctionReporter implements Serializable {
     static JsonWithFunctions report(JsonWithFunctions json) {
         json.stringFunctions().forEach((path, function) -> {
             String option = path.substring(path.lastIndexOf('.') + 1);
-            ContentSecurityPolicyViolationReporter.reportStringJavaScript("""
-                    the chart option %s with the function %s; declare \
-                    it as a ChartFunction in a @JsDefinition interface that \
-                    extends JsSnippets and \
-                    set it with set%sFunction(ChartFunction)""".formatted(path,
-                    function, SharedUtil.capitalize(option)));
+            ContentSecurityPolicyViolationReporter.reportStringJavaScript(
+                    "the chart option %s with the function \"%s\""
+                            .formatted(path, function),
+                    """
+                            Declare it as a ChartFunction in a @JsDefinition \
+                            interface that extends JsSnippets and set it with \
+                            set%sFunction(ChartFunction)"""
+                            .formatted(SharedUtil.capitalize(option)));
         });
         return json;
     }
