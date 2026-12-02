@@ -1,19 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Global Maven settings for CI, passed with -gs in MAVEN_ARGS.
 
-     Resolves Maven Central through Google's mirror, because Central
-     rate-limits GitHub-hosted runners with 429 responses. The mirror keeps
-     the id central so that artifacts in the cached ~/.m2/repository stay
-     valid. -->
+     Central rate-limits GitHub-hosted runners with 429 responses, so
+     artifacts are read from Google's mirror of Central first. The mirror is
+     added as a repository rather than a <mirror> of central: a mirror replaces
+     Central, and Google syncs from Central with a delay, so an artifact that
+     was released minutes ago is missing there and the build fails. As a
+     repository in an active settings profile it is tried before the
+     repositories of the poms, and Maven falls back to them and to Central
+     itself (always last) when the mirror answers 404. Only artifacts the
+     mirror does not have yet are then downloaded from Central.
+
+     Artifacts in the cached ~/.m2/repository that were downloaded under the
+     id central stay valid, because central is still one of the
+     repositories. -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
-  <mirrors>
-    <mirror>
-      <id>central</id>
-      <name>Google Cloud Storage mirror of Maven Central</name>
-      <mirrorOf>central</mirrorOf>
-      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
-    </mirror>
-  </mirrors>
+  <profiles>
+    <profile>
+      <id>google-mirror-first</id>
+      <repositories>
+        <repository>
+          <id>google-maven-central</id>
+          <name>Google Cloud Storage mirror of Maven Central</name>
+          <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>google-maven-central</id>
+          <name>Google Cloud Storage mirror of Maven Central</name>
+          <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>google-mirror-first</activeProfile>
+  </activeProfiles>
 </settings>
