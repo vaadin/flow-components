@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 
 import com.vaadin.flow.component.ai.extensions.AiExtensionsLicense;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
+import com.vaadin.flow.component.ai.provider.QueryExecutorAiTools;
 import com.vaadin.flow.component.ai.provider.ToolException;
 
 import tools.jackson.databind.JsonNode;
@@ -189,7 +190,8 @@ public final class ChartAiTools {
             if (q == null || q.isNull()) {
                 return "Error updating chart data: 'queries' must not contain null elements.";
             }
-            String query = q.asString().strip();
+            String query = QueryExecutorAiTools
+                    .stripTrailingSemicolons(q.asString()).strip();
             if (query.isEmpty()) {
                 return "Error updating chart data: 'queries' must not contain empty strings.";
             }
