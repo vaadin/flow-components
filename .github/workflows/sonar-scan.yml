@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  MAVEN_ARGS: -gs ${{ github.workspace }}/.github/maven/settings.xml
+
 jobs:
   sonar-scan:
     if: ${{ !github.event.pull_request.head.repo.fork }}
