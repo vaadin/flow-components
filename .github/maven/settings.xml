@@ -2,18 +2,9 @@
 <!-- Global Maven settings for CI, passed with -gs in MAVEN_ARGS.
 
      Central rate-limits GitHub-hosted runners with 429 responses, so
-     artifacts are read from Google's mirror of Central first. The mirror is
-     added as a repository rather than a <mirror> of central: a mirror replaces
-     Central, and Google syncs from Central with a delay, so an artifact that
-     was released minutes ago is missing there and the build fails. As a
-     repository in an active settings profile it is tried before the
-     repositories of the poms, and Maven falls back to them and to Central
-     itself (always last) when the mirror answers 404. Only artifacts the
-     mirror does not have yet are then downloaded from Central.
-
-     Artifacts in the cached ~/.m2/repository that were downloaded under the
-     id central stay valid, because central is still one of the
-     repositories. -->
+     artifacts are read from Google's mirror of Central first. Central is
+     still used as a fallback for artifacts that the mirror does not have
+     yet. -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
