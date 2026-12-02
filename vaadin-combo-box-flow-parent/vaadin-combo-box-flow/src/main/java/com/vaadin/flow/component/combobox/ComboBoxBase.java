@@ -696,7 +696,7 @@ public abstract class ComboBoxBase<TComponent extends ComboBoxBase<TComponent, T
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        initConnector();
+        initConnector(attachEvent.getUI());
         dataController.onAttach();
     }
 
@@ -1492,8 +1492,11 @@ public abstract class ComboBoxBase<TComponent extends ComboBoxBase<TComponent, T
                 .beforeClientResponse(this, context -> command.accept(ui)));
     }
 
-    private void initConnector() {
-        getElement().executeJs(ComboBoxJs.class).initConnector();
+    private void initConnector(UI ui) {
+        // Called on the page to ensure this runs before any other executeJs
+        // calls scheduled on the component that require the connector.
+        ui.getPage().executeModuleJs(ComboBoxConnectorJs.class)
+                .initLazy(getElement());
     }
 
     @Override

@@ -31,13 +31,6 @@ import com.vaadin.flow.js.JsInvokers;
 interface ComboBoxJs extends JsInvokers {
 
     /**
-     * Installs the combo box connector, <code>$connector</code>, on the combo
-     * box element.
-     */
-    @JsExpression("window.Vaadin.Flow.comboBoxConnector.initLazy(this)")
-    void initConnector();
-
-    /**
      * Resets the data of the combo box connector, if it is initialized. Called
      * on the page rather than on the combo box element, with
      * {@link com.vaadin.flow.component.page.Page#executeJs(Class)}.
@@ -45,8 +38,7 @@ interface ComboBoxJs extends JsInvokers {
      * @param comboBox
      *            the combo box element
      */
-    // Optional chaining is needed because on the first attach this
-    // JavaScript is called before initializing the connector.
+    // Optional chaining in case the connector is not initialized yet.
     @JsExpression("$0.$connector?.reset()")
     void resetConnector(Element comboBox);
 

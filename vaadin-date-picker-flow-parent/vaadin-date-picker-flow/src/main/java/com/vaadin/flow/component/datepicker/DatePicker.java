@@ -943,8 +943,9 @@ public class DatePicker
     }
 
     private void initConnector() {
-        runBeforeClientResponse(ui -> ui.getPage().executeJs(DatePickerJs.class)
-                .initConnector(getElement()));
+        runBeforeClientResponse(
+                ui -> ui.getPage().executeModuleJs(DatePickerConnectorJs.class)
+                        .initLazy(getElement()));
     }
 
     /**

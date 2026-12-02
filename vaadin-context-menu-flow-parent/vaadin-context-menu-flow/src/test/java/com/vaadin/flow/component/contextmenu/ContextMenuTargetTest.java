@@ -225,8 +225,8 @@ class ContextMenuTargetTest {
         Assertions.assertEquals(1, initInvocations.size());
 
         var invocation = initInvocations.get(0);
-        Assertions.assertEquals(target.getElement().getNode(),
-                invocation.getOwner());
+        Assertions.assertEquals(target.getElement(),
+                invocation.getInvocation().getParameters().get(0));
     }
 
     private void assertNoTargetConnectorInit(
@@ -244,28 +244,29 @@ class ContextMenuTargetTest {
         Assertions.assertEquals(1, removeInvocations.size());
 
         var invocation = removeInvocations.get(0);
-        Assertions.assertEquals(target.getElement().getNode(),
-                invocation.getOwner());
+        Assertions.assertEquals(target.getElement(),
+                invocation.getInvocation().getParameters().get(0));
     }
 
     private List<PendingJavaScriptInvocation> filterTargetConnectorInitInvocations(
             List<PendingJavaScriptInvocation> invocations) {
         return invocations.stream()
-                .filter(invocation -> isCall(invocation, "initTargetConnector"))
-                .toList();
+                .filter(invocation -> isCall(invocation, "init")).toList();
     }
 
     private List<PendingJavaScriptInvocation> filterTargetConnectorRemoveInvocations(
             List<PendingJavaScriptInvocation> invocations) {
-        return invocations.stream().filter(
-                invocation -> isCall(invocation, "removeTargetConnector"))
+        return invocations.stream()
+                .filter(invocation -> isCall(invocation, "removeConnector"))
                 .toList();
     }
 
     private static boolean isCall(PendingJavaScriptInvocation invocation,
             String methodName) {
         var call = invocation.getInvocation().getJsCall();
-        return call != null && methodName.equals(call.methodName());
+        return call != null
+                && call.definitionType() == ContextMenuTargetConnectorJs.class
+                && methodName.equals(call.methodName());
     }
 
     protected List<PendingJavaScriptInvocation> getPendingInvocations() {

@@ -250,7 +250,7 @@ export class MapConnector {
 
 // Called from the component's attach handler, which runs again for every element
 // Flow creates for the component, so the connector is always replaced.
-function init(mapElement: FlowMap): void {
+export function init(mapElement: FlowMap): void {
   mapElement.$connector = new MapConnector(mapElement);
 }
 
@@ -259,7 +259,7 @@ function init(mapElement: FlowMap): void {
  * Internally coordinates will be converted to the projection used by the map's view.
  * @param projection
  */
-function setUserProjection(projection: string): void {
+export function setUserProjection(projection: string): void {
   openLayersSetUserProjection(projection);
 }
 
@@ -271,7 +271,7 @@ function setUserProjection(projection: string): void {
  * @param projection
  * @param wksDefinition
  */
-function defineProjection(projection: string, wksDefinition: string): void {
+export function defineProjection(projection: string, wksDefinition: string): void {
   // Define projection in proj4, and then integrate it with OpenLayers
   // There should not be any side effects from calling either multiple times
   proj4.defs(projection, wksDefinition);

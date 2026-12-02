@@ -714,8 +714,9 @@ public class TimePicker
     private void initConnector() {
         // can't run this with getElement().executeJs(...) since then
         // setLocale might be called before this causing client side error
-        runBeforeClientResponse(ui -> ui.getPage().executeJs(TimePickerJs.class)
-                .initConnector(getElement()));
+        runBeforeClientResponse(
+                ui -> ui.getPage().executeModuleJs(TimePickerConnectorJs.class)
+                        .initLazy(getElement()));
     }
 
     /**

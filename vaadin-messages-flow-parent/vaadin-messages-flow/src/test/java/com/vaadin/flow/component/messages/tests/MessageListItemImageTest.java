@@ -352,7 +352,7 @@ class MessageListItemImageTest {
         var invocations = ui.dumpPendingJavaScriptInvocations();
         Assertions.assertEquals(1, invocations.size());
         var items = (ArrayNode) invocations.getFirst().getInvocation()
-                .getParameters().getFirst();
+                .getParameters().get(1);
         return items.get(0);
     }
 

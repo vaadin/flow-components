@@ -65,16 +65,13 @@ class TooltipConfigurationTest {
     }
 
     // The defaults are static, so delays set by other tests are applied as
-    // well. Only check that the configuration is initialized first and that
-    // the given delay is set.
+    // well. Only check that the given delay is set.
     private void assertConfigurationCall(IntConsumer setter,
             String methodName) {
         setter.accept(1234);
 
         List<JsCall> calls = ui.dumpJsCalls(ui.getUI().getElement(),
-                TooltipJs.class);
-        Assertions.assertEquals("initConfiguration", calls.get(0).methodName());
-        Assertions.assertEquals(List.of(), calls.get(0).arguments());
+                TooltipConfigurationJs.class);
         List<JsCall> delayCalls = calls.stream()
                 .filter(call -> call.methodName().equals(methodName)).toList();
         Assertions.assertEquals(1, delayCalls.size());

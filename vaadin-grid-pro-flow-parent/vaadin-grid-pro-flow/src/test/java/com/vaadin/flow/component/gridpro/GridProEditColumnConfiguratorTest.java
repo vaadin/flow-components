@@ -164,7 +164,8 @@ class GridProEditColumnConfiguratorTest {
     }
 
     private List<List<Object>> getSetEditModeRendererParameters() {
-        return ui.dumpJsCalls(ui.getUI().getElement(), GridProJs.class).stream()
+        return ui.dumpJsCalls(ui.getUI().getElement(), GridProConnectorJs.class)
+                .stream()
                 .filter(call -> "setEditModeRenderer".equals(call.methodName()))
                 .map(JsCall::arguments).toList();
     }

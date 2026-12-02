@@ -69,8 +69,8 @@ class LitRendererTemplateTest {
 
         JsCall call = getSingleRendererCall();
         Assertions.assertEquals("setCompiledLitRenderer", call.methodName());
-        Assertions.assertEquals("renderer", call.arguments().get(0));
-        Assertions.assertSame(template, call.arguments().get(1));
+        Assertions.assertEquals("renderer", call.arguments().get(1));
+        Assertions.assertSame(template, call.arguments().get(2));
     }
 
     @Test
@@ -81,7 +81,7 @@ class LitRendererTemplateTest {
         JsCall call = getSingleRendererCall();
         Assertions.assertEquals("setLitRenderer", call.methodName());
         Assertions.assertEquals("<span>${item.name}</span>",
-                call.arguments().get(1));
+                call.arguments().get(2));
     }
 
     @Test
@@ -137,7 +137,7 @@ class LitRendererTemplateTest {
         JsCall call = getSingleRendererCall();
         Assertions.assertEquals("setLitRenderer", call.methodName());
         Assertions.assertEquals("<b>${item.label}</b>",
-                call.arguments().get(1));
+                call.arguments().get(2));
     }
 
     @Test
@@ -160,7 +160,7 @@ class LitRendererTemplateTest {
 
         JsCall call = getSingleRendererCall();
         Assertions.assertEquals("setCompiledLitRenderer", call.methodName());
-        Assertions.assertSame(template, call.arguments().get(1));
+        Assertions.assertSame(template, call.arguments().get(2));
     }
 
     @Test
@@ -189,7 +189,7 @@ class LitRendererTemplateTest {
 
         JsCall call = getSingleRendererCall();
         Assertions.assertEquals("unsetLitRenderer", call.methodName());
-        Assertions.assertEquals("renderer", call.arguments().get(0));
+        Assertions.assertEquals("renderer", call.arguments().get(1));
     }
 
     private void render(LitRenderer<String> renderer) {
@@ -197,15 +197,14 @@ class LitRendererTemplateTest {
     }
 
     /**
-     * Gets the one renderer call made on the container, leaving out the virtual
-     * container patch of a {@link ComponentRenderer}.
+     * Gets the one renderer call made on the page for the container. Its first
+     * argument is the container.
      */
     private JsCall getSingleRendererCall() {
-        List<JsCall> calls = ui.dumpJsCalls(container, LitRendererJs.class)
-                .stream().filter(call -> !"patchVirtualContainer"
-                        .equals(call.methodName()))
-                .toList();
+        List<JsCall> calls = ui.dumpJsCalls(ui.getUI().getElement(),
+                LitRendererConnectorJs.class);
         Assertions.assertEquals(1, calls.size());
+        Assertions.assertSame(container, calls.get(0).arguments().get(0));
         return calls.get(0);
     }
 }

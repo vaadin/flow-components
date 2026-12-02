@@ -48,7 +48,7 @@ export class ContextMenuConnector {
   }
 }
 
-function initLazy(contextMenu: FlowContextMenu): void {
+export function initLazy(contextMenu: FlowContextMenu): void {
   // Init the connector only once for the context menu
   contextMenu.$connector ??= new ContextMenuConnector(contextMenu);
 }

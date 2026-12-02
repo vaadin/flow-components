@@ -90,7 +90,10 @@ public abstract class MapBase extends Component
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        getElement().executeJs(MapJs.class).initConnector();
+        // Called on the page to ensure this runs before any other executeJs
+        // calls scheduled on the component that require the connector.
+        attachEvent.getUI().getPage().executeModuleJs(MapConnectorJs.class)
+                .init(getElement());
         // Ensure the full configuration is synced when (re-)attaching the
         // component
         configuration.deepMarkAsDirty();

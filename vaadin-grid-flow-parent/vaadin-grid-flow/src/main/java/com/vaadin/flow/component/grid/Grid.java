@@ -1921,11 +1921,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     protected void initConnector() {
-        // Using Page.executeJs to ensure this runs before any other
+        // Called on the page to ensure this runs before any other
         // executeJs calls scheduled on the component that require the
         // connector.
-        getUIOrThrow().getPage().executeJs(GridJs.class)
-                .initConnector(getElement());
+        getUIOrThrow().getPage().executeModuleJs(GridConnectorJs.class)
+                .initLazy(getElement());
     }
 
     /**

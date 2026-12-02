@@ -91,8 +91,8 @@ public class TooltipConfiguration implements Serializable {
     }
 
     private static void applyConfigurationForUI(UI ui) {
-        TooltipJs tooltipJs = ui.getElement().executeJs(TooltipJs.class);
-        tooltipJs.initConfiguration();
+        TooltipConfigurationJs tooltipJs = ui.getPage()
+                .executeModuleJs(TooltipConfigurationJs.class);
 
         if (defaultHideDelay != null) {
             tooltipJs.setDefaultHideDelay(defaultHideDelay);

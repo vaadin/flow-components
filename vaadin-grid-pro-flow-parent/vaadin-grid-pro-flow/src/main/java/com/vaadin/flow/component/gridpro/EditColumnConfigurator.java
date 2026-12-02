@@ -67,7 +67,7 @@ public class EditColumnConfigurator<T> implements Serializable {
         column.getElement().getNode()
                 .runWhenAttached(ui -> ui.beforeClientResponse(column,
                         context -> UI.getCurrentOrThrow().getPage()
-                                .executeJs(GridProJs.class)
+                                .executeModuleJs(GridProConnectorJs.class)
                                 .patchEditModeRenderer(column.getElement())));
 
         return getColumn();
@@ -185,9 +185,9 @@ public class EditColumnConfigurator<T> implements Serializable {
     private void updateEditModeRenderer() {
         HasValueAndElement<?, ?> component = pendingEditModeRendererComponent;
         pendingEditModeRendererComponent = null;
-        UI.getCurrentOrThrow().getPage().executeJs(GridProJs.class)
-                .setEditModeRenderer(column.getElement(),
-                        component.getElement());
+        UI.getCurrentOrThrow().getPage()
+                .executeModuleJs(GridProConnectorJs.class).setEditModeRenderer(
+                        column.getElement(), component.getElement());
     }
 
     /**

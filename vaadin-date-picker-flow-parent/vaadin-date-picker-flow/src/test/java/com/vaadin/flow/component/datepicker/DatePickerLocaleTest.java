@@ -75,8 +75,8 @@ class DatePickerLocaleTest {
         int initIndex = indexOf(invocations,
                 invocation -> invocation.getJsCall() != null
                         && invocation.getJsCall()
-                                .definitionType() == DatePickerJs.class
-                        && "initConnector"
+                                .definitionType() == DatePickerConnectorJs.class
+                        && "initLazy"
                                 .equals(invocation.getJsCall().methodName()));
         int i18nIndex = indexOf(invocations,
                 invocation -> invocation.getJsCall() != null

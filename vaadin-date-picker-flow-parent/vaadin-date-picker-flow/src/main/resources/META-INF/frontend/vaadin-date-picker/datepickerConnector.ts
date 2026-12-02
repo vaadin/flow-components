@@ -227,7 +227,7 @@ export class DatePickerConnector {
   }
 }
 
-function initLazy(datePicker: FlowDatePicker): void {
+export function initLazy(datePicker: FlowDatePicker): void {
   // Init the connector only once for the date picker
   datePicker.$connector ??= new DatePickerConnector(datePicker);
 }

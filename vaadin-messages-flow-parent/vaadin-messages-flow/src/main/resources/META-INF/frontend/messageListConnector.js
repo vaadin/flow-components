@@ -61,69 +61,74 @@ function formatItems(items, locale) {
       : item
   );
 }
+/**
+ * Initializes the connector for the given message list element.
+ * Sets up event listeners for attachment clicks.
+ */
+export function initLazy(list) {
+  if (list._flowConnectorInitialized) {
+    return;
+  }
+  list._flowConnectorInitialized = true;
 
-window.Vaadin.Flow.messageListConnector = {
-  /**
-   * Initializes the connector for the given message list element.
-   * Sets up event listeners for attachment clicks.
-   */
-  initLazy(list) {
-    if (list._flowConnectorInitialized) {
+  // Listen for attachment-click events and re-dispatch with indexes for Flow
+  list.addEventListener('attachment-click', (e) => {
+    const { item, attachment } = e.detail;
+
+    // Compute indexes from the item and attachment references
+    const itemIndex = list.items.indexOf(item);
+    const attachmentIndex = item?.attachments?.indexOf(attachment) ?? -1;
+
+    // Only dispatch if indexes are valid
+    if (itemIndex < 0 || attachmentIndex < 0) {
       return;
     }
-    list._flowConnectorInitialized = true;
 
-    // Listen for attachment-click events and re-dispatch with indexes for Flow
-    list.addEventListener('attachment-click', (e) => {
-      const { item, attachment } = e.detail;
+    // Dispatch a new event with indexes for Flow's @DomEvent handling
+    list.dispatchEvent(
+      new CustomEvent('attachment-click-flow', {
+        detail: { itemIndex, attachmentIndex }
+      })
+    );
+  });
+}
 
-      // Compute indexes from the item and attachment references
-      const itemIndex = list.items.indexOf(item);
-      const attachmentIndex = item?.attachments?.indexOf(attachment) ?? -1;
+/**
+ * Fully replaces the items in the list with the given items.
+ */
+export function setItems(list, items, locale) {
+  initLazy(list);
+  list.items = formatItems(items, locale);
+}
 
-      // Only dispatch if indexes are valid
-      if (itemIndex < 0 || attachmentIndex < 0) {
-        return;
-      }
+/**
+ * Sets the text of the item at the given index to the given text.
+ */
+export function setItemText(list, text, index) {
+  list.items[index].text = text;
+  list.items = [...list.items];
+}
 
-      // Dispatch a new event with indexes for Flow's @DomEvent handling
-      list.dispatchEvent(
-        new CustomEvent('attachment-click-flow', {
-          detail: { itemIndex, attachmentIndex }
-        })
-      );
-    });
-  },
+/**
+ * Appends the given text to the text of the item at the given index.
+ */
+export function appendItemText(list, appendedText, index) {
+  const currentText = list.items[index].text || '';
+  setItemText(list, currentText + appendedText, index);
+}
 
-  /**
-   * Fully replaces the items in the list with the given items.
-   */
-  setItems(list, items, locale) {
-    this.initLazy(list);
-    list.items = formatItems(items, locale);
-  },
+/**
+ * Adds the given items to the end of the list.
+ */
+export function addItems(list, newItems, locale) {
+  initLazy(list);
+  list.items = [...(list.items || []), ...formatItems(newItems, locale)];
+}
 
-  /**
-   * Sets the text of the item at the given index to the given text.
-   */
-  setItemText(list, text, index) {
-    list.items[index].text = text;
-    list.items = [...list.items];
-  },
-
-  /**
-   * Appends the given text to the text of the item at the given index.
-   */
-  appendItemText(list, appendedText, index) {
-    const currentText = list.items[index].text || '';
-    this.setItemText(list, currentText + appendedText, index);
-  },
-
-  /**
-   * Adds the given items to the end of the list.
-   */
-  addItems(list, newItems, locale) {
-    this.initLazy(list);
-    list.items = [...(list.items || []), ...formatItems(newItems, locale)];
-  }
+window.Vaadin.Flow.messageListConnector = {
+  initLazy,
+  setItems,
+  setItemText,
+  appendItemText,
+  addItems
 };
