@@ -42,6 +42,7 @@ env:
   _HEAD_REF: ${{ github.head_ref }}
   _HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   _PR_NUMBER: ${{ github.event.number }}
+  MAVEN_ARGS: -gs ${{ github.workspace }}/.github/maven/settings.xml
   # A pull request builds with the JDK of the branch it targets.
   JAVA_VERSION: ${{ (startsWith(github.base_ref, '23.') && '11') || (startsWith(github.base_ref, '24.') && '17') || '21' }}
 
