@@ -23,6 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -1019,37 +1020,40 @@ class GridAiControllerTest {
 
     // --- Number columns ---
 
-    // The grid formats numbers with the default locale of the JVM
     @Nested
-    @DefaultLocale("en-US")
     class NumberColumnTests {
+
+        @BeforeEach
+        void setLocale() {
+            ui.setLocale(Locale.US);
+        }
 
         @Test
         void bigDecimal_showsAllFractionDigits() {
             Assertions.assertEquals("0.0725",
-                    renderNumber(new BigDecimal("0.0725")));
+                    renderValue(new BigDecimal("0.0725")));
             Assertions.assertEquals("1,152.4714285714285714",
-                    renderNumber(new BigDecimal("1152.4714285714285714")));
+                    renderValue(new BigDecimal("1152.4714285714285714")));
         }
 
         @Test
         void double_showsAllFractionDigits() {
-            Assertions.assertEquals("0.0004", renderNumber(0.0004));
+            Assertions.assertEquals("0.0004", renderValue(0.0004));
             Assertions.assertEquals("1.2345678900012345",
-                    renderNumber(1.2345678900012345));
+                    renderValue(1.2345678900012345));
         }
 
         @Test
         void smallNumber_isNotRoundedToZero() {
-            Assertions.assertEquals("0.000000000025", renderNumber(2.5E-11));
+            Assertions.assertEquals("0.000000000025", renderValue(2.5E-11));
             Assertions.assertEquals("0.00000015",
-                    renderNumber(new BigDecimal("0.00000015")));
+                    renderValue(new BigDecimal("0.00000015")));
         }
 
         @Test
         void smallestDouble_showsAllFractionDigits() {
             Assertions.assertEquals("0." + "0".repeat(323) + "49",
-                    renderNumber(Double.MIN_VALUE));
+                    renderValue(Double.MIN_VALUE));
         }
 
         @Test
@@ -1057,30 +1061,97 @@ class GridAiControllerTest {
             // Rounding a computed value is up to the query or the query
             // executor
             Assertions.assertEquals("0.30000000000000004",
-                    renderNumber(0.1 + 0.2));
+                    renderValue(0.1 + 0.2));
         }
 
         @Test
         void float_showsNoWideningDigits() {
-            Assertions.assertEquals("0.1", renderNumber(0.1f));
-            Assertions.assertEquals("123,456.78", renderNumber(123456.78f));
+            Assertions.assertEquals("0.1", renderValue(0.1f));
+            Assertions.assertEquals("123,456.78", renderValue(123456.78f));
         }
 
         @Test
         void nonFiniteFloat_isRendered() {
-            Assertions.assertEquals("NaN", renderNumber(Float.NaN));
+            Assertions.assertEquals("NaN", renderValue(Float.NaN));
+        }
+    }
+
+    // --- Locale of numbers and dates ---
+
+    @Nested
+    class LocaleTests {
+
+        @Test
+        void numberColumn_isFormattedWithUiLocale() {
+            ui.setLocale(Locale.GERMANY);
+            Assertions.assertEquals("1.234,5", renderValue(1234.5));
+
+            ui.setLocale(Locale.US);
+            Assertions.assertEquals("1,234.5", renderValue(1234.5));
         }
 
-        @SuppressWarnings("unchecked")
-        private String renderNumber(Number value) {
-            var numberRow = row("value", value);
-            queryExecutor.queryResults = List.of(numberRow);
-            simulateUpdate("SELECT value FROM t");
+        @Test
+        void dateColumn_isFormattedWithUiLocale() {
+            var date = LocalDate.of(1990, 10, 20);
 
-            var renderer = (LitRenderer<AiDataRow>) grid.getColumnByKey("value")
-                    .getRenderer();
-            return (String) renderer.getValueProviders().get("label")
-                    .apply(new AiDataRow(numberRow));
+            ui.setLocale(Locale.GERMANY);
+            Assertions.assertEquals("20. Oktober 1990", renderValue(date));
+
+            ui.setLocale(Locale.US);
+            Assertions.assertEquals("October 20, 1990", renderValue(date));
+        }
+
+        @Test
+        void dateTimeColumn_isFormattedWithUiLocale() {
+            var dateTime = LocalDateTime.of(1990, 10, 20, 13, 45);
+
+            // The text between the date and the time depends on the JDK
+            ui.setLocale(Locale.GERMANY);
+            var german = renderValue(dateTime);
+            Assertions.assertTrue(german.startsWith("20. Oktober 1990"),
+                    german);
+            Assertions.assertTrue(german.endsWith("13:45"), german);
+
+            ui.setLocale(Locale.US);
+            var english = renderValue(dateTime);
+            Assertions.assertTrue(english.startsWith("October 20, 1990"),
+                    english);
+            Assertions.assertTrue(english.contains("1:45"), english);
+        }
+
+        @Test
+        void gridNotAttached_isFormattedWithCurrentUiLocale() {
+            var detachedGrid = new Grid<AiDataRow>();
+            var detachedController = new GridAiController(detachedGrid,
+                    queryExecutor);
+            var valueRow = row("value", 1234.5);
+            queryExecutor.queryResults = List.of(valueRow);
+            var state = new GridState("SELECT value FROM t");
+
+            ui.setLocale(Locale.GERMANY);
+            detachedController.restoreState(state);
+            Assertions.assertEquals("1.234,5",
+                    cellText(detachedGrid, valueRow));
+
+            ui.setLocale(Locale.US);
+            detachedController.restoreState(state);
+            Assertions.assertEquals("1,234.5",
+                    cellText(detachedGrid, valueRow));
+        }
+
+        @Test
+        @DefaultLocale("de-DE")
+        void noCurrentUi_isFormattedWithJvmLocale() {
+            var detachedGrid = new Grid<AiDataRow>();
+            var valueRow = row("value", 1234.5);
+            queryExecutor.queryResults = List.of(valueRow);
+            ui.clearUI();
+
+            GridRenderer.renderGrid(detachedGrid, queryExecutor,
+                    "SELECT value FROM t");
+
+            Assertions.assertEquals("1.234,5",
+                    cellText(detachedGrid, valueRow));
         }
     }
 
@@ -1103,6 +1174,26 @@ class GridAiControllerTest {
         findTool("update_grid_data")
                 .execute(json("{\"query\": \"" + query + "\"}"));
         controller.onResponse(AiTurnEvents.success());
+    }
+
+    /**
+     * Shows a single row with the given value in the grid and returns the text
+     * of its cell.
+     */
+    private String renderValue(Object value) {
+        var valueRow = row("value", value);
+        queryExecutor.queryResults = List.of(valueRow);
+        simulateUpdate("SELECT value FROM t");
+        return cellText(grid, valueRow);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String cellText(Grid<AiDataRow> grid,
+            Map<String, Object> valueRow) {
+        var renderer = (LitRenderer<AiDataRow>) grid.getColumnByKey("value")
+                .getRenderer();
+        return (String) renderer.getValueProviders().get("label")
+                .apply(new AiDataRow(valueRow));
     }
 
     private static Map<String, Object> row(Object... keysAndValues) {

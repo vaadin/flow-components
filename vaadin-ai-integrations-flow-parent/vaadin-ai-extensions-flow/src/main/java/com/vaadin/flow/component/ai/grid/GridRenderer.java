@@ -14,9 +14,12 @@ import java.sql.Timestamp;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -31,6 +34,7 @@ import com.vaadin.flow.data.provider.DataProvider;
 import com.vaadin.flow.data.renderer.LocalDateRenderer;
 import com.vaadin.flow.data.renderer.LocalDateTimeRenderer;
 import com.vaadin.flow.data.renderer.NumberRenderer;
+import com.vaadin.flow.internal.LocaleUtil;
 
 /**
  * Stateless utility for rendering grid data from SQL queries. Handles column
@@ -59,7 +63,8 @@ public final class GridRenderer implements Serializable {
     /**
      * Renders the grid with results from the given SQL query. Columns are
      * created dynamically from the query result, with type-appropriate
-     * renderers, grouping, and lazy loading.
+     * renderers, grouping, and lazy loading. Numbers and dates are formatted
+     * with the locale of the current UI.
      * <p>
      * The caller is responsible for ensuring this method runs on the UI thread
      * (e.g., via {@code runWhenAttached} and {@code UI.access()}).
@@ -93,8 +98,10 @@ public final class GridRenderer implements Serializable {
             var prefixB = GridFormatting.groupPrefix(b.getKey());
             return prefixA.compareTo(prefixB);
         });
+        // The locale that a component gets from its getLocale()
+        var locale = LocaleUtil.getLocale();
         for (var entry : sortedColumns) {
-            addColumn(grid, entry.getKey(), entry.getValue());
+            addColumn(grid, entry.getKey(), entry.getValue(), locale);
         }
         applyColumnGrouping(grid);
         var dataProvider = createDataProvider(queryExecutor, query);
@@ -103,7 +110,7 @@ public final class GridRenderer implements Serializable {
     }
 
     private static void addColumn(Grid<AiDataRow> grid, String columnName,
-            Object sampleValue) {
+            Object sampleValue, Locale locale) {
         var header = GridFormatting
                 .formatHeader(GridFormatting.stripGroupPrefix(columnName));
 
@@ -112,15 +119,17 @@ public final class GridRenderer implements Serializable {
         if (sampleValue instanceof LocalDate
                 || sampleValue instanceof java.sql.Date) {
             column = grid.addColumn(new LocalDateRenderer<>(
-                    row -> toLocalDate(row.get(columnName))));
+                    row -> toLocalDate(row.get(columnName)),
+                    () -> createDateFormatter(locale)));
         } else if (sampleValue instanceof LocalDateTime
                 || sampleValue instanceof Timestamp) {
             column = grid.addColumn(new LocalDateTimeRenderer<>(
-                    row -> toLocalDateTime(row.get(columnName))));
+                    row -> toLocalDateTime(row.get(columnName)),
+                    () -> createDateTimeFormatter(locale)));
         } else if (sampleValue instanceof Number) {
             column = grid.addColumn(
                     new NumberRenderer<>(row -> toNumber(row.get(columnName)),
-                            createNumberFormat()));
+                            createNumberFormat(locale)));
             column.setTextAlign(ColumnTextAlign.END);
         } else {
             column = grid.addColumn(row -> {
@@ -188,8 +197,21 @@ public final class GridRenderer implements Serializable {
         }, row -> row);
     }
 
-    private static NumberFormat createNumberFormat() {
-        var numberFormat = NumberFormat.getInstance();
+    // The date and time styles are the ones the renderers use by default
+
+    private static DateTimeFormatter createDateFormatter(Locale locale) {
+        return DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+                .withLocale(locale);
+    }
+
+    private static DateTimeFormatter createDateTimeFormatter(Locale locale) {
+        return DateTimeFormatter
+                .ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.SHORT)
+                .withLocale(locale);
+    }
+
+    private static NumberFormat createNumberFormat(Locale locale) {
+        var numberFormat = NumberFormat.getInstance(locale);
         // The default of three fraction digits would round values such as
         // 0.0725
         numberFormat.setMaximumFractionDigits(MAX_FRACTION_DIGITS);
