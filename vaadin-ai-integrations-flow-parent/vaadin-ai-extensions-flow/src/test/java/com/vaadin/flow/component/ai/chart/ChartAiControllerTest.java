@@ -41,6 +41,7 @@ import com.vaadin.flow.component.charts.model.PlotOptionsSpline;
 import com.vaadin.flow.component.charts.model.Stacking;
 import com.vaadin.flow.component.charts.util.ChartSerialization;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.JsonNode;
@@ -75,6 +76,17 @@ class ChartAiControllerTest {
         void nullQueryExecutor_throws() {
             Assertions.assertThrows(NullPointerException.class,
                     () -> new ChartAiController(chart, null));
+        }
+
+        @Test
+        void reportsUsage() {
+            UsageStatistics.removeEntry("flow-components/ChartAiController");
+
+            new ChartAiController(chart, queryExecutor);
+
+            Assertions.assertTrue(UsageStatistics.getEntries()
+                    .anyMatch(entry -> entry.getName()
+                            .equals("flow-components/ChartAiController")));
         }
     }
 
