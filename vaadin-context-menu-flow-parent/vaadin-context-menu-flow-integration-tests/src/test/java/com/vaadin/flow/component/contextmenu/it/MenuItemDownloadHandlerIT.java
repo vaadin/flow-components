@@ -28,19 +28,24 @@ import com.vaadin.testbench.TestBenchElement;
 @TestPath("vaadin-context-menu/download-handler")
 public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
 
-    private static final String DOWNLOADED = "200|"
+    private static final String DOWNLOADED = "save|200|attachment|"
             + MenuItemDownloadHandlerPage.DOWNLOAD_BODY;
 
     @Before
     public void init() {
         open();
         waitForElementPresent(By.id("target"));
-        // Replace the client-side download helper with a shim that only
-        // records the URL, so no save dialog opens
+        // Replace the client-side download helper and window.open with shims
+        // that only record how the click delivers the file, so no save dialog
+        // or new tab opens
         executeScript("""
-                window.__downloadUrl = null;
+                window.__delivery = null;
                 window.Vaadin.Flow.download.start = url => {
-                  window.__downloadUrl = url;
+                  window.__delivery = { via: 'save', url };
+                };
+                window.open = url => {
+                  window.__delivery = { via: 'new-tab', url };
+                  return {};
                 };
                 """);
     }
@@ -55,6 +60,15 @@ public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
     public void clickItemDisabledOnClick_downloadsFileWhileDisabled() {
         clickItem(openMenu().getMenuItem("Disable on click").orElseThrow());
         Assert.assertEquals(DOWNLOADED, download());
+    }
+
+    @Test
+    public void clickNewTabItem_opensInlineFileInNewTab() {
+        clickItem(openMenu().getMenuItem("New tab").orElseThrow());
+        Assert.assertEquals(
+                "new-tab|200|inline|"
+                        + MenuItemDownloadHandlerPage.DOWNLOAD_BODY,
+                download());
     }
 
     @Test
@@ -82,21 +96,27 @@ public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
 
     private void clickItem(ContextMenuItemElement item) {
         item.click();
-        Assert.assertNotNull("Click did not start a download",
-                executeScript("return window.__downloadUrl;"));
+        Assert.assertNotNull("Click did not deliver the file",
+                executeScript("return window.__delivery;"));
     }
 
     /**
-     * Fetches the URL that the click started a download from, returning the
-     * response status and body separated by {@code |}.
+     * Fetches the URL that the click delivered the file from. Returns how the
+     * file is delivered ({@code save} or {@code new-tab}), the response status,
+     * the {@code Content-Disposition} type and the body, separated by
+     * {@code |}.
      */
     private String download() {
-        executeScript("""
-                window.__download = null;
-                fetch(window.__downloadUrl).then(r => r.text().then(t => {
-                  window.__download = r.status + '|' + t;
-                }));
-                """);
+        executeScript(
+                """
+                        window.__download = null;
+                        const delivery = window.__delivery;
+                        fetch(delivery.url).then(r => r.text().then(t => {
+                          const disposition = r.headers.get('Content-Disposition') ?? '';
+                          window.__download = delivery.via + '|' + r.status + '|'
+                              + disposition.split(';')[0] + '|' + t;
+                        }));
+                        """);
         return (String) waitUntil(
                 driver -> executeScript("return window.__download;"));
     }

@@ -16,6 +16,7 @@
 package com.vaadin.flow.component.contextmenu;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -29,11 +30,14 @@ import org.mockito.Mockito;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.server.StreamResourceRegistry.ElementStreamResource;
 import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinResponse;
 import com.vaadin.flow.server.communication.StreamRequestHandler;
 import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.tests.DownloadHandlerTestUtil;
 import com.vaadin.tests.MockUIExtension;
 
 class MenuItemDownloadHandlerTest {
@@ -305,6 +309,51 @@ class MenuItemDownloadHandlerTest {
         Assertions.assertEquals(0, downloadAttributes(target).count());
     }
 
+    @Test
+    void defaultTarget_servedAsAttachment() throws IOException {
+        item.setDownloadHandler(event -> event.fileName("report.pdf"));
+
+        Assertions.assertEquals(DownloadTarget.SAVE_AS_FILE,
+                item.getDownloadTarget());
+        Assertions.assertEquals("attachment; filename=\"report.pdf\"",
+                servedContentDisposition());
+    }
+
+    @Test
+    void targetChanged_reRegisteredAndServedForNewTarget() throws IOException {
+        DownloadHandler fileNameHandler = event -> event.fileName("report.pdf");
+        item.setDownloadHandler(fileNameHandler);
+        String url = getDownloadUrl();
+
+        item.setDownloadTarget(DownloadTarget.NEW_TAB);
+
+        Assertions.assertSame(fileNameHandler, item.getDownloadHandler());
+        Assertions.assertEquals(1, downloadAttributes(target).count());
+        Assertions.assertNotEquals(url, getDownloadUrl());
+        Assertions.assertEquals("inline; filename=\"report.pdf\"",
+                servedContentDisposition());
+
+        item.setDownloadHandler(null);
+        item.setDownloadHandler(fileNameHandler);
+
+        Assertions.assertEquals(DownloadTarget.NEW_TAB,
+                item.getDownloadTarget());
+        Assertions.assertEquals("inline; filename=\"report.pdf\"",
+                servedContentDisposition());
+
+        item.setDownloadTarget(DownloadTarget.SAVE_AS_FILE);
+
+        Assertions.assertEquals(1, downloadAttributes(target).count());
+        Assertions.assertEquals("attachment; filename=\"report.pdf\"",
+                servedContentDisposition());
+    }
+
+    @Test
+    void nullTarget_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> item.setDownloadTarget(null));
+    }
+
     /**
      * Adds the menu to the UI and renders its items, like opening it does, and
      * then removes it, like closing it does.
@@ -361,6 +410,17 @@ class MenuItemDownloadHandlerTest {
         new StreamRequestHandler().handleRequest(ui.getSession(), request,
                 response);
         return response;
+    }
+
+    /**
+     * Serves the item's download resource and returns the
+     * {@code Content-Disposition} header of the response.
+     */
+    private String servedContentDisposition() throws IOException {
+        ElementStreamResource resource = (ElementStreamResource) ui.getSession()
+                .getResourceRegistry().getResource(URI.create(getDownloadUrl()))
+                .orElseThrow();
+        return DownloadHandlerTestUtil.servedContentDisposition(resource);
     }
 
     private String getDownloadUrl() {
