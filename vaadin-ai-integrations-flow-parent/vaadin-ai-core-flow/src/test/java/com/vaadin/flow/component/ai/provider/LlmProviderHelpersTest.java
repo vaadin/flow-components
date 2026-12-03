@@ -21,8 +21,31 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.ai.common.AiAttachment;
+import com.vaadin.flow.internal.JacksonUtils;
 
 class LlmProviderHelpersTest {
+
+    @Test
+    void noParametersSchema_declaresTheTypeOfEachProperty() {
+        var properties = JacksonUtils
+                .readTree(LlmProviderHelpers.NO_PARAMETERS_SCHEMA)
+                .path("properties");
+
+        Assertions.assertFalse(properties.isEmpty(), properties.toString());
+        for (var property : properties.values()) {
+            Assertions.assertTrue(property.path("type").isString(),
+                    "A property without a type leaves the model to guess "
+                            + "what to send; got: " + property);
+        }
+    }
+
+    @Test
+    void parseToolArguments_withoutArguments_returnsEmptyObject() {
+        Assertions.assertTrue(
+                LlmProviderHelpers.parseToolArguments(null).isEmpty());
+        Assertions.assertTrue(
+                LlmProviderHelpers.parseToolArguments("  ").isEmpty());
+    }
 
     @Test
     void withSessionContext_appendsDelimitedBlockAfterUserText() {

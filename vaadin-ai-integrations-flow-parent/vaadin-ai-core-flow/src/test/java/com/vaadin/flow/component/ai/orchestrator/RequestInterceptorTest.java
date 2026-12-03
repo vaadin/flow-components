@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -40,6 +41,7 @@ import com.vaadin.flow.component.ai.ui.AiInput;
 import com.vaadin.flow.component.ai.ui.AiMessage;
 import com.vaadin.flow.component.ai.ui.AiMessageList;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.server.Command;
 import com.vaadin.tests.MockUIExtension;
 
 import reactor.core.publisher.Flux;
@@ -757,6 +759,64 @@ class RequestInterceptorTest {
         orchestrator.prompt("second");
         var request = captureRequest();
         Assertions.assertEquals("second", request.userMessage());
+    }
+
+    @Test
+    void failingResumeHandoff_rethrowsAndAllowsNextPrompt() {
+        // A throw while handing the resume to the UI reaches whoever
+        // completed the prompt and must not leave the orchestrator busy.
+        var boom = new IllegalStateException("access failed");
+        var continuation = new AtomicReference<RequestInterceptor.RequestContinuation>();
+        var postponeFirst = new AtomicReference<>(true);
+        var orchestrator = orchestratorWith(event -> {
+            if (postponeFirst.getAndSet(false)) {
+                continuation.set(event.postpone(Duration.ofMinutes(1)));
+            }
+        });
+
+        orchestrator.prompt("first");
+        Mockito.doThrow(boom).doCallRealMethod().when(ui.getSession())
+                .access(Mockito.any());
+
+        var thrown = Assertions.assertThrows(IllegalStateException.class,
+                () -> continuation.get().proceed());
+
+        Assertions.assertSame(boom, thrown);
+        orchestrator.prompt("second");
+        Assertions.assertEquals("second", captureRequest().userMessage());
+    }
+
+    @Test
+    void failingQueuedResume_rethrowsAndAllowsNextPrompt() {
+        // In production the resume runs from the session's access queue,
+        // after proceed() has returned. Its failure goes to the session
+        // error handler and must not leave the orchestrator busy.
+        var boom = new RuntimeException("display failed");
+        var continuation = new AtomicReference<RequestInterceptor.RequestContinuation>();
+        var postponeFirst = new AtomicReference<>(true);
+        var orchestrator = orchestratorWith(event -> {
+            if (postponeFirst.getAndSet(false)) {
+                continuation.set(event.postpone(Duration.ofMinutes(1)));
+            }
+        });
+        orchestrator.prompt("first");
+        var queued = new ArrayList<Command>();
+        Mockito.doAnswer(invocation -> {
+            queued.add(invocation.getArgument(0));
+            return new CompletableFuture<Void>();
+        }).doCallRealMethod().when(ui.getSession()).access(Mockito.any());
+        continuation.get().proceed();
+        // Fail only the resume's display call; later calls succeed again.
+        Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
+                Mockito.anyString(), Mockito.anyList())).thenThrow(boom)
+                .thenReturn(null);
+
+        var thrown = Assertions.assertThrows(RuntimeException.class,
+                () -> queued.getFirst().execute());
+
+        Assertions.assertSame(boom, thrown);
+        orchestrator.prompt("second");
+        Assertions.assertEquals("second", captureRequest().userMessage());
     }
 
     @Test
