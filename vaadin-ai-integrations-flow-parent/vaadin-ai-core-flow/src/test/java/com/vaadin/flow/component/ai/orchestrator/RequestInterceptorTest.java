@@ -1141,6 +1141,42 @@ class RequestInterceptorTest {
     }
 
     @Test
+    void failInsideInterceptor_abortsPromptAndReportsError() {
+        var thrown = new RuntimeException("conversion failed");
+        var responseEvents = new ArrayList<ResponseListener.ResponseEvent>();
+        var orchestrator = AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList)
+                .withRequestInterceptor(event -> event
+                        .postpone(Duration.ofMinutes(1)).fail(thrown))
+                .withResponseListener(responseEvents::add).build();
+
+        orchestrator.prompt("Hello");
+
+        Assertions.assertEquals(1, responseEvents.size());
+        Assertions.assertSame(thrown,
+                responseEvents.getFirst().getError().orElseThrow());
+        Assertions.assertTrue(orchestrator.getHistory().isEmpty());
+    }
+
+    @Test
+    void failAfterProceedInsideInterceptor_isIgnored() {
+        var responseEvents = new ArrayList<ResponseListener.ResponseEvent>();
+        var orchestrator = AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList)
+                .withRequestInterceptor(event -> {
+                    var continuation = event.postpone(Duration.ofMinutes(1));
+                    continuation.proceed();
+                    continuation.fail(new RuntimeException("too late"));
+                }).withResponseListener(responseEvents::add).build();
+
+        orchestrator.prompt("Hello");
+
+        Assertions.assertEquals("Hello", captureRequest().userMessage());
+        Assertions.assertEquals(1, responseEvents.size());
+        Assertions.assertTrue(responseEvents.getFirst().getError().isEmpty());
+    }
+
+    @Test
     void proceedBeforeTimeout_noLateFailure() throws Exception {
         var errorReported = new CountDownLatch(1);
         var continuation = new AtomicReference<RequestInterceptor.RequestContinuation>();

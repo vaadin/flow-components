@@ -27,6 +27,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Assertions;
@@ -1063,6 +1064,24 @@ class FillFormToolTest {
     }
 
     @Test
+    void fillForm_bindingValidatorRejectionNotifiesStatusListenerOnce() {
+        // The write runs the binder's validation; reading the error for the
+        // response must not notify the application a second time
+        var field = new LabeledStringField();
+        var binder = new Binder<>(TestBean.class);
+        binder.forField(field).withValidator(v -> v != null && v.length() >= 3,
+                "Name must be at least 3 characters").bind("name");
+        var controller = controllerForBound(binder, field);
+        var statusChanges = new AtomicInteger();
+        binder.addStatusChangeListener(
+                event -> statusChanges.incrementAndGet());
+
+        fillFormResult(controller, payload(field, "\"X\""));
+
+        Assertions.assertEquals(1, statusChanges.get());
+    }
+
+    @Test
     void fillForm_bindingValidatorPassDoesNotEmitRejected() {
         var field = new LabeledStringField();
         var binder = new Binder<>(TestBean.class);
@@ -1357,6 +1376,40 @@ class FillFormToolTest {
                 rejectionReason(result, idOf(field)),
                 "Validator must receive a ValueContext carrying the field "
                         + "as its Component; got: " + result);
+    }
+
+    @Test
+    void firstError_nullDefaultValidator_returnsEmptyWithoutWarning() {
+        var logger = TestLoggerFactory.getTestLogger(FormFieldValidation.class);
+        logger.clearAll();
+        var field = new ValidatedField();
+        field.setDefaultValidator(null);
+
+        Assertions.assertTrue(
+                FormFieldValidation.firstError(field, null).isEmpty());
+        Assertions.assertTrue(
+                logger.getLoggingEvents().stream()
+                        .noneMatch(e -> e.getLevel() == Level.WARN),
+                "Log: " + logger.getLoggingEvents());
+    }
+
+    @Test
+    void firstError_throwingDefaultValidator_logsWarningWithCause() {
+        var logger = TestLoggerFactory.getTestLogger(FormFieldValidation.class);
+        logger.clearAll();
+        var failure = new IllegalStateException("validator failed");
+        var field = new ValidatedField();
+        field.setDefaultValidator((value, ctx) -> {
+            throw failure;
+        });
+
+        Assertions.assertTrue(
+                FormFieldValidation.firstError(field, null).isEmpty());
+        Assertions.assertTrue(
+                logger.getLoggingEvents().stream()
+                        .anyMatch(e -> e.getLevel() == Level.WARN
+                                && e.getThrowable().orElse(null) == failure),
+                "Log: " + logger.getLoggingEvents());
     }
 
     @Test
