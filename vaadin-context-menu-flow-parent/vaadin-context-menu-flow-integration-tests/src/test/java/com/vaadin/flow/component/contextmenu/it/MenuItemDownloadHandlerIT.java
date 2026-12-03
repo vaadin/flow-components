@@ -28,9 +28,6 @@ import com.vaadin.testbench.TestBenchElement;
 @TestPath("vaadin-context-menu/download-handler")
 public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
 
-    private static final String DOWNLOADED = "save|200|attachment|"
-            + MenuItemDownloadHandlerPage.DOWNLOAD_BODY;
-
     @Before
     public void init() {
         open();
@@ -53,13 +50,19 @@ public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
     @Test
     public void clickItem_downloadsFileFromHandler() {
         clickItem(openMenu().getMenuItem("Download").orElseThrow());
-        Assert.assertEquals(DOWNLOADED, download());
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuItemDownloadHandlerPage.DOWNLOAD_BODY,
+                download());
     }
 
     @Test
     public void clickItemDisabledOnClick_downloadsFileWhileDisabled() {
         clickItem(openMenu().getMenuItem("Disable on click").orElseThrow());
-        Assert.assertEquals(DOWNLOADED, download());
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuItemDownloadHandlerPage.DOWNLOAD_BODY,
+                download());
     }
 
     @Test
@@ -77,7 +80,10 @@ public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
                 .orElseThrow().openSubMenu().getMenuItem("Sub download")
                 .orElseThrow();
         clickItem(subItem);
-        Assert.assertEquals(DOWNLOADED, download());
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuItemDownloadHandlerPage.DOWNLOAD_BODY,
+                download());
     }
 
     @Test
@@ -86,7 +92,10 @@ public class MenuItemDownloadHandlerIT extends AbstractContextMenuIT {
         // The menu removes itself from the UI after it closed. The browser
         // can request the file after that, which must still succeed.
         verifyClosedAndRemoved();
-        Assert.assertEquals(DOWNLOADED, download());
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuItemDownloadHandlerPage.DOWNLOAD_BODY,
+                download());
     }
 
     private ContextMenuElement openMenu() {

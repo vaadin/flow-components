@@ -28,9 +28,6 @@ import com.vaadin.tests.AbstractComponentIT;
 @TestPath("vaadin-menu-bar/download-handler")
 public class MenuBarDownloadHandlerIT extends AbstractComponentIT {
 
-    private static final String DOWNLOADED = "save|200|attachment|"
-            + MenuBarDownloadHandlerPage.DOWNLOAD_BODY;
-
     private MenuBarElement menuBar;
 
     @Before
@@ -54,7 +51,9 @@ public class MenuBarDownloadHandlerIT extends AbstractComponentIT {
 
     @Test
     public void clickRootItem_downloadsFileFromHandler() {
-        Assert.assertEquals(DOWNLOADED,
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuBarDownloadHandlerPage.DOWNLOAD_BODY,
                 clickAndDownload(menuBar.getButtons().get(0)));
     }
 
@@ -62,7 +61,10 @@ public class MenuBarDownloadHandlerIT extends AbstractComponentIT {
     public void clickRootItemDisabledOnClick_downloadsFileWhileDisabled() {
         MenuBarButtonElement button = menuBar.getButtons().get(1);
 
-        Assert.assertEquals(DOWNLOADED, clickAndDownload(button));
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuBarDownloadHandlerPage.DOWNLOAD_BODY,
+                clickAndDownload(button));
         Assert.assertFalse(button.isEnabled());
     }
 
@@ -71,7 +73,10 @@ public class MenuBarDownloadHandlerIT extends AbstractComponentIT {
         TestBenchElement subItem = menuBar.getButtons().get(2).openSubMenu()
                 .getMenuItems().get(0);
 
-        Assert.assertEquals(DOWNLOADED, clickAndDownload(subItem));
+        Assert.assertEquals(
+                "save|200|attachment|"
+                        + MenuBarDownloadHandlerPage.DOWNLOAD_BODY,
+                clickAndDownload(subItem));
     }
 
     @Test
