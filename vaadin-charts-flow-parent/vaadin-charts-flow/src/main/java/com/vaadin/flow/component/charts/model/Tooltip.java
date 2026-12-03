@@ -318,6 +318,7 @@ public class Tooltip extends AbstractConfigurationObject {
 
     /**
      * @see #setFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getFormatterFunction() {
         return formatter;
@@ -464,6 +465,7 @@ public class Tooltip extends AbstractConfigurationObject {
 
     /**
      * @see #setPointFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointFormatterFunction() {
         return pointFormatter;
@@ -518,6 +520,7 @@ public class Tooltip extends AbstractConfigurationObject {
 
     /**
      * @see #setPositionerFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPositionerFunction() {
         return positioner;

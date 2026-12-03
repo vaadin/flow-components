@@ -210,6 +210,7 @@ public class Button extends Component
      * @see #setText(String)
      * @see #setDownloadHandler(DownloadHandler)
      * @see #setDownloadTarget(DownloadTarget)
+     * @since 25.4
      */
     public Button(String text, DownloadHandler downloadHandler,
             DownloadTarget downloadTarget) {
@@ -473,6 +474,7 @@ public class Button extends Component
      * @return the download target, not {@code null}; defaults to
      *         {@link DownloadTarget#SAVE_AS_FILE}
      * @see #setDownloadTarget(DownloadTarget)
+     * @since 25.4
      */
     public DownloadTarget getDownloadTarget() {
         return downloadTarget;
@@ -504,6 +506,7 @@ public class Button extends Component
      * @param downloadTarget
      *            where the browser puts the content, not {@code null}
      * @see DownloadTarget
+     * @since 25.4
      */
     public void setDownloadTarget(DownloadTarget downloadTarget) {
         this.downloadTarget = Objects.requireNonNull(downloadTarget,

@@ -28,7 +28,7 @@ import tools.jackson.databind.JsonNode;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public final class QueryExecutorAiTools {
 
@@ -91,7 +91,7 @@ public final class QueryExecutorAiTools {
      *            the SQL query, not {@code null}
      * @return the query without semicolons and whitespace at its end, never
      *         {@code null}
-     * @since 25.4
+     * @since 25.5
      */
     public static String stripTrailingSemicolons(String query) {
         var end = query.length();
