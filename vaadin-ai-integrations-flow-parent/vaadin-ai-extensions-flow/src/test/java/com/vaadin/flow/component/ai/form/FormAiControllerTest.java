@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mockito;
 import org.slf4j.event.Level;
 
@@ -35,6 +36,7 @@ import com.github.valfirst.slf4jtest.TestLogger;
 import com.github.valfirst.slf4jtest.TestLoggerFactory;
 import com.vaadin.flow.component.AbstractField;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.HasLabel;
@@ -61,6 +63,10 @@ import com.vaadin.flow.internal.nodefeature.VirtualChildrenList;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.shared.Registration;
+import com.vaadin.pro.licensechecker.BuildType;
+import com.vaadin.pro.licensechecker.Capabilities;
+import com.vaadin.pro.licensechecker.LicenseChecker;
+import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.node.ObjectNode;
 
@@ -244,6 +250,31 @@ class FormAiControllerTest {
         private static boolean isUsageReported() {
             return UsageStatistics.getEntries().anyMatch(entry -> entry
                     .getName().equals("flow-components/FormAiController"));
+        }
+    }
+
+    @Nested
+    class LicenseCheck {
+
+        // Provides the development-mode service the check runs in
+        @RegisterExtension
+        MockUIExtension ui = new MockUIExtension();
+
+        @Test
+        void constructionChecksTheLicense() {
+            try (var licenseChecker = Mockito
+                    .mockStatic(LicenseChecker.class)) {
+                new FormAiController(new Div(new TestField()));
+                new FormAiController(new Div(new TestField()),
+                        new Binder<>(TestBean.class));
+
+                licenseChecker.verify(
+                        () -> LicenseChecker.checkLicense(
+                                Mockito.eq("vaadin-ai-extensions"),
+                                Mockito.any(), Mockito.any(Capabilities.class),
+                                Mockito.<BuildType> isNull()),
+                        Mockito.times(2));
+            }
         }
     }
 
@@ -2518,6 +2549,24 @@ class FormAiControllerTest {
         }
 
         @Test
+        void userEditRemovesTheListenersOfTheMark() {
+            // The mark's listeners stay on the field, which is serialized
+            // with the UI, so clearing the mark must remove them.
+            var field = new TestField();
+            var form = new Div(field);
+            ui.add(form);
+            var controller = new FormAiController(form);
+            var listeners = valueChangeListenerCount(field);
+
+            controller.onRequest(requestEvent());
+            field.setValue("ai");
+            controller.onResponse(AiTurnEvents.success());
+            field.setValue("edited by user");
+
+            Assertions.assertEquals(listeners, valueChangeListenerCount(field));
+        }
+
+        @Test
         void aiWritesDuringTurnDoNotClearTheMarker() {
             // The AI may change an already-marked field again on a later
             // turn. Those in-turn writes must not trip the auto-hide listener.
@@ -3589,6 +3638,13 @@ class FormAiControllerTest {
             return dump.stream().filter(p -> p.getOwner() == marker.getNode())
                     .map(p -> p.getInvocation().getJsCall())
                     .filter(FieldMarker::isContentAssignment).toList();
+        }
+
+        private static int valueChangeListenerCount(Component field) {
+            return ComponentUtil
+                    .getListeners(field,
+                            AbstractField.ComponentValueChangeEvent.class)
+                    .size();
         }
 
         // Dispatch the marker's revert event server-side so tests can drive

@@ -471,6 +471,28 @@ class ChartAiControllerTest {
     class ChartStateContent {
 
         @Test
+        void newChart_hasOnlyTheChartId() {
+            var state = JacksonUtils.readTree(chartState());
+
+            Assertions.assertEquals("chart", state.path("chartId").asString(),
+                    state.toString());
+            Assertions.assertEquals(1, state.size(), state.toString());
+        }
+
+        @Test
+        void configurationOfRunningTurn_isNotInState() {
+            findTool(controller.getTools(), "update_chart_configuration")
+                    .execute(json("{\"configuration\": {\"title\":"
+                            + " {\"text\": \"Pending\"}}}"));
+
+            var state = JacksonUtils.readTree(chartState());
+
+            Assertions.assertFalse(state.has("configuration"),
+                    state.toString());
+            Assertions.assertFalse(state.has("queries"), state.toString());
+        }
+
+        @Test
         void excludesCategoriesFromQueryResults() {
             queryExecutor.results = List
                     .of(Map.of("category", "Secret Customer", "value", 10));
