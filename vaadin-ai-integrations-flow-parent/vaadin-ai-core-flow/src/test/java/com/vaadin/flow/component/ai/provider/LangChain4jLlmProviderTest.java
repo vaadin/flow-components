@@ -1159,6 +1159,35 @@ class LangChain4jLlmProviderTest {
     }
 
     @Test
+    void stream_fullChatMemory_toolRoundStartsWithMessagesOfFirstRequest() {
+        var history = new ArrayList<ChatMessage>();
+        for (var i = 0; i < 20; i++) {
+            history.add(new ChatMessage(ChatMessage.Role.USER, "Question " + i,
+                    null, null));
+            history.add(new ChatMessage(ChatMessage.Role.ASSISTANT,
+                    "Answer " + i, null, null));
+        }
+        provider.setHistory(history, Collections.emptyMap());
+        var toolCall = mockSimpleResponseWithTool("myTool");
+        var answer = mockSimpleResponse("Done");
+        Mockito.when(mockChatModel.chat(Mockito.any(ChatRequest.class)))
+                .thenReturn(toolCall, answer);
+
+        provider.stream(requestWithCountingTool("myTool", new AtomicInteger()))
+                .collectList().block(TURN_TIMEOUT);
+
+        var captor = ArgumentCaptor.forClass(ChatRequest.class);
+        Mockito.verify(mockChatModel, Mockito.times(2)).chat(captor.capture());
+        var firstRequest = captor.getAllValues().get(0).messages();
+        var toolRound = captor.getAllValues().get(1).messages();
+        Assertions.assertEquals(30, firstRequest.size());
+        // LLM providers cache a prompt by how it starts, so a tool round that
+        // starts with other messages cannot use what the first request cached
+        Assertions.assertEquals(firstRequest,
+                toolRound.subList(0, firstRequest.size()));
+    }
+
+    @Test
     void setHistory_withAttachments_restoresUserMessageWithImageContent() {
         var imageData = "fake-image-data".getBytes();
         var attachment = new AiAttachment("photo.png", "image/png", imageData);

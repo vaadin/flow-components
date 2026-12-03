@@ -448,17 +448,16 @@ public class LangChain4jLlmProvider implements LlmProvider {
     }
 
     private TurnScopedChatMemory createChatMemory() {
-        // The service reads the memory before it adds the user message of
-        // the turn, so a request carries the window plus that message. The
-        // window is sized one short to keep a request within MAX_MESSAGES.
+        return new TurnScopedChatMemory(createWindow(), this::getTurnMessages,
+                this::withTurnAttachments);
+    }
+
+    private static MessageWindowChatMemory createWindow() {
         // A system message set in the customizer is stored in the memory;
         // kept first, it stays ahead of a conversation that setHistory
         // restored.
-        var durable = MessageWindowChatMemory.builder()
-                .maxMessages(MAX_MESSAGES - 1)
+        return MessageWindowChatMemory.builder().maxMessages(MAX_MESSAGES)
                 .alwaysKeepSystemMessageFirst(true).build();
-        return new TurnScopedChatMemory(durable, this::getTurnMessages,
-                this::withTurnAttachments);
     }
 
     /**
@@ -768,6 +767,12 @@ public class LangChain4jLlmProvider implements LlmProvider {
         turn.userText = LlmProviderHelpers.withSessionContext(
                 request.userMessage(), request.sessionContext());
         turn.attachments = buildAttachmentContents(request);
+        // The service reads the memory for the first request before it stores
+        // the user message, so the room is made now. A request then stays
+        // within MAX_MESSAGES, and the tool rounds start with the same
+        // messages as the first request, which the LLM provider may have
+        // cached.
+        chatMemory.makeRoomForUserMessage(createWindow());
         var parameters = InvocationParameters.from(TURN_PARAMETER, turn);
         if (streaming) {
             service.stream(USER_TEXT_TEMPLATE, turn.userText, turn.attachments,
