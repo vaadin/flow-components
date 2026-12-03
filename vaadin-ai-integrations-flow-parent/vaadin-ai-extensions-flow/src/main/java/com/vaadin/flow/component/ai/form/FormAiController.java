@@ -53,6 +53,7 @@ import com.vaadin.flow.component.ai.provider.ToolException;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.selection.MultiSelect;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.shared.Registration;
 
 import tools.jackson.databind.JsonNode;
@@ -412,6 +413,7 @@ public class FormAiController implements AiController {
     public <T extends Component & HasComponents> FormAiController(
             T fieldContainer) {
         AiExtensionsLicense.check();
+        UsageStatistics.markAsUsed("flow-components/FormAiController", null);
         Objects.requireNonNull(fieldContainer,
                 "Field container must not be null");
         this.fieldContainer = fieldContainer;
@@ -444,6 +446,7 @@ public class FormAiController implements AiController {
     public <T extends Component & HasComponents> FormAiController(
             T fieldContainer, Binder<?> binder) {
         AiExtensionsLicense.check();
+        UsageStatistics.markAsUsed("flow-components/FormAiController", null);
         Objects.requireNonNull(fieldContainer,
                 "Field container must not be null");
         Objects.requireNonNull(binder, "Binder must not be null");
