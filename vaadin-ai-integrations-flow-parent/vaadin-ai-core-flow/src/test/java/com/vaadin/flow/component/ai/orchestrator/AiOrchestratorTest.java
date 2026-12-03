@@ -64,6 +64,7 @@ import com.vaadin.flow.component.messages.MessageListUser;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.UploadManager;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.server.streams.UploadHandler;
 import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.MockUIExtension;
@@ -99,6 +100,17 @@ class AiOrchestratorTest {
     void builder_withNullProvider_throwsNullPointerException() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> AiOrchestrator.builder(null, null));
+    }
+
+    @Test
+    void build_reportsUsage() {
+        UsageStatistics.removeEntry("flow-components/AiOrchestrator");
+
+        AiOrchestrator.builder(mockProvider, null).build();
+
+        Assertions
+                .assertTrue(UsageStatistics.getEntries().anyMatch(entry -> entry
+                        .getName().equals("flow-components/AiOrchestrator")));
     }
 
     @Test

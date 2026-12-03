@@ -26,6 +26,7 @@ import com.vaadin.flow.component.ai.provider.QueryExecutor;
 import com.vaadin.flow.component.ai.provider.QueryExecutorAiTools;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.shared.Registration;
 
 import tools.jackson.databind.JsonNode;
@@ -154,6 +155,7 @@ public class GridAiController implements AiController {
      */
     public GridAiController(Grid<AiDataRow> grid, QueryExecutor queryExecutor) {
         AiExtensionsLicense.check();
+        UsageStatistics.markAsUsed("flow-components/GridAiController", null);
         this.grid = Objects.requireNonNull(grid, "Grid must not be null");
         this.queryExecutor = Objects.requireNonNull(queryExecutor,
                 "QueryExecutor must not be null");
