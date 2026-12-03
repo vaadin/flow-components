@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.UsageStatistics;
 
 import tools.jackson.databind.JsonNode;
 
@@ -318,5 +319,16 @@ class GridAiToolsTest {
     void createAll_nullCallbacks_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> GridAiTools.createAll(null));
+    }
+
+    @Test
+    void createAll_reportsUsage() {
+        UsageStatistics.removeEntry("flow-components/GridAiTools");
+
+        GridAiTools.createAll(singleGridCallbacks(null, null));
+
+        Assertions
+                .assertTrue(UsageStatistics.getEntries().anyMatch(entry -> entry
+                        .getName().equals("flow-components/GridAiTools")));
     }
 }
