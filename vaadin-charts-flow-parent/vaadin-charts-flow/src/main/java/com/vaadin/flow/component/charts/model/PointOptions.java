@@ -378,15 +378,6 @@ public abstract class PointOptions extends AbstractPlotOptions {
      */
     public abstract void setOpacity(Number opacity);
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setPointDescriptionFormatter(String)}, which is
-     *             deprecated. Use
-     *             {@link #getPointDescriptionFormatterFunction()} for a
-     *             function set with
-     *             {@link #setPointDescriptionFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public abstract String getPointDescriptionFormatter();
 
     /**
@@ -409,13 +400,7 @@ public abstract class PointOptions extends AbstractPlotOptions {
      *
      * @param _fn_pointDescriptionFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setPointDescriptionFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public abstract void setPointDescriptionFormatter(
             String _fn_pointDescriptionFormatter);
 

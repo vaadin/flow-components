@@ -126,12 +126,7 @@ public class DragHandle extends AbstractConfigurationObject {
 
     /**
      * @see #setPathFormatter(String)
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setPathFormatter(String)}, which is deprecated. Use
-     *             {@link #getPathFormatterFunction()} for a function set with
-     *             {@link #setPathFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public String getPathFormatter() {
         return _fn_pathFormatter;
     }
@@ -152,13 +147,7 @@ public class DragHandle extends AbstractConfigurationObject {
      *
      * @param _fn_pathFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setPathFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setPathFormatter(String _fn_pathFormatter) {
         this._fn_pathFormatter = _fn_pathFormatter;
         this.pathFormatter = null;

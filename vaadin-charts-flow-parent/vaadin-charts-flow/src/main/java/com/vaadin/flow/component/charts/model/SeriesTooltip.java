@@ -232,13 +232,6 @@ public class SeriesTooltip extends AbstractConfigurationObject {
         this.pointFormat = pointFormat;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setPointFormatter(String)}, which is deprecated. Use
-     *             {@link #getPointFormatterFunction()} for a function set with
-     *             {@link #setPointFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getPointFormatter() {
         return _fn_pointFormatter;
     }
@@ -260,13 +253,7 @@ public class SeriesTooltip extends AbstractConfigurationObject {
      *
      * @param _fn_pointFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setPointFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setPointFormatter(String _fn_pointFormatter) {
         this._fn_pointFormatter = _fn_pointFormatter;
         this.pointFormatter = null;

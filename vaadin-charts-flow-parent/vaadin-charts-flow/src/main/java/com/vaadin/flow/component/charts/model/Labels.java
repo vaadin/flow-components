@@ -154,13 +154,6 @@ public class Labels extends AbstractConfigurationObject {
         this.format = format;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setFormatter(String)}, which is deprecated. Use
-     *             {@link #getFormatterFunction()} for a function set with
-     *             {@link #setFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getFormatter() {
         return _fn_formatter;
     }
@@ -182,13 +175,7 @@ public class Labels extends AbstractConfigurationObject {
      *
      * @param _fn_formatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setFormatter(String _fn_formatter) {
         this._fn_formatter = _fn_formatter;
         this.formatter = null;

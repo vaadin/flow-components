@@ -324,13 +324,6 @@ public class RangeSelector extends AbstractConfigurationObject {
         this.inputDateFormat = inputDateFormat;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setInputDateParser(String)}, which is deprecated. Use
-     *             {@link #getInputDateParserFunction()} for a function set with
-     *             {@link #setInputDateParserFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getInputDateParser() {
         return _fn_inputDateParser;
     }
@@ -350,13 +343,7 @@ public class RangeSelector extends AbstractConfigurationObject {
      *
      * @param _fn_inputDateParser
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setInputDateParserFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setInputDateParser(String _fn_inputDateParser) {
         this._fn_inputDateParser = _fn_inputDateParser;
         this.inputDateParser = null;

@@ -93,14 +93,6 @@ public class Accessibility extends AbstractConfigurationObject {
         this.keyboardNavigation = keyboardNavigation;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setOnTableAnchorClick(String)}, which is deprecated.
-     *             Use {@link #getOnTableAnchorClickFunction()} for a function
-     *             set with
-     *             {@link #setOnTableAnchorClickFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getOnTableAnchorClick() {
         return _fn_onTableAnchorClick;
     }
@@ -120,13 +112,7 @@ public class Accessibility extends AbstractConfigurationObject {
      *
      * @param _fn_onTableAnchorClick
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setOnTableAnchorClickFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setOnTableAnchorClick(String _fn_onTableAnchorClick) {
         this._fn_onTableAnchorClick = _fn_onTableAnchorClick;
         this.onTableAnchorClick = null;
@@ -186,14 +172,6 @@ public class Accessibility extends AbstractConfigurationObject {
         this.pointDateFormat = pointDateFormat;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setPointDateFormatter(String)}, which is deprecated.
-     *             Use {@link #getPointDateFormatterFunction()} for a function
-     *             set with
-     *             {@link #setPointDateFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getPointDateFormatter() {
         return _fn_pointDateFormatter;
     }
@@ -215,13 +193,7 @@ public class Accessibility extends AbstractConfigurationObject {
      *
      * @param _fn_pointDateFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setPointDateFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setPointDateFormatter(String _fn_pointDateFormatter) {
         this._fn_pointDateFormatter = _fn_pointDateFormatter;
         this.pointDateFormatter = null;
@@ -257,15 +229,6 @@ public class Accessibility extends AbstractConfigurationObject {
         this._fn_pointDateFormatter = null;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setPointDescriptionFormatter(String)}, which is
-     *             deprecated. Use
-     *             {@link #getPointDescriptionFormatterFunction()} for a
-     *             function set with
-     *             {@link #setPointDescriptionFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getPointDescriptionFormatter() {
         return _fn_pointDescriptionFormatter;
     }
@@ -286,13 +249,7 @@ public class Accessibility extends AbstractConfigurationObject {
      *
      * @param _fn_pointDescriptionFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setPointDescriptionFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setPointDescriptionFormatter(
             String _fn_pointDescriptionFormatter) {
         this._fn_pointDescriptionFormatter = _fn_pointDescriptionFormatter;
@@ -329,15 +286,6 @@ public class Accessibility extends AbstractConfigurationObject {
         this._fn_pointDescriptionFormatter = null;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setScreenReaderSectionFormatter(String)}, which is
-     *             deprecated. Use
-     *             {@link #getScreenReaderSectionFormatterFunction()} for a
-     *             function set with
-     *             {@link #setScreenReaderSectionFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getScreenReaderSectionFormatter() {
         return _fn_screenReaderSectionFormatter;
     }
@@ -358,13 +306,7 @@ public class Accessibility extends AbstractConfigurationObject {
      *
      * @param _fn_screenReaderSectionFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setScreenReaderSectionFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setScreenReaderSectionFormatter(
             String _fn_screenReaderSectionFormatter) {
         this._fn_screenReaderSectionFormatter = _fn_screenReaderSectionFormatter;
@@ -402,15 +344,6 @@ public class Accessibility extends AbstractConfigurationObject {
         this._fn_screenReaderSectionFormatter = null;
     }
 
-    /**
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setSeriesDescriptionFormatter(String)}, which is
-     *             deprecated. Use
-     *             {@link #getSeriesDescriptionFormatterFunction()} for a
-     *             function set with
-     *             {@link #setSeriesDescriptionFormatterFunction(ChartFunction)}.
-     */
-    @Deprecated(since = "25.4")
     public String getSeriesDescriptionFormatter() {
         return _fn_seriesDescriptionFormatter;
     }
@@ -431,13 +364,7 @@ public class Accessibility extends AbstractConfigurationObject {
      *
      * @param _fn_seriesDescriptionFormatter
      *            the source code of the JavaScript function
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setSeriesDescriptionFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public void setSeriesDescriptionFormatter(
             String _fn_seriesDescriptionFormatter) {
         this._fn_seriesDescriptionFormatter = _fn_seriesDescriptionFormatter;

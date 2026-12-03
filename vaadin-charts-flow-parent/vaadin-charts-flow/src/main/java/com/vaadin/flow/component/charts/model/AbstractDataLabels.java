@@ -142,12 +142,7 @@ public abstract class AbstractDataLabels extends AbstractConfigurationObject {
 
     /**
      * @see #setFormatter(String)
-     * @deprecated Returns the source code of a function set with
-     *             {@link #setFormatter(String)}, which is deprecated. Use
-     *             {@link #getFormatterFunction()} for a function set with
-     *             {@link #setFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public abstract String getFormatter();
 
     /**
@@ -168,14 +163,7 @@ public abstract class AbstractDataLabels extends AbstractConfigurationObject {
      * {@link #clearFormatterFunction()}. It also accepts <code>null</code>,
      * which {@link #setFormatterFunction(ChartFunction)} passes to clear the
      * string function.
-     *
-     * @deprecated JavaScript that is sent as a string is compiled by the
-     *             browser. Declare the function in a
-     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
-     *             interface and set it with
-     *             {@link #setFormatterFunction(ChartFunction)}.
      */
-    @Deprecated(since = "25.4")
     public abstract void setFormatter(String _fn_formatter);
 
     /**
