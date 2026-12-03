@@ -44,9 +44,8 @@ public class MenuBarDownloadHandlerPage extends Div {
         MenuItem subDownload = parent.getSubMenu().addItem("Sub download");
         subDownload.setDownloadHandler(createDownloadHandler());
 
-        MenuItem newTab = menuBar.addItem("New tab");
-        newTab.setDownloadHandler(createDownloadHandler());
-        newTab.setDownloadTarget(DownloadTarget.NEW_TAB);
+        menuBar.addItem("New tab", createDownloadHandler(),
+                DownloadTarget.NEW_TAB);
 
         add(menuBar);
     }

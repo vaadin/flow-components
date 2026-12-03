@@ -350,6 +350,31 @@ class MenuItemDownloadHandlerTest {
     }
 
     @Test
+    void addItemWithHandlerAndTarget_newTab() throws IOException {
+        DownloadHandler fileNameHandler = event -> event.fileName("report.pdf");
+        menu.remove(item);
+
+        MenuItem added = menu.addItem("Report", fileNameHandler,
+                DownloadTarget.NEW_TAB);
+
+        Assertions.assertEquals("Report", added.getText());
+        Assertions.assertSame(fileNameHandler, added.getDownloadHandler());
+        Assertions.assertEquals(DownloadTarget.NEW_TAB,
+                added.getDownloadTarget());
+        Assertions.assertEquals("inline; filename=\"report.pdf\"",
+                servedContentDisposition());
+    }
+
+    @Test
+    void addItemWithNullHandlerOrTarget_throwsWithoutAddingItem() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> menu.addItem("Report", null, DownloadTarget.NEW_TAB));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> menu.addItem("Report", handler, null));
+        Assertions.assertEquals(1, menu.getItems().size());
+    }
+
+    @Test
     void nullTarget_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> item.setDownloadTarget(null));

@@ -44,9 +44,8 @@ public class MenuItemDownloadHandlerPage extends Div {
         disableOnClick.setDisableOnClick(true);
         disableOnClick.setDownloadHandler(createDownloadHandler());
 
-        MenuItem newTab = menu.addItem("New tab");
-        newTab.setDownloadHandler(createDownloadHandler());
-        newTab.setDownloadTarget(DownloadTarget.NEW_TAB);
+        menu.addItem("New tab", createDownloadHandler(),
+                DownloadTarget.NEW_TAB);
 
         MenuItem parent = menu.addItem("Sub menu");
         MenuItem subDownload = parent.getSubMenu().addItem("Sub download");
