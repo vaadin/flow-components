@@ -255,11 +255,6 @@ public interface QueryExecutor extends Serializable {
      * query from reaching the closing parenthesis.
      */
     private static String asSubquery(String query) {
-        var end = query.length();
-        while (end > 0 && (query.charAt(end - 1) == ';'
-                || Character.isWhitespace(query.charAt(end - 1)))) {
-            end--;
-        }
-        return query.substring(0, end) + "\n";
+        return QueryExecutorAiTools.stripTrailingSemicolons(query) + "\n";
     }
 }

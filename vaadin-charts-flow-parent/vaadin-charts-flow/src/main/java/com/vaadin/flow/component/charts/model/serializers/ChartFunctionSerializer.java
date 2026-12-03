@@ -10,6 +10,8 @@ package com.vaadin.flow.component.charts.model.serializers;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -97,7 +99,7 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
 
         private final List<ChartFunction> functions = new ArrayList<>();
 
-        private boolean stringFunction;
+        private final Map<String, String> stringFunctions = new LinkedHashMap<>();
 
         private boolean findStringFunctions;
 
@@ -157,7 +159,20 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
          * @return <code>true</code> if the JSON has a function as a string
          */
         public boolean hasStringFunction() {
-            return stringFunction;
+            return !stringFunctions.isEmpty();
+        }
+
+        /**
+         * Gets the functions given as strings that
+         * {@link #extract(JsonNode, boolean)} found, by the path of their
+         * option in the JSON, such as
+         * <code>series[0].dataLabels.formatter</code>.
+         *
+         * @return the source code of each function by the path of its option,
+         *         in the order they were found, not <code>null</code>
+         */
+        public Map<String, String> getStringFunctions() {
+            return Collections.unmodifiableMap(stringFunctions);
         }
 
         /**
@@ -174,7 +189,10 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
                     if (findStringFunctions
                             && key.startsWith(STRING_FUNCTION_PREFIX)
                             && value.isString()) {
-                        stringFunction = true;
+                        stringFunctions.put(
+                                getOptionPath(path, key.substring(
+                                        STRING_FUNCTION_PREFIX.length())),
+                                value.asString());
                     } else if (isPlaceholder(value)) {
                         record(value, path, key);
                         if (placeholderKeys == null) {
@@ -220,6 +238,24 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
             int index = Integer.parseInt(placeholder.asString()
                     .substring(placeholderPrefix.length()));
             functions.add(collected.get(index));
+        }
+
+        private static String getOptionPath(List<Object> path, String option) {
+            StringBuilder optionPath = new StringBuilder();
+            for (Object segment : path) {
+                if (segment instanceof Integer index) {
+                    optionPath.append('[').append(index).append(']');
+                } else {
+                    if (!optionPath.isEmpty()) {
+                        optionPath.append('.');
+                    }
+                    optionPath.append(segment);
+                }
+            }
+            if (!optionPath.isEmpty()) {
+                optionPath.append('.');
+            }
+            return optionPath.append(option).toString();
         }
 
         private static void addSegment(ArrayNode path, Object segment) {

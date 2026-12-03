@@ -236,7 +236,18 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
                     clientCallablesArray, propertyNamespace, appId,
                     clientActionsArray, clientActionFunctions);
         } else {
-            ContentSecurityPolicyViolationReporter.reportStringJavaScript();
+            // Reported on attach, where the stack does not reach the code that
+            // created the renderer, so the template tells which one it is
+            ContentSecurityPolicyViolationReporter.reportStringJavaScript(
+                    "the LitRenderer template \"%s\""
+                            .formatted(templateExpression),
+                    """
+                            Declare it as a CompiledLitTemplate in a \
+                            @JsDefinition interface that extends JsSnippets, \
+                            with the template wrapped as \
+                            @JsExpression("return html`...`;"), and pass it to \
+                            LitRenderer.of(CompiledLitTemplate), or return it \
+                            from getTemplate() in a subclass""");
             container.executeJs(LitRendererJs.class).setLitRenderer(
                     rendererName, templateExpression, returnChannel,
                     clientCallablesArray, propertyNamespace, appId,

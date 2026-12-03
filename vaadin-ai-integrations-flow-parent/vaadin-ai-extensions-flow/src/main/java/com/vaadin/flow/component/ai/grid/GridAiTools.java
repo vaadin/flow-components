@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 
 import com.vaadin.flow.component.ai.extensions.AiExtensionsLicense;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
+import com.vaadin.flow.component.ai.provider.QueryExecutorAiTools;
 import com.vaadin.flow.component.ai.provider.ToolException;
 
 import tools.jackson.databind.JsonNode;
@@ -235,7 +236,8 @@ public final class GridAiTools {
                 try {
                     LOGGER.info("update_grid_data called with: {}", arguments);
                     var gridId = resolveGridId(arguments, callbacks);
-                    var query = arguments.get("query").asString();
+                    var query = QueryExecutorAiTools.stripTrailingSemicolons(
+                            arguments.get("query").asString());
                     LOGGER.info("update_grid_data gridId={} query={}", gridId,
                             query);
                     callbacks.updateData(gridId, query);
