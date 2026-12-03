@@ -25,6 +25,7 @@ import java.util.Objects;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.download.Download;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.dom.DisabledUpdateMode;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.SerializableFunction;
@@ -34,6 +35,7 @@ import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinResponse;
 import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.server.streams.DownloadDisposition;
 import com.vaadin.flow.server.streams.DownloadEvent;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
@@ -41,8 +43,9 @@ import com.vaadin.flow.shared.Registration;
 /**
  * Manages the download registrations of the items of a menu, including the
  * items of its sub menus. The menu calls {@link #update()} whenever its items,
- * or the download handler of an item, change, or whenever the component that
- * owns the registrations changes, for example the target of a context menu.
+ * or the download handler or target of an item, change, or whenever the
+ * component that owns the registrations changes, for example the target of a
+ * context menu.
  * <p>
  * The download registration of an item is kept on a component that stays
  * attached while the item can be clicked: the target for a context menu, and
@@ -94,14 +97,16 @@ public class MenuDownloadManager implements Serializable {
         for (MenuItem item : items) {
             Component owner = ownerProvider.apply(item);
             DownloadHandler handler = item.getDownloadHandler();
+            DownloadTarget target = item.getDownloadTarget();
             ItemRegistration registration = previous.remove(item);
             if (registration != null && (registration.owner() != owner
-                    || registration.handler() != handler)) {
+                    || registration.handler() != handler
+                    || registration.target() != target)) {
                 registration.registration().remove();
                 registration = null;
             }
             if (registration == null && owner != null) {
-                registration = register(item, handler, owner);
+                registration = register(item, handler, target, owner);
             }
             if (registration != null) {
                 registrations.put(item, registration);
@@ -127,15 +132,20 @@ public class MenuDownloadManager implements Serializable {
     }
 
     private ItemRegistration register(MenuItem item, DownloadHandler handler,
-            Component owner) {
+            DownloadTarget target, Component owner) {
         Element ownerElement = owner.getElement();
+        DownloadDisposition disposition = target == DownloadTarget.NEW_TAB
+                ? DownloadDisposition.INLINE
+                : DownloadDisposition.ATTACHMENT;
         StreamResourceRegistry.ElementStreamResource resource = new StreamResourceRegistry.ElementStreamResource(
-                new ItemDownloadHandler(item, handler), ownerElement);
+                new ItemDownloadHandler(item, handler), ownerElement,
+                disposition);
         String attribute = "data-menu-item-download-" + resource.getId();
         ownerElement.setAttribute(attribute, resource);
         Registration clickRegistration = Download.onClick(item,
-                StreamResourceRegistry.getURI(resource).toASCIIString());
-        return new ItemRegistration(owner, handler, () -> {
+                StreamResourceRegistry.getURI(resource).toASCIIString(),
+                target);
+        return new ItemRegistration(owner, handler, target, () -> {
             clickRegistration.remove();
             ownerElement.removeAttribute(attribute);
         });
@@ -158,6 +168,7 @@ public class MenuDownloadManager implements Serializable {
     }
 
     private record ItemRegistration(Component owner, DownloadHandler handler,
+            DownloadTarget target,
             Registration registration) implements Serializable {
     }
 
