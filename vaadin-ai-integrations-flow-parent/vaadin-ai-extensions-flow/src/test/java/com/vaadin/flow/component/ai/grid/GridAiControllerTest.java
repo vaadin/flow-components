@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.util.DefaultLocale;
 
 import com.vaadin.flow.component.ai.AiTurnEvents;
 import com.vaadin.flow.component.ai.common.QueryPage;
@@ -1018,7 +1019,9 @@ class GridAiControllerTest {
 
     // --- Number columns ---
 
+    // The grid formats numbers with the default locale of the JVM
     @Nested
+    @DefaultLocale("en-US")
     class NumberColumnTests {
 
         @Test
