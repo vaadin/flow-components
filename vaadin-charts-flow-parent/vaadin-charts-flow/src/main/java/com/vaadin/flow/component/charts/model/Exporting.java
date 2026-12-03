@@ -112,6 +112,13 @@ public class Exporting extends AbstractConfigurationObject {
         this.enabled = enabled;
     }
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setError(String)}, which is deprecated. Use
+     *             {@link #getErrorFunction()} for a function set with
+     *             {@link #setErrorFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getError() {
         return _fn_error;
     }
@@ -131,7 +138,13 @@ public class Exporting extends AbstractConfigurationObject {
      *
      * @param _fn_error
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setErrorFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setError(String _fn_error) {
         this._fn_error = _fn_error;
         this.error = null;

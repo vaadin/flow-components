@@ -25,6 +25,13 @@ public class Condition extends AbstractConfigurationObject {
     public Condition() {
     }
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setCallback(String)}, which is deprecated. Use
+     *             {@link #getCallbackFunction()} for a function set with
+     *             {@link #setCallbackFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getCallback() {
         return _fn_callback;
     }
@@ -44,7 +51,13 @@ public class Condition extends AbstractConfigurationObject {
      *
      * @param _fn_callback
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setCallbackFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setCallback(String _fn_callback) {
         this._fn_callback = _fn_callback;
         this.callback = null;

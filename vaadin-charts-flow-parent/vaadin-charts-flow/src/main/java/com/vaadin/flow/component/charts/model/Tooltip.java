@@ -288,6 +288,13 @@ public class Tooltip extends AbstractConfigurationObject {
         this.footerFormat = footerFormat;
     }
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setFormatter(String)}, which is deprecated. Use
+     *             {@link #getFormatterFunction()} for a function set with
+     *             {@link #setFormatterFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getFormatter() {
         return _fn_formatter;
     }
@@ -310,7 +317,13 @@ public class Tooltip extends AbstractConfigurationObject {
      *
      * @param _fn_formatter
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setFormatterFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setFormatter(String _fn_formatter) {
         this._fn_formatter = _fn_formatter;
         this.formatter = null;
@@ -435,6 +448,13 @@ public class Tooltip extends AbstractConfigurationObject {
         this.pointFormat = pointFormat;
     }
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setPointFormatter(String)}, which is deprecated. Use
+     *             {@link #getPointFormatterFunction()} for a function set with
+     *             {@link #setPointFormatterFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getPointFormatter() {
         return _fn_pointFormatter;
     }
@@ -456,7 +476,13 @@ public class Tooltip extends AbstractConfigurationObject {
      *
      * @param _fn_pointFormatter
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setPointFormatterFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setPointFormatter(String _fn_pointFormatter) {
         this._fn_pointFormatter = _fn_pointFormatter;
         this.pointFormatter = null;
@@ -491,6 +517,13 @@ public class Tooltip extends AbstractConfigurationObject {
         this._fn_pointFormatter = null;
     }
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setPositioner(String)}, which is deprecated. Use
+     *             {@link #getPositionerFunction()} for a function set with
+     *             {@link #setPositionerFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getPositioner() {
         return _fn_positioner;
     }
@@ -510,7 +543,13 @@ public class Tooltip extends AbstractConfigurationObject {
      *
      * @param _fn_positioner
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setPositionerFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setPositioner(String _fn_positioner) {
         this._fn_positioner = _fn_positioner;
         this.positioner = null;

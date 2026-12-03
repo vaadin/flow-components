@@ -18,6 +18,13 @@ public class ExportingMenuItemDefinition extends AbstractConfigurationObject {
     private String text;
     private String textKey;
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setOnonclick(String)}, which is deprecated. Use
+     *             {@link #getOnclickFunction()} for a function set with
+     *             {@link #setOnclickFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getOnclick() {
         return _fn_onclick;
     }
@@ -37,7 +44,13 @@ public class ExportingMenuItemDefinition extends AbstractConfigurationObject {
      *
      * @param _fn_onclick
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setOnclickFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setOnonclick(String _fn_onclick) {
         this._fn_onclick = _fn_onclick;
         this.onclick = null;

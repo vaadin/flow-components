@@ -143,7 +143,13 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * @return an initialized LitRenderer
      * @see LitRenderer#withProperty(String, ValueProvider)
      * @see LitRenderer#withFunction(String, SerializableConsumer)
+     * @deprecated A template that is sent as a string is compiled by the
+     *             browser. Declare the template as a
+     *             {@link CompiledLitTemplate} in a
+     *             {@link com.vaadin.flow.js.JsSnippets JsSnippets} interface
+     *             and use {@link #of(CompiledLitTemplate)}.
      */
+    @Deprecated(since = "25.4")
     public static <SOURCE> LitRenderer<SOURCE> of(String templateExpression) {
         Objects.requireNonNull(templateExpression);
         return new LitRenderer<>(templateExpression, null);

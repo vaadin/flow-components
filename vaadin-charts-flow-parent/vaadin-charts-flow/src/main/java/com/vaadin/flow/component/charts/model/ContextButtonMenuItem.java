@@ -25,6 +25,13 @@ public class ContextButtonMenuItem extends AbstractConfigurationObject {
         this.text = text;
     }
 
+    /**
+     * @deprecated Returns the source code of a function set with
+     *             {@link #setOnclick(String)}, which is deprecated. Use
+     *             {@link #getOnclickFunction()} for a function set with
+     *             {@link #setOnclickFunction(ChartFunction)}.
+     */
+    @Deprecated(since = "25.4")
     public String getOnclick() {
         return _fn_onclick;
     }
@@ -44,7 +51,13 @@ public class ContextButtonMenuItem extends AbstractConfigurationObject {
      *
      * @param _fn_onclick
      *            the source code of the JavaScript function
+     * @deprecated JavaScript that is sent as a string is compiled by the
+     *             browser. Declare the function in a
+     *             {@link com.vaadin.flow.js.JsDefinition JsDefinition}
+     *             interface and set it with
+     *             {@link #setOnclickFunction(ChartFunction)}.
      */
+    @Deprecated(since = "25.4")
     public void setOnclick(String _fn_onclick) {
         this._fn_onclick = _fn_onclick;
         this.onclick = null;
