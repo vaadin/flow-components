@@ -113,8 +113,10 @@ async function main() {
   const currentVersion = vaadinCore.jsVersion;
   const nextVersion = await getLatestNpmVersion(NPM_NAME, currentVersion, major, minor);
   if (!nextVersion) {
-    console.log(`No ${NPM_NAME} ${major}.${minor} version is published in npm`);
-    process.exit(1);
+    // Right after a branch cut, main moves to the next minor before its first
+    // web components pre-release is published, so there is nothing to update yet.
+    console.log(`No ${NPM_NAME} ${major}.${minor} version is published in npm yet, keeping ${currentVersion} in ${branch}`);
+    process.exit(0);
   }
   if (nextVersion === currentVersion) {
     console.log(`vaadin-core is already ${currentVersion} in ${branch}, nothing to do`);
