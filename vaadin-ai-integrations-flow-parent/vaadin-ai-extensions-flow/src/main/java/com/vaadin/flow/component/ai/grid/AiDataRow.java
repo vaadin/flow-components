@@ -24,7 +24,7 @@ import java.util.Set;
  * @author Vaadin Ltd
  * @see GridAiController
  * @see GridRenderer
- * @since 25.3
+ * @since 25.4
  */
 public final class AiDataRow implements Serializable {
 

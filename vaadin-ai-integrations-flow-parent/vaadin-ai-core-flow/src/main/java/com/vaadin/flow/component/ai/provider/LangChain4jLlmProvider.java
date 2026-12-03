@@ -233,7 +233,7 @@ import tools.jackson.databind.JsonNode;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public class LangChain4jLlmProvider implements LlmProvider {
 
@@ -363,7 +363,6 @@ public class LangChain4jLlmProvider implements LlmProvider {
      *            the customizer of the AI service builder, not {@code null}
      * @throws NullPointerException
      *             if chatModel or customizer is {@code null}
-     * @since 25.4
      */
     public LangChain4jLlmProvider(StreamingChatModel chatModel,
             Consumer<AiServices<?>> customizer) {
@@ -394,7 +393,6 @@ public class LangChain4jLlmProvider implements LlmProvider {
      *            the customizer of the AI service builder, not {@code null}
      * @throws NullPointerException
      *             if chatModel or customizer is {@code null}
-     * @since 25.4
      */
     public LangChain4jLlmProvider(ChatModel chatModel,
             Consumer<AiServices<?>> customizer) {
