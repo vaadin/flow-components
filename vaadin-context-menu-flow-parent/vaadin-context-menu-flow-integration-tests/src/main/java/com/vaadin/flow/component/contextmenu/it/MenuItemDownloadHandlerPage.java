@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -42,6 +43,9 @@ public class MenuItemDownloadHandlerPage extends Div {
         MenuItem disableOnClick = menu.addItem("Disable on click");
         disableOnClick.setDisableOnClick(true);
         disableOnClick.setDownloadHandler(createDownloadHandler());
+
+        menu.addItem("New tab", createDownloadHandler(),
+                DownloadTarget.NEW_TAB);
 
         MenuItem parent = menu.addItem("Sub menu");
         MenuItem subDownload = parent.getSubMenu().addItem("Sub download");
