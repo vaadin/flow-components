@@ -16,10 +16,13 @@
 package com.vaadin.flow.component.contextmenu;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.download.DownloadTarget;
+import com.vaadin.flow.server.streams.DownloadHandler;
 
 /**
  * A common interface for components that can have {@link MenuItem}s with click
@@ -62,5 +65,38 @@ public interface HasMenuItems extends Serializable {
      */
     MenuItem addItem(Component component,
             ComponentEventListener<ClickEvent<MenuItem>> clickListener);
+
+    /**
+     * Creates a new menu item with the given text content and a handler that
+     * produces content to deliver to the given target when the item is clicked,
+     * and adds it to the menu.
+     *
+     * <pre>{@code
+     * menu.addItem("View invoice", DownloadHandler.forFile(invoicePdf),
+     *         DownloadTarget.NEW_TAB);
+     * }</pre>
+     *
+     * @param text
+     *            the text content for the new item
+     * @param downloadHandler
+     *            the handler that produces the content, not {@code null}
+     * @param downloadTarget
+     *            where the browser puts the content, not {@code null}
+     * @return the added {@link MenuItem} component
+     * @see MenuItem#setDownloadHandler(DownloadHandler)
+     * @see MenuItem#setDownloadTarget(DownloadTarget)
+     */
+    default MenuItem addItem(String text, DownloadHandler downloadHandler,
+            DownloadTarget downloadTarget) {
+        Objects.requireNonNull(downloadHandler,
+                "downloadHandler must not be null");
+        Objects.requireNonNull(downloadTarget,
+                "downloadTarget must not be null");
+        MenuItem item = addItem(text,
+                (ComponentEventListener<ClickEvent<MenuItem>>) null);
+        item.setDownloadTarget(downloadTarget);
+        item.setDownloadHandler(downloadHandler);
+        return item;
+    }
 
 }
