@@ -9,7 +9,9 @@
 package com.vaadin.flow.component.ai.grid;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -45,6 +47,11 @@ public final class GridRenderer implements Serializable {
             .getLogger(GridRenderer.class);
 
     private static final String DEFAULT_EMPTY_STATE_TEXT = "No results";
+
+    // The limit of the number format for a float or double. All digits of
+    // every such value fit in it. A decimal with more fraction digits is
+    // rounded to the limit.
+    private static final int MAX_FRACTION_DIGITS = 340;
 
     private GridRenderer() {
     }
@@ -112,8 +119,8 @@ public final class GridRenderer implements Serializable {
                     row -> toLocalDateTime(row.get(columnName))));
         } else if (sampleValue instanceof Number) {
             column = grid.addColumn(
-                    new NumberRenderer<>(row -> (Number) row.get(columnName),
-                            java.text.NumberFormat.getInstance()));
+                    new NumberRenderer<>(row -> toNumber(row.get(columnName)),
+                            createNumberFormat()));
             column.setTextAlign(ColumnTextAlign.END);
         } else {
             column = grid.addColumn(row -> {
@@ -181,7 +188,24 @@ public final class GridRenderer implements Serializable {
         }, row -> row);
     }
 
+    private static NumberFormat createNumberFormat() {
+        var numberFormat = NumberFormat.getInstance();
+        // The default of three fraction digits would round values such as
+        // 0.0725
+        numberFormat.setMaximumFractionDigits(MAX_FRACTION_DIGITS);
+        return numberFormat;
+    }
+
     // --- Type conversion helpers ---
+
+    private static Number toNumber(Object value) {
+        // The number format widens a float to a double, which adds digits,
+        // such as 0.10000000149011612 for 0.1f
+        if (value instanceof Float floatValue && Float.isFinite(floatValue)) {
+            return new BigDecimal(Float.toString(floatValue));
+        }
+        return (Number) value;
+    }
 
     private static LocalDate toLocalDate(Object value) {
         if (value instanceof LocalDate ld) {

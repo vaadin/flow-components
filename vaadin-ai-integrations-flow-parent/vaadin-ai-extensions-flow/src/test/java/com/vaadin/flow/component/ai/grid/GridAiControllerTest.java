@@ -41,6 +41,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.provider.QuerySortOrder;
 import com.vaadin.flow.data.provider.SortDirection;
+import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.tests.MockUIExtension;
 
@@ -1012,6 +1013,71 @@ class GridAiControllerTest {
             var second = grid.getDataProvider();
 
             Assertions.assertNotSame(first, second);
+        }
+    }
+
+    // --- Number columns ---
+
+    @Nested
+    class NumberColumnTests {
+
+        @Test
+        void bigDecimal_showsAllFractionDigits() {
+            Assertions.assertEquals("0.0725",
+                    renderNumber(new BigDecimal("0.0725")));
+            Assertions.assertEquals("1,152.4714285714285714",
+                    renderNumber(new BigDecimal("1152.4714285714285714")));
+        }
+
+        @Test
+        void double_showsAllFractionDigits() {
+            Assertions.assertEquals("0.0004", renderNumber(0.0004));
+            Assertions.assertEquals("1.2345678900012345",
+                    renderNumber(1.2345678900012345));
+        }
+
+        @Test
+        void smallNumber_isNotRoundedToZero() {
+            Assertions.assertEquals("0.000000000025", renderNumber(2.5E-11));
+            Assertions.assertEquals("0.00000015",
+                    renderNumber(new BigDecimal("0.00000015")));
+        }
+
+        @Test
+        void smallestDouble_showsAllFractionDigits() {
+            Assertions.assertEquals("0." + "0".repeat(323) + "49",
+                    renderNumber(Double.MIN_VALUE));
+        }
+
+        @Test
+        void computedDouble_keepsBinaryRoundingDigits() {
+            // Rounding a computed value is up to the query or the query
+            // executor
+            Assertions.assertEquals("0.30000000000000004",
+                    renderNumber(0.1 + 0.2));
+        }
+
+        @Test
+        void float_showsNoWideningDigits() {
+            Assertions.assertEquals("0.1", renderNumber(0.1f));
+            Assertions.assertEquals("123,456.78", renderNumber(123456.78f));
+        }
+
+        @Test
+        void nonFiniteFloat_isRendered() {
+            Assertions.assertEquals("NaN", renderNumber(Float.NaN));
+        }
+
+        @SuppressWarnings("unchecked")
+        private String renderNumber(Number value) {
+            var numberRow = row("value", value);
+            queryExecutor.queryResults = List.of(numberRow);
+            simulateUpdate("SELECT value FROM t");
+
+            var renderer = (LitRenderer<AiDataRow>) grid.getColumnByKey("value")
+                    .getRenderer();
+            return (String) renderer.getValueProviders().get("label")
+                    .apply(new AiDataRow(numberRow));
         }
     }
 
