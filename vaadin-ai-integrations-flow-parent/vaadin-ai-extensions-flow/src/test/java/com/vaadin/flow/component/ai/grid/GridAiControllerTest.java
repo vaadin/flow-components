@@ -42,6 +42,7 @@ import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.provider.QuerySortOrder;
 import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.JsonNode;
@@ -75,6 +76,17 @@ class GridAiControllerTest {
     void constructor_nullQueryExecutor_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> new GridAiController(grid, null));
+    }
+
+    @Test
+    void constructor_reportsUsage() {
+        UsageStatistics.removeEntry("flow-components/GridAiController");
+
+        new GridAiController(grid, queryExecutor);
+
+        Assertions
+                .assertTrue(UsageStatistics.getEntries().anyMatch(entry -> entry
+                        .getName().equals("flow-components/GridAiController")));
     }
 
     // --- Tools ---

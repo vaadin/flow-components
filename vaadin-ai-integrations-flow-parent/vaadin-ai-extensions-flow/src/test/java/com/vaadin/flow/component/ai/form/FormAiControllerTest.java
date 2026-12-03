@@ -55,6 +55,7 @@ import com.vaadin.flow.data.binder.PropertyId;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
 import com.vaadin.flow.internal.nodefeature.VirtualChildrenList;
 import com.vaadin.flow.js.JsCall;
@@ -226,6 +227,23 @@ class FormAiControllerTest {
         void nullBinderForBinderConstructorThrows() {
             Assertions.assertThrows(NullPointerException.class,
                     () -> new FormAiController(new Div(), null));
+        }
+
+        @Test
+        void constructionReportsUsage() {
+            UsageStatistics.removeEntry("flow-components/FormAiController");
+            new FormAiController(new Div(new TestField()));
+            Assertions.assertTrue(isUsageReported());
+
+            UsageStatistics.removeEntry("flow-components/FormAiController");
+            new FormAiController(new Div(new TestField()),
+                    new Binder<>(TestBean.class));
+            Assertions.assertTrue(isUsageReported());
+        }
+
+        private static boolean isUsageReported() {
+            return UsageStatistics.getEntries().anyMatch(entry -> entry
+                    .getName().equals("flow-components/FormAiController"));
         }
     }
 

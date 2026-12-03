@@ -59,6 +59,7 @@ import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.UploadHelper;
 import com.vaadin.flow.component.upload.UploadManager;
 import com.vaadin.flow.function.SerializableSupplier;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.server.Command;
 import com.vaadin.flow.server.streams.UploadHandler;
 
@@ -233,6 +234,7 @@ public class AiOrchestrator implements Serializable {
         Objects.requireNonNull(provider, "Provider cannot be null");
         this.provider = provider;
         this.systemPrompt = systemPrompt;
+        UsageStatistics.markAsUsed("flow-components/AiOrchestrator", null);
     }
 
     /**
