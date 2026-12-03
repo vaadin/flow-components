@@ -310,7 +310,7 @@ class MenuItemDownloadHandlerTest {
     }
 
     @Test
-    void defaultTarget_servedAsAttachment() throws IOException {
+    void defaultDownloadTarget_servedAsAttachment() throws IOException {
         item.setDownloadHandler(event -> event.fileName("report.pdf"));
 
         Assertions.assertEquals(DownloadTarget.SAVE_AS_FILE,
@@ -320,7 +320,8 @@ class MenuItemDownloadHandlerTest {
     }
 
     @Test
-    void targetChanged_reRegisteredAndServedForNewTarget() throws IOException {
+    void downloadTargetChanged_reRegisteredAndServedForNewTarget()
+            throws IOException {
         DownloadHandler fileNameHandler = event -> event.fileName("report.pdf");
         item.setDownloadHandler(fileNameHandler);
         String url = getDownloadUrl();

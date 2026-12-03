@@ -99,8 +99,8 @@ public class MenuItem extends MenuItemBase<ContextMenu, MenuItem, SubMenu>
      * <p>
      * The handler runs only when the browser requests the file, once per click,
      * so you can create the content, file name and response headers at that
-     * point. If the handler fails, the browser reports a failed download
-     * instead of saving an empty file. Use the transfer callbacks of the
+     * point. If the handler fails, the browser reports an error instead of
+     * saving or showing empty content. Use the transfer callbacks of the
      * handler, for example
      * {@link com.vaadin.flow.server.streams.TransferProgressAwareHandler#whenComplete(com.vaadin.flow.function.SerializableConsumer)
      * whenComplete}, to react on the server when the transfer has finished or

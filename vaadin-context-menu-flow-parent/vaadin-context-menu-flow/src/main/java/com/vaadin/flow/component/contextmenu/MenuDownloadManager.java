@@ -43,8 +43,9 @@ import com.vaadin.flow.shared.Registration;
 /**
  * Manages the download registrations of the items of a menu, including the
  * items of its sub menus. The menu calls {@link #update()} whenever its items,
- * or the download handler of an item, change, or whenever the component that
- * owns the registrations changes, for example the target of a context menu.
+ * or the download handler or target of an item, change, or whenever the
+ * component that owns the registrations changes, for example the target of a
+ * context menu.
  * <p>
  * The download registration of an item is kept on a component that stays
  * attached while the item can be clicked: the target for a context menu, and
