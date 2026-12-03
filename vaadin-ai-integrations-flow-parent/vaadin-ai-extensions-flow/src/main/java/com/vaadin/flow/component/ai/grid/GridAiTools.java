@@ -20,7 +20,6 @@ import com.vaadin.flow.component.ai.extensions.AiExtensionsLicense;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.provider.QueryExecutorAiTools;
 import com.vaadin.flow.component.ai.provider.ToolException;
-import com.vaadin.flow.internal.UsageStatistics;
 
 import tools.jackson.databind.JsonNode;
 
@@ -265,7 +264,6 @@ public final class GridAiTools {
      */
     public static List<LlmProvider.ToolSpec> createAll(Callbacks callbacks) {
         AiExtensionsLicense.check();
-        UsageStatistics.markAsUsed("flow-components/GridAiTools", null);
         Objects.requireNonNull(callbacks, "callbacks must not be null");
         return List.of(getGridState(callbacks), updateGridData(callbacks));
     }

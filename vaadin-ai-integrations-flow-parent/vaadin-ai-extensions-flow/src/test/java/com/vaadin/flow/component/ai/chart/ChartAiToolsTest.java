@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.internal.JacksonUtils;
-import com.vaadin.flow.internal.UsageStatistics;
 
 import tools.jackson.databind.JsonNode;
 
@@ -42,17 +41,6 @@ class ChartAiToolsTest {
     void createAll_nullCallbacks_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> ChartAiTools.createAll(null));
-    }
-
-    @Test
-    void createAll_reportsUsage() {
-        UsageStatistics.removeEntry("flow-components/ChartAiTools");
-
-        ChartAiTools.createAll(callbacks);
-
-        Assertions
-                .assertTrue(UsageStatistics.getEntries().anyMatch(entry -> entry
-                        .getName().equals("flow-components/ChartAiTools")));
     }
 
     @Test
