@@ -9,7 +9,9 @@
 package com.vaadin.flow.component.ai.grid;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -112,8 +114,8 @@ public final class GridRenderer implements Serializable {
                     row -> toLocalDateTime(row.get(columnName))));
         } else if (sampleValue instanceof Number) {
             column = grid.addColumn(
-                    new NumberRenderer<>(row -> (Number) row.get(columnName),
-                            java.text.NumberFormat.getInstance()));
+                    new NumberRenderer<>(row -> toNumber(row.get(columnName)),
+                            createNumberFormat()));
             column.setTextAlign(ColumnTextAlign.END);
         } else {
             column = grid.addColumn(row -> {
@@ -181,7 +183,23 @@ public final class GridRenderer implements Serializable {
         }, row -> row);
     }
 
+    private static NumberFormat createNumberFormat() {
+        var numberFormat = NumberFormat.getInstance();
+        // Show all digits instead of rounding to the default of three.
+        // 340 is the most that DecimalFormat shows for a double.
+        numberFormat.setMaximumFractionDigits(340);
+        return numberFormat;
+    }
+
     // --- Type conversion helpers ---
+
+    private static Number toNumber(Object value) {
+        // Formatting a float as a double shows 0.1f as 0.10000000149011612
+        if (value instanceof Float floatValue && Float.isFinite(floatValue)) {
+            return new BigDecimal(Float.toString(floatValue));
+        }
+        return (Number) value;
+    }
 
     private static LocalDate toLocalDate(Object value) {
         if (value instanceof LocalDate ld) {
