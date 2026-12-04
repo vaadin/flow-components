@@ -1019,7 +1019,6 @@ class GridAiControllerTest {
 
     // --- Number columns ---
 
-    // The grid formats numbers with the default locale of the JVM
     @Nested
     @DefaultLocale("en-US")
     class NumberColumnTests {
