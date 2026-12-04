@@ -60,18 +60,23 @@ class SideNavItemTest {
     // CONSTRUCTOR TESTS
 
     @Test
-    void allConstructorsArePresent() {
-        sideNavItem = new SideNavItem("Label");
-        sideNavItem = new SideNavItem("Label", "path");
-        sideNavItem = new SideNavItem("Label", "path", new Div());
+    void allConstructors_initializeExpandedProperty() {
+        List<SideNavItem> items = new ArrayList<>();
+        items.add(new SideNavItem("Label"));
+        items.add(new SideNavItem("Label", "path"));
+        items.add(new SideNavItem("Label", "path", new Div()));
         runWithMockRouter(() -> {
-            sideNavItem = new SideNavItem("Label", TestRoute.class);
-            sideNavItem = new SideNavItem("Label", TestRoute.class,
-                    RouteParameters.empty());
-            sideNavItem = new SideNavItem("Label", TestRoute.class, new Div());
-            sideNavItem = new SideNavItem("Label", TestRoute.class,
-                    RouteParameters.empty(), new Div());
+            items.add(new SideNavItem("Label", TestRoute.class));
+            items.add(new SideNavItem("Label", TestRoute.class,
+                    RouteParameters.empty()));
+            items.add(new SideNavItem("Label", TestRoute.class, new Div()));
+            items.add(new SideNavItem("Label", TestRoute.class,
+                    RouteParameters.empty(), new Div()));
         }, TestRoute.class);
+
+        Assertions.assertEquals(7, items.size());
+        items.forEach(item -> Assertions
+                .assertFalse(item.getElement().getProperty("expanded", true)));
     }
 
     // LABEL TESTS
@@ -266,8 +271,6 @@ class SideNavItemTest {
     @Test
     void isCollapsedByDefault() {
         Assertions.assertFalse(sideNavItem.isExpanded());
-        Assertions.assertFalse(
-                sideNavItem.getElement().getProperty("expanded", true));
     }
 
     @Test
