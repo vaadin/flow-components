@@ -27,7 +27,7 @@ import com.vaadin.flow.component.ai.orchestrator.AiOrchestrator;
  *
  * @author Vaadin Ltd
  * @see AiMessage
- * @since 25.3
+ * @since 25.4
  */
 public interface AiMessageList extends Serializable {
 
@@ -73,7 +73,6 @@ public interface AiMessageList extends Serializable {
      *
      * @param userName
      *            the name of the participant, not {@code null}
-     * @since 25.4
      */
     default void showTypingIndicator(String userName) {
         // Optional for implementations that cannot show an indication
@@ -87,7 +86,6 @@ public interface AiMessageList extends Serializable {
      *
      * @param userName
      *            the name of the participant, not {@code null}
-     * @since 25.4
      */
     default void hideTypingIndicator(String userName) {
         // Optional for implementations that cannot show an indication
