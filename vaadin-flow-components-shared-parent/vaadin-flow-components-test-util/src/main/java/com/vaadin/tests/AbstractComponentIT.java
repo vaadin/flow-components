@@ -37,6 +37,7 @@ import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.JavascriptException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
@@ -488,7 +489,7 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
         try {
             result = executeScript(
                     """
-                            if (location.origin !== arguments[1]) {
+                            if (location.origin !== new URL(arguments[1]).origin) {
                               return null;
                             }
                             const flow = window.Vaadin && window.Vaadin.Flow;
@@ -501,11 +502,15 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
                               violations: stored ? JSON.parse(stored) : []
                             };
                             """,
-                    CspViolationCollector.STORAGE_KEY,
-                    getRootURL().replaceAll("/+$", ""));
+                    CspViolationCollector.STORAGE_KEY, getRootURL());
+        } catch (JavascriptException e) {
+            // A bug in the script above must not skip the check silently
+            throw e;
         } catch (WebDriverException e) {
             // No page to check, for example when the driver is closed or an
             // alert is open
+            logger.debug("Skipped the Content Security Policy violation check",
+                    e);
             return;
         }
         if (!(result instanceof Map<?, ?> page)) {
