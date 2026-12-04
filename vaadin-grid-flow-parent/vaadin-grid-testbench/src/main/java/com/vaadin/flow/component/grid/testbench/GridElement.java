@@ -61,9 +61,9 @@ public class GridElement extends TestBenchElement {
      * JavaScript arrow function that, given a column element, returns whether
      * it is the selection checkbox column of a grid in multi-selection mode.
      */
-    private static final String COLUMN_SCOPE_NULL_MESSAGE = "Column scope cannot be null";
-
     static final String IS_SELECTION_COLUMN_FUNCTION = "(column) => column.selectAll !== undefined";
+
+    private static final String COLUMN_SCOPE_NULL_MESSAGE = "Column scope cannot be null";
 
     protected void waitUntilLoadingFinished() {
         waitUntil(e -> !isLoading());
