@@ -1159,6 +1159,73 @@ class LangChain4jLlmProviderTest {
     }
 
     @Test
+    void stream_fullChatMemory_toolRoundStartsWithMessagesOfFirstRequest() {
+        assertToolRoundAfterHistoryRestoreStartsWithFirstRequest(provider);
+    }
+
+    @Test
+    void customizer_systemMessageWithFullChatMemory_toolRoundStartsWithMessagesOfFirstRequest() {
+        // The restore leaves the system message out of the memory, so the
+        // service stores it again in the turn
+        assertToolRoundAfterHistoryRestoreStartsWithFirstRequest(
+                new LangChain4jLlmProvider(mockChatModel,
+                        service -> service.systemMessage("Configured")));
+    }
+
+    @Test
+    void stream_streamingModelWithFullChatMemory_toolRoundStartsWithMessagesOfFirstRequest() {
+        restoreLongHistory(streamingProvider);
+        var requests = mockStreamingResponsesOnOtherThreads(
+                mockSimpleResponseWithTool("myTool"),
+                mockSimpleResponse("Done"));
+
+        streamingProvider
+                .stream(requestWithCountingTool("myTool", new AtomicInteger()))
+                .collectList().block(TURN_TIMEOUT);
+
+        assertToolRoundStartsWithFirstRequest(requests);
+    }
+
+    private void assertToolRoundAfterHistoryRestoreStartsWithFirstRequest(
+            LangChain4jLlmProvider tested) {
+        restoreLongHistory(tested);
+        var toolCall = mockSimpleResponseWithTool("myTool");
+        var answer = mockSimpleResponse("Done");
+        Mockito.when(mockChatModel.chat(Mockito.any(ChatRequest.class)))
+                .thenReturn(toolCall, answer);
+
+        tested.stream(requestWithCountingTool("myTool", new AtomicInteger()))
+                .collectList().block(TURN_TIMEOUT);
+
+        var captor = ArgumentCaptor.forClass(ChatRequest.class);
+        Mockito.verify(mockChatModel, Mockito.times(2)).chat(captor.capture());
+        assertToolRoundStartsWithFirstRequest(captor.getAllValues());
+    }
+
+    private static void restoreLongHistory(LangChain4jLlmProvider tested) {
+        var history = new ArrayList<ChatMessage>();
+        for (var i = 0; i < 20; i++) {
+            history.add(new ChatMessage(ChatMessage.Role.USER, "Question " + i,
+                    null, null));
+            history.add(new ChatMessage(ChatMessage.Role.ASSISTANT,
+                    "Answer " + i, null, null));
+        }
+        tested.setHistory(history, Collections.emptyMap());
+    }
+
+    private static void assertToolRoundStartsWithFirstRequest(
+            List<ChatRequest> requests) {
+        Assertions.assertEquals(2, requests.size());
+        var firstRequest = requests.get(0).messages();
+        var toolRound = requests.get(1).messages();
+        Assertions.assertEquals(30, firstRequest.size());
+        // LLM providers cache a prompt by how it starts, so a tool round that
+        // starts with other messages cannot use what the first request cached
+        Assertions.assertEquals(firstRequest,
+                toolRound.subList(0, firstRequest.size()));
+    }
+
+    @Test
     void setHistory_withAttachments_restoresUserMessageWithImageContent() {
         var imageData = "fake-image-data".getBytes();
         var attachment = new AiAttachment("photo.png", "image/png", imageData);
