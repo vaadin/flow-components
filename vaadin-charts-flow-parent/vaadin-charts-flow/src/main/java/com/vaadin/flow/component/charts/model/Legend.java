@@ -381,6 +381,7 @@ public class Legend extends AbstractConfigurationObject {
 
     /**
      * @see #setLabelFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getLabelFormatterFunction() {
         return labelFormatter;

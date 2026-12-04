@@ -261,6 +261,7 @@ public class SeriesTooltip extends AbstractConfigurationObject {
 
     /**
      * @see #setPointFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointFormatterFunction() {
         return pointFormatter;

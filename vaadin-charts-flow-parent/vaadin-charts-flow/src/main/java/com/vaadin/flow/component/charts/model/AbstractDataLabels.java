@@ -168,6 +168,7 @@ public abstract class AbstractDataLabels extends AbstractConfigurationObject {
 
     /**
      * @see #setFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getFormatterFunction() {
         return formatter;
@@ -201,6 +202,8 @@ public abstract class AbstractDataLabels extends AbstractConfigurationObject {
      * Clears the function set with
      * {@link #setFormatterFunction(ChartFunction)}, for the subclasses that
      * implement {@link #setFormatter(String)}.
+     * 
+     * @since 25.4
      */
     protected void clearFormatterFunction() {
         formatter = null;

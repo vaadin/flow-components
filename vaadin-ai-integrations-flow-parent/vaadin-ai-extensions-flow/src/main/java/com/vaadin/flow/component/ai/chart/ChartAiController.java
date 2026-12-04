@@ -119,7 +119,7 @@ import tools.jackson.databind.JsonNode;
  * @see ChartRenderer
  * @see ChartState
  * @see DataConverter
- * @since 25.3
+ * @since 25.4
  */
 public class ChartAiController implements AiController {
 

@@ -120,6 +120,7 @@ public class Accessibility extends AbstractConfigurationObject {
 
     /**
      * @see #setOnTableAnchorClickFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getOnTableAnchorClickFunction() {
         return onTableAnchorClick;
@@ -201,6 +202,7 @@ public class Accessibility extends AbstractConfigurationObject {
 
     /**
      * @see #setPointDateFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointDateFormatterFunction() {
         return pointDateFormatter;
@@ -258,6 +260,7 @@ public class Accessibility extends AbstractConfigurationObject {
 
     /**
      * @see #setPointDescriptionFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointDescriptionFormatterFunction() {
         return pointDescriptionFormatter;
@@ -315,6 +318,7 @@ public class Accessibility extends AbstractConfigurationObject {
 
     /**
      * @see #setScreenReaderSectionFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getScreenReaderSectionFormatterFunction() {
         return screenReaderSectionFormatter;
@@ -373,6 +377,7 @@ public class Accessibility extends AbstractConfigurationObject {
 
     /**
      * @see #setSeriesDescriptionFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getSeriesDescriptionFormatterFunction() {
         return seriesDescriptionFormatter;

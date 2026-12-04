@@ -351,6 +351,7 @@ public class RangeSelector extends AbstractConfigurationObject {
 
     /**
      * @see #setInputDateParserFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getInputDateParserFunction() {
         return inputDateParser;
