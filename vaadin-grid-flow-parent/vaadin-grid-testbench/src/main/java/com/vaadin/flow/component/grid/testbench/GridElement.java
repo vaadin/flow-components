@@ -61,6 +61,8 @@ public class GridElement extends TestBenchElement {
      * JavaScript arrow function that, given a column element, returns whether
      * it is the selection checkbox column of a grid in multi-selection mode.
      */
+    private static final String COLUMN_SCOPE_NULL_MESSAGE = "Column scope cannot be null";
+
     static final String IS_SELECTION_COLUMN_FUNCTION = "(column) => column.selectAll !== undefined";
 
     protected void waitUntilLoadingFinished() {
@@ -365,7 +367,7 @@ public class GridElement extends TestBenchElement {
      *         given column
      */
     public List<GridColumnElement> getVisibleColumns(ColumnScope scope) {
-        Objects.requireNonNull(scope, "Column scope cannot be null");
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         @SuppressWarnings("unchecked")
         List<TestBenchElement> columns = (List<TestBenchElement>) executeScript(
                 """
@@ -733,7 +735,7 @@ public class GridElement extends TestBenchElement {
      *         {@link #getVisibleColumns(ColumnScope)}
      */
     public List<List<String>> getVisibleCellContents(ColumnScope scope) {
-        Objects.requireNonNull(scope, "Column scope cannot be null");
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         waitUntilLoadingFinished();
         // The grid renders a buffer of rows outside the viewport, so filter the
         // rendered rows down to the ones that are at least partially visible.
@@ -817,7 +819,7 @@ public class GridElement extends TestBenchElement {
      */
     public List<List<String>> getCellContents(int fromRow, int toRow,
             ColumnScope scope) throws IndexOutOfBoundsException {
-        Objects.requireNonNull(scope, "Column scope cannot be null");
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         int rowCount = getRowCount();
         if (rowCount == 0) {
             throw new IndexOutOfBoundsException(
@@ -931,7 +933,7 @@ public class GridElement extends TestBenchElement {
      *         {@link #getVisibleColumns(ColumnScope)}
      */
     public List<List<String>> getAllCellContents(ColumnScope scope) {
-        Objects.requireNonNull(scope, "Column scope cannot be null");
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         int rowCount = getRowCount();
         if (rowCount == 0) {
             return new ArrayList<>();

@@ -126,8 +126,7 @@ public class GridCellContentsPage extends Div {
         Grid<Person> grid = new Grid<>();
         grid.setSelectionMode(SelectionMode.MULTI);
         grid.setItems(IntStream.range(0, 10)
-                .mapToObj(i -> new Person("Person " + i, i))
-                .collect(Collectors.toList()));
+                .mapToObj(i -> new Person("Person " + i, i)).toList());
 
         grid.addColumn(Person::getFirstName).setHeader("Name");
         grid.addColumn(Person::getAge).setHeader("Age");
