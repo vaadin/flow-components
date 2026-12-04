@@ -77,6 +77,8 @@ public class SideNavItem extends Component implements HasSideNavItems,
      *            the label for the item
      */
     public SideNavItem(String label) {
+        // Workaround for: https://github.com/vaadin/flow/issues/3496
+        setExpanded(false);
         setLabel(label);
     }
 
@@ -95,8 +97,8 @@ public class SideNavItem extends Component implements HasSideNavItems,
      *             property
      */
     public SideNavItem(String label, String path) {
+        this(label);
         setPath(path);
-        setLabel(label);
     }
 
     /**
@@ -109,8 +111,8 @@ public class SideNavItem extends Component implements HasSideNavItems,
      *            the view to link to
      */
     public SideNavItem(String label, Class<? extends Component> view) {
+        this(label);
         setPath(view);
-        setLabel(label);
     }
 
     /**
@@ -148,8 +150,8 @@ public class SideNavItem extends Component implements HasSideNavItems,
      */
     public SideNavItem(String label, Class<? extends Component> view,
             RouteParameters routeParameters) {
+        this(label);
         setPath(view, routeParameters);
-        setLabel(label);
     }
 
     /**
@@ -169,8 +171,7 @@ public class SideNavItem extends Component implements HasSideNavItems,
      *             property
      */
     public SideNavItem(String label, String path, Component prefixComponent) {
-        setPath(path);
-        setLabel(label);
+        this(label, path);
         setPrefixComponent(prefixComponent);
     }
 
@@ -187,8 +188,7 @@ public class SideNavItem extends Component implements HasSideNavItems,
      */
     public SideNavItem(String label, Class<? extends Component> view,
             Component prefixComponent) {
-        setPath(view);
-        setLabel(label);
+        this(label, view);
         setPrefixComponent(prefixComponent);
     }
 
@@ -208,8 +208,7 @@ public class SideNavItem extends Component implements HasSideNavItems,
      */
     public SideNavItem(String label, Class<? extends Component> view,
             RouteParameters routeParameters, Component prefixComponent) {
-        setPath(view, routeParameters);
-        setLabel(label);
+        this(label, view, routeParameters);
         setPrefixComponent(prefixComponent);
     }
 

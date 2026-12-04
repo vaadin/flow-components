@@ -54,6 +54,8 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      * Creates a new menu without any label.
      */
     public SideNav() {
+        // Workaround for: https://github.com/vaadin/flow/issues/3496
+        setExpanded(true);
     }
 
     /**
@@ -63,6 +65,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      *            the label to use
      */
     public SideNav(String label) {
+        this();
         setLabel(label);
     }
 
