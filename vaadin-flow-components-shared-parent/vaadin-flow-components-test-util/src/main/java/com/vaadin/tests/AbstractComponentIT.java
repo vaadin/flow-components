@@ -24,6 +24,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.logging.Level;
@@ -38,6 +39,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeDriverService;
@@ -118,9 +120,13 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
 
     @After
     public void quitDriverPerMethod() {
-        if (!REUSE_DRIVER) {
-            tryQuitDriver(sharedDriver.get());
-            sharedDriver.remove();
+        try {
+            checkCspViolations();
+        } finally {
+            if (!REUSE_DRIVER) {
+                tryQuitDriver(sharedDriver.get());
+                sharedDriver.remove();
+            }
         }
     }
 
@@ -421,6 +427,96 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
      */
     protected void checkLogsForErrors() {
         checkLogsForErrors(msg -> false);
+    }
+
+    /**
+     * A Content Security Policy violation reported by the browser.
+     *
+     * @param directive
+     *            the directive that was violated, such as {@code script-src}
+     * @param blockedUri
+     *            the URI of the blocked resource, or {@code inline} or
+     *            {@code eval} for blocked inline code
+     * @param source
+     *            the file and line of the code that caused the violation
+     * @param sample
+     *            the start of the blocked code, if the policy asks for it
+     */
+    public record CspViolation(String directive, String blockedUri,
+            String source, String sample) {
+    }
+
+    /**
+     * Checks whether a Content Security Policy violation that the browser
+     * reported is expected by the test, so that it does not fail the test. By
+     * default, no violation is expected.
+     *
+     * @param violation
+     *            the violation the browser reported
+     * @return {@code true} if the violation does not fail the test
+     */
+    protected boolean isExpectedCspViolation(CspViolation violation) {
+        return false;
+    }
+
+    /**
+     * Fails if the browser reported a Content Security Policy violation on the
+     * current page that {@link #isExpectedCspViolation(CspViolation)} does not
+     * accept. Runs after every test.
+     * <p>
+     * The violations are recorded by {@link CspViolationCollector}. The browser
+     * reports violations only when the page is sent with a policy, which the
+     * integration test server does in production mode, as in the merged
+     * integration tests run on CI. When the page has scripts with a nonce,
+     * which is the case with the strict policy, the collector must be on the
+     * page; otherwise the check is skipped.
+     */
+    protected void checkCspViolations() {
+        if (getDriver() == null) {
+            return;
+        }
+        Object result;
+        try {
+            result = executeScript(
+                    """
+                            const nonce = Array.from(document.scripts).some(s => s.nonce);
+                            const flow = window.Vaadin && window.Vaadin.Flow;
+                            const violations = flow && flow.cspViolations;
+                            if (!Array.isArray(violations)) {
+                              return nonce ? 'missing' : null;
+                            }
+                            return violations;
+                            """);
+        } catch (WebDriverException e) {
+            // No page to check, for example when the driver is closed or an
+            // alert is open
+            return;
+        }
+        if ("missing".equals(result)) {
+            throw new AssertionError(
+                    "The page is sent with a Content Security Policy, but "
+                            + CspViolationCollector.class.getSimpleName()
+                            + " did not install its script, so violations "
+                            + "cannot be checked");
+        }
+        if (!(result instanceof List<?> list)) {
+            return;
+        }
+        List<CspViolation> unexpected = list.stream()
+                .map(item -> (Map<?, ?>) item)
+                .map(item -> new CspViolation(
+                        Objects.toString(item.get("directive"), null),
+                        Objects.toString(item.get("blockedUri"), null),
+                        Objects.toString(item.get("source"), null),
+                        Objects.toString(item.get("sample"), null)))
+                .filter(violation -> !isExpectedCspViolation(violation))
+                .toList();
+        if (!unexpected.isEmpty()) {
+            throw new AssertionError(
+                    "The browser reported Content Security Policy violations:\n"
+                            + unexpected.stream().map(CspViolation::toString)
+                                    .collect(Collectors.joining("\n")));
+        }
     }
 
     /**

@@ -16,10 +16,9 @@ import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.ElementQuery;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/controls")
-public class ControlsIT extends AbstractComponentIT {
+public class ControlsIT extends AbstractMapIT {
     private MapElement map;
 
     @Before
