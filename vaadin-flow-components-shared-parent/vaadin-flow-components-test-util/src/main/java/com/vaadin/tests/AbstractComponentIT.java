@@ -85,8 +85,6 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
 
     private static final boolean USE_HUB = Boolean.getBoolean("test.use.hub");
 
-    private static final boolean PRODUCTION_MODE = isProductionModeProperty();
-
     private static final String HUB_URL = System.getProperty("test.hub.url",
             "http://" + Parameters.getHubHostname() + ":4444/wd/hub");
 
@@ -241,11 +239,6 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
         } catch (Exception e) {
             // Ignore - driver may already be dead
         }
-    }
-
-    private static boolean isProductionModeProperty() {
-        String value = System.getProperty("vaadin.productionMode");
-        return value != null && !"false".equalsIgnoreCase(value);
     }
 
     private static boolean isJavaInDebugMode() {
@@ -481,11 +474,11 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
      * <p>
      * The browser enforces the policy only in production mode; in development
      * mode Vaadin sends it as report-only, and nothing is recorded. When the
-     * tests run with the {@code vaadin.productionMode} system property, as the
-     * merged integration tests on CI do, every Vaadin page must have the
-     * collector, and the test fails if it does not. Otherwise a page without
-     * the collector is not checked, such as in the integration tests of a
-     * single module, whose application does not include it.
+     * Vaadin client of the page runs in production mode, as in the merged
+     * integration tests on CI, the page must have the collector, and the test
+     * fails if it does not. In development mode, such as in the integration
+     * tests of a single module, whose application does not include the
+     * collector, a page without it is not checked.
      */
     protected void checkCspViolations() {
         if (getDriver() == null) {
@@ -493,19 +486,22 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
         }
         Object result;
         try {
-            result = executeScript("""
-                    if (location.origin !== arguments[1]) {
-                      return null;
-                    }
-                    const flow = window.Vaadin && window.Vaadin.Flow;
-                    const stored = sessionStorage.getItem(arguments[0]);
-                    sessionStorage.removeItem(arguments[0]);
-                    return {
-                      vaadinPage: !!(flow && flow.clients),
-                      installed: !!(flow && flow.cspViolationCollector),
-                      violations: stored ? JSON.parse(stored) : []
-                    };
-                    """, CspViolationCollector.STORAGE_KEY,
+            result = executeScript(
+                    """
+                            if (location.origin !== arguments[1]) {
+                              return null;
+                            }
+                            const flow = window.Vaadin && window.Vaadin.Flow;
+                            const stored = sessionStorage.getItem(arguments[0]);
+                            sessionStorage.removeItem(arguments[0]);
+                            return {
+                              productionMode: !!(flow && flow.clients) &&
+                                Object.values(flow.clients).some(client => client.productionMode),
+                              installed: !!(flow && flow.cspViolationCollector),
+                              violations: stored ? JSON.parse(stored) : []
+                            };
+                            """,
+                    CspViolationCollector.STORAGE_KEY,
                     getRootURL().replaceAll("/+$", ""));
         } catch (WebDriverException e) {
             // No page to check, for example when the driver is closed or an
@@ -515,10 +511,10 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
         if (!(result instanceof Map<?, ?> page)) {
             return;
         }
-        if (PRODUCTION_MODE && Boolean.TRUE.equals(page.get("vaadinPage"))
+        if (Boolean.TRUE.equals(page.get("productionMode"))
                 && !Boolean.TRUE.equals(page.get("installed"))) {
             throw new AssertionError(
-                    "The tests run in production mode, where the browser enforces the Content Security Policy, but "
+                    "The page runs in production mode, where the browser enforces the Content Security Policy, but "
                             + CspViolationCollector.class.getSimpleName()
                             + " did not install its script on the page, so violations cannot be checked");
         }
