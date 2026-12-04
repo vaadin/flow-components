@@ -2143,7 +2143,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * <p>
      * See implementations of the {@link Renderer} interface for built-in
      * renderer options with type safe APIs. For a renderer using template
-     * binding, use {@link LitRenderer#of(String)}.
+     * binding, use
+     * {@link LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)}.
      * <p>
      * <em>NOTE:</em> You can add component columns easily using the
      * {@link #addComponentColumn(ValueProvider)}, but using
@@ -2167,7 +2168,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * @return the created column
      *
      * @see #getDefaultColumnFactory()
-     * @see LitRenderer#of(String)
+     * @see LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)
      * @see #addComponentColumn(ValueProvider)
      * @see #removeColumn(Column)
      * @see #addColumn(Renderer, BiFunction)
@@ -2185,7 +2186,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * <p>
      * See implementations of the {@link Renderer} interface for built-in
      * renderer options with type safe APIs. For a renderer using template
-     * binding, use {@link LitRenderer#of(String)}.
+     * binding, use
+     * {@link LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)}.
      * <p>
      * <em>NOTE:</em> You can add component columns easily using the
      * {@link #addComponentColumn(ValueProvider)}, but using
@@ -2201,7 +2203,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * @return the created column
      *
      * @see #addColumn(Renderer)
-     * @see LitRenderer#of(String)
+     * @see LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)
      * @see #addComponentColumn(ValueProvider)
      * @see #removeColumn(Column)
      * @since 3.0
