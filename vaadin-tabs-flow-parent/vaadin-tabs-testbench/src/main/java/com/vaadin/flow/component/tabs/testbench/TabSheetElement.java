@@ -84,9 +84,7 @@ public class TabSheetElement extends TestBenchElement {
     }
 
     /**
-     * Gets the content related to the currently selected tab. Only the tab
-     * sheet's own content is considered, not the content of tab sheets nested
-     * inside it.
+     * Gets the content related to the currently selected tab.
      *
      * @return the content of the currently selected tab.
      * @throws NoSuchElementException
