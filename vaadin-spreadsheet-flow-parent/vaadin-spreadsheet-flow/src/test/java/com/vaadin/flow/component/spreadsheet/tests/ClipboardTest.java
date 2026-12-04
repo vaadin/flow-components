@@ -9,8 +9,10 @@
 package com.vaadin.flow.component.spreadsheet.tests;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.apache.poi.ss.util.CellReference;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -293,6 +295,274 @@ class ClipboardTest {
         Assertions.assertEquals("A1", getCellValue("A1"));
     }
 
+    @Test
+    void paste_hiddenTargetRow_pastesIntoVisibleRowsOnly() {
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\nA2\"]");
+
+        Assertions.assertEquals("A1", getCellValue("A1"));
+        Assertions.assertNull(spreadsheet.getCell("A2"));
+        Assertions.assertEquals("A2", getCellValue("A3"));
+    }
+
+    @Test
+    void paste_hiddenTargetColumn_pastesIntoVisibleColumnsOnly() {
+        spreadsheet.setColumnHidden(1, true);
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\tB1\"]");
+
+        Assertions.assertEquals("A1", getCellValue("A1"));
+        Assertions.assertNull(spreadsheet.getCell("B1"));
+        Assertions.assertEquals("B1", getCellValue("C1"));
+    }
+
+    @Test
+    void paste_hiddenTargetRow_selectionSpansToLastPastedRow() {
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\nA2\"]");
+
+        Assertions.assertEquals("A1:A3", spreadsheet.getCellSelectionManager()
+                .getSelectedCellRange().formatAsString());
+    }
+
+    @Test
+    void paste_hiddenTargetRow_eventDoesNotContainHiddenCell() {
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+
+        var event = new AtomicReference<CellValueChangeEvent>();
+        spreadsheet.addCellValueChangeListener(e -> event.set(e));
+        paste("[\"A1\\nA2\"]");
+
+        var sheetName = spreadsheet.getActiveSheet().getSheetName();
+        var changedCells = event.get().getChangedCells();
+        Assertions.assertTrue(changedCells
+                .contains(new CellReference(sheetName, 0, 0, false, false)));
+        Assertions.assertFalse(changedCells
+                .contains(new CellReference(sheetName, 1, 0, false, false)));
+        Assertions.assertTrue(changedCells
+                .contains(new CellReference(sheetName, 2, 0, false, false)));
+    }
+
+    @Test
+    void paste_hiddenTargetRow_lockedVisibleTargetCell_cellHasOriginalValue() {
+        lockCell("A3");
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\nA2\"]");
+
+        Assertions.assertEquals("locked", getCellValue("A3"));
+    }
+
+    @Test
+    void paste_hiddenTargetRow_undo_cellsHaveOriginalValues() {
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\nA2\\nA3\"]");
+
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+        paste("[\"X1\\nX2\"]");
+        undo();
+
+        Assertions.assertEquals("A1", getCellValue("A1"));
+        Assertions.assertEquals("A2", getCellValue("A2"));
+        Assertions.assertEquals("A3", getCellValue("A3"));
+    }
+
+    @Test
+    void paste_hiddenRowsAndColumns_onlyChangesVisibleCellsIncludingUndoRedo() {
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\tB1\\tC1\\nA2\\tB2\\tC2\\nA3\\tB3\\tC3\"]");
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setColumnHidden(1, true);
+        spreadsheet.setSelection("A1");
+        var event = new AtomicReference<CellValueChangeEvent>();
+        spreadsheet.addCellValueChangeListener(event::set);
+        var sheetName = spreadsheet.getActiveSheet().getSheetName();
+        var visibleCells = Set.of(
+                new CellReference(sheetName, 0, 0, false, false),
+                new CellReference(sheetName, 0, 2, false, false),
+                new CellReference(sheetName, 2, 0, false, false),
+                new CellReference(sheetName, 2, 2, false, false));
+
+        paste("[\"X1\\tY1\\nX2\"]");
+
+        Assertions.assertEquals("X1", getCellValue("A1"));
+        Assertions.assertEquals("Y1", getCellValue("C1"));
+        Assertions.assertEquals("X2", getCellValue("A3"));
+        Assertions.assertEquals("", getCellValue("C3"));
+        Assertions.assertEquals("A1:C3", spreadsheet.getCellSelectionManager()
+                .getSelectedCellRange().formatAsString());
+        Assertions.assertEquals(visibleCells, event.get().getChangedCells());
+
+        spreadsheet.getCell("B2").setCellValue("hidden edit");
+        undo();
+        Assertions.assertEquals("A1", getCellValue("A1"));
+        Assertions.assertEquals("C1", getCellValue("C1"));
+        Assertions.assertEquals("A3", getCellValue("A3"));
+        Assertions.assertEquals("C3", getCellValue("C3"));
+        Assertions.assertEquals(visibleCells, event.get().getChangedCells());
+
+        TestHelper.fireClientEvent(spreadsheet, "onRedo", "[]");
+        Assertions.assertEquals("X1", getCellValue("A1"));
+        Assertions.assertNull(spreadsheet.getCell("C3"));
+        Assertions.assertEquals(visibleCells, event.get().getChangedCells());
+        Assertions.assertEquals("B1", getCellValue("B1"));
+        Assertions.assertEquals("A2", getCellValue("A2"));
+        Assertions.assertEquals("hidden edit", getCellValue("B2"));
+        Assertions.assertEquals("C2", getCellValue("C2"));
+        Assertions.assertEquals("B3", getCellValue("B3"));
+    }
+
+    @Test
+    void paste_hiddenLockedCells_doesNotBlockVisibleTargets() {
+        lockCell("B1");
+        var unlockedStyle = spreadsheet.getWorkbook().createCellStyle();
+        unlockedStyle.setLocked(false);
+        spreadsheet.createCell(0, 0, "original").setCellStyle(unlockedStyle);
+        spreadsheet.createCell(0, 2, "original").setCellStyle(unlockedStyle);
+        spreadsheet.setColumnHidden(1, true);
+        spreadsheet.setSelection("A1");
+        var event = new AtomicReference<ProtectedEditEvent>();
+        spreadsheet.addProtectedEditListener(event::set);
+
+        paste("[\"X1\\tY1\"]");
+
+        Assertions.assertNull(event.get());
+        Assertions.assertEquals("X1", getCellValue("A1"));
+        Assertions.assertEquals("Y1", getCellValue("C1"));
+        Assertions.assertEquals("locked", getCellValue("B1"));
+    }
+
+    @Test
+    void paste_trailingEmptyRow_preservesVisibleRowCount() {
+        spreadsheet.createCell(2, 0, "original");
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+
+        paste("[\"X1\\n\"]");
+
+        Assertions.assertEquals("X1", getCellValue("A1"));
+        Assertions.assertEquals("", getCellValue("A3"));
+        Assertions.assertEquals("A1:A3", spreadsheet.getCellSelectionManager()
+                .getSelectedCellRange().formatAsString());
+    }
+
+    @Test
+    void cut_hiddenRow_keepsHiddenCellValue() {
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\nA2\\nA3\"]");
+
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1:A3");
+        cut();
+
+        Assertions.assertEquals("", getCellValue("A1"));
+        Assertions.assertEquals("A2", getCellValue("A2"));
+        Assertions.assertEquals("", getCellValue("A3"));
+    }
+
+    @Test
+    void cut_hiddenColumn_keepsHiddenCellValue() {
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\tB1\\tC1\"]");
+
+        spreadsheet.setColumnHidden(1, true);
+        spreadsheet.setSelection("A1:C1");
+        cut();
+
+        Assertions.assertEquals("", getCellValue("A1"));
+        Assertions.assertEquals("B1", getCellValue("B1"));
+        Assertions.assertEquals("", getCellValue("C1"));
+    }
+
+    @Test
+    void cut_hiddenRowsAndColumns_onlyChangesVisibleCellsIncludingUndoRedo() {
+        spreadsheet.setSelection("A1");
+        paste("[\"A1\\tB1\\tC1\\nA2\\tB2\\tC2\\nA3\\tB3\\tC3\"]");
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setColumnHidden(1, true);
+        spreadsheet.setSelection("A1:C3");
+        var event = new AtomicReference<CellValueChangeEvent>();
+        spreadsheet.addCellValueChangeListener(event::set);
+        var sheetName = spreadsheet.getActiveSheet().getSheetName();
+        var visibleCells = Set.of(
+                new CellReference(sheetName, 0, 0, false, false),
+                new CellReference(sheetName, 0, 2, false, false),
+                new CellReference(sheetName, 2, 0, false, false),
+                new CellReference(sheetName, 2, 2, false, false));
+
+        cut();
+
+        for (var reference : visibleCells) {
+            Assertions.assertEquals("",
+                    spreadsheet.getCell(reference.getRow(), reference.getCol())
+                            .getStringCellValue());
+        }
+        Assertions.assertEquals(visibleCells, event.get().getChangedCells());
+
+        spreadsheet.getCell("B2").setCellValue("hidden edit");
+        undo();
+
+        Assertions.assertEquals("A1", getCellValue("A1"));
+        Assertions.assertEquals("C1", getCellValue("C1"));
+        Assertions.assertEquals("A3", getCellValue("A3"));
+        Assertions.assertEquals("C3", getCellValue("C3"));
+        Assertions.assertEquals(visibleCells, event.get().getChangedCells());
+
+        TestHelper.fireClientEvent(spreadsheet, "onRedo", "[]");
+
+        for (var reference : visibleCells) {
+            Assertions.assertNull(spreadsheet.getCell(reference.getRow(),
+                    reference.getCol()));
+        }
+        Assertions.assertEquals(visibleCells, event.get().getChangedCells());
+        Assertions.assertEquals("B1", getCellValue("B1"));
+        Assertions.assertEquals("A2", getCellValue("A2"));
+        Assertions.assertEquals("hidden edit", getCellValue("B2"));
+        Assertions.assertEquals("C2", getCellValue("C2"));
+        Assertions.assertEquals("B3", getCellValue("B3"));
+    }
+
+    @Test
+    void cut_hiddenLockedCells_doesNotBlockVisibleTargets() {
+        lockCell("B1");
+        var unlockedStyle = spreadsheet.getWorkbook().createCellStyle();
+        unlockedStyle.setLocked(false);
+        spreadsheet.createCell(0, 0, "A1").setCellStyle(unlockedStyle);
+        spreadsheet.createCell(0, 2, "C1").setCellStyle(unlockedStyle);
+        spreadsheet.setColumnHidden(1, true);
+        spreadsheet.setSelection("A1:C1");
+        var event = new AtomicReference<ProtectedEditEvent>();
+        spreadsheet.addProtectedEditListener(event::set);
+
+        cut();
+
+        Assertions.assertNull(event.get());
+        Assertions.assertEquals("", getCellValue("A1"));
+        Assertions.assertEquals("", getCellValue("C1"));
+        Assertions.assertEquals("locked", getCellValue("B1"));
+    }
+
+    @Test
+    void cut_hiddenSelectedCell_keepsValueWithoutEventOrUndoCommand() {
+        spreadsheet.createCell(0, 0, "hidden");
+        spreadsheet.setRowHidden(0, true);
+        spreadsheet.setSelection("A1");
+        var event = new AtomicReference<CellValueChangeEvent>();
+        spreadsheet.addCellValueChangeListener(event::set);
+        spreadsheet.getSpreadsheetHistoryManager().clear();
+
+        cut();
+
+        Assertions.assertEquals("hidden", getCellValue("A1"));
+        Assertions.assertNull(event.get());
+        Assertions.assertFalse(
+                spreadsheet.getSpreadsheetHistoryManager().canUndo());
+    }
+
     private String getCellValue(String cellAddress) {
         return spreadsheet.getCell(cellAddress).getStringCellValue();
     }
@@ -316,7 +586,9 @@ class ClipboardTest {
 
     private void lockCell(String cellAddress) {
         lockSheet();
-        spreadsheet.createCell(0, 0, "locked");
+        var cellReference = new CellReference(cellAddress);
+        spreadsheet.createCell(cellReference.getRow(), cellReference.getCol(),
+                "locked");
         var lockedCellStyle = spreadsheet.getActiveSheet().getWorkbook()
                 .createCellStyle();
         lockedCellStyle.setLocked(true);
