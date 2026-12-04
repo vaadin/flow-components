@@ -45,6 +45,16 @@ concurrency:
 
 env:
   GROUP_ID: com.vaadin
+  # Read by every mvn the jobs start, including the formatter run inside the
+  # reconcile action. The global settings resolve through Google's mirror of
+  # Central first, as in validation, because Central answers GitHub-hosted
+  # runners with 429. The retry handler only retries 429 and 503 by default;
+  # Central answers a client it has blocked with 403, and its other 5xx
+  # statuses are just as transient.
+  MAVEN_ARGS: >-
+    -gs ${{ github.workspace }}/.github/maven/settings.xml
+    -Daether.connector.http.retryHandler.count=3
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,500,502,503,504,403
 
 jobs:
   # Discover the publishable modules from the repository layout and resolve the
@@ -110,9 +120,17 @@ jobs:
               echo "::error::no artifactId found in $pom"
               exit 1
             fi
-            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 \
-                     --retry 3 --retry-delay 2 --retry-all-errors \
-                     "https://repo1.maven.org/maven2/$group_path/$art/maven-metadata.xml")
+            # Central rate-limits by client IP and answers GitHub-hosted runners
+            # with 429, so ask Google's mirror of it first, the same way the
+            # reconcile action downloads. Central is asked only when the mirror
+            # does not have the file yet (an artifact released minutes ago).
+            for repo in https://maven-central.storage-download.googleapis.com/maven2 \
+                        https://repo1.maven.org/maven2; do
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 \
+                       --retry 5 --retry-delay 10 --retry-all-errors \
+                       "$repo/$group_path/$art/maven-metadata.xml") || true
+              [ "$code" = 404 ] || break
+            done
             case "$code" in
               200) jq -nc --arg a "$art" --arg s "$src" \
                      '{artifact: $a, src: $s}' >> entries.jsonl ;;
