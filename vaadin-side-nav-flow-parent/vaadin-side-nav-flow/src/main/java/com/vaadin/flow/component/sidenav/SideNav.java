@@ -54,8 +54,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      * Creates a new menu without any label.
      */
     public SideNav() {
-        // Set the initial value on the server so that the client does not
-        // sync it back on the initial collapsed-changed event
+        // Workaround for: https://github.com/vaadin/flow/issues/3496
         setExpanded(true);
     }
 

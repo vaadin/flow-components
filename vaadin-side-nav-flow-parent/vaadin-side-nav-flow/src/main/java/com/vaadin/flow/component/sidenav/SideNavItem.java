@@ -77,8 +77,7 @@ public class SideNavItem extends Component implements HasSideNavItems,
      *            the label for the item
      */
     public SideNavItem(String label) {
-        // Set the initial value on the server so that the client does not
-        // sync it back on the initial expanded-changed event
+        // Workaround for: https://github.com/vaadin/flow/issues/3496
         setExpanded(false);
         setLabel(label);
     }
