@@ -50,16 +50,13 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
 
     private SideNavI18n i18n;
 
-    {
-        // Set the initial value on the server so that the client does not
-        // sync it back on the initial collapsed-changed event
-        getElement().setProperty("collapsed", false);
-    }
-
     /**
      * Creates a new menu without any label.
      */
     public SideNav() {
+        // Set the initial value on the server so that the client does not
+        // sync it back on the initial collapsed-changed event
+        setExpanded(true);
     }
 
     /**
@@ -69,6 +66,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      *            the label to use
      */
     public SideNav(String label) {
+        this();
         setLabel(label);
     }
 
