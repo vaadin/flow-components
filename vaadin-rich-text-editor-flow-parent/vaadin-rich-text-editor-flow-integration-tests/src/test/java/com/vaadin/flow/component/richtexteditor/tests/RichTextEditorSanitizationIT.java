@@ -32,6 +32,14 @@ public class RichTextEditorSanitizationIT extends AbstractComponentIT {
         valueOutput = $(TestBenchElement.class).id("value-output");
     }
 
+    @Override
+    protected boolean isExpectedCspViolation(CspViolation violation) {
+        // The unsanitized value has inline event handlers, which the strict
+        // policy blocks before the sanitization removes them
+        return "script-src-attr".equals(violation.directive())
+                && "inline".equals(violation.blockedUri());
+    }
+
     @Test
     public void setUnsanitizedValueOnServer_sanitizedClientValue() {
         setUnsanitizedValue.click();
