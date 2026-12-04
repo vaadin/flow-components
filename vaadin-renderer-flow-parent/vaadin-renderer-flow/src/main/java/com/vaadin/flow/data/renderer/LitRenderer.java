@@ -143,11 +143,10 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * @return an initialized LitRenderer
      * @see LitRenderer#withProperty(String, ValueProvider)
      * @see LitRenderer#withFunction(String, SerializableConsumer)
-     * @deprecated A template that is sent as a string is compiled by the
-     *             browser. Declare the template as a
-     *             {@link CompiledLitTemplate} in a
-     *             {@link com.vaadin.flow.js.JsSnippets JsSnippets} interface
-     *             and use {@link #of(CompiledLitTemplate)}.
+     * @deprecated The template does not work with a Content Security Policy
+     *             that does not allow <code>unsafe-eval</code>, because the
+     *             browser compiles it from a string. Use
+     *             {@link #of(CompiledLitTemplate)} instead.
      */
     @Deprecated(since = "25.4")
     public static <SOURCE> LitRenderer<SOURCE> of(String templateExpression) {
