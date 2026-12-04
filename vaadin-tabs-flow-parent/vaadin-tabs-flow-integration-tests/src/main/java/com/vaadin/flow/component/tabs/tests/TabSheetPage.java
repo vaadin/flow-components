@@ -33,6 +33,14 @@ public class TabSheetPage extends Div {
         tabsheet.add("Tab one", new Span("Tab one content"));
         tabsheet.add("Tab two", new Span("Tab two content"));
         add(tabsheet);
+
+        var innerTabSheet = new TabSheet();
+        innerTabSheet.add("Inner tab", new Span("Inner tab content"));
+        var outerTabSheet = new TabSheet();
+        outerTabSheet.setId("outer-tabsheet");
+        outerTabSheet.add("Outer tab one", innerTabSheet);
+        outerTabSheet.add("Outer tab two", new Span("Outer tab two content"));
+        add(outerTabSheet);
     }
 
 }

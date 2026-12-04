@@ -88,6 +88,14 @@ public class TabSheetIT extends AbstractComponentIT {
     }
 
     @Test
+    public void nestedTabSheet_selectOtherTab_shouldGetOwnContent() {
+        var outerTabSheet = $(TabSheetElement.class).id("outer-tabsheet");
+        outerTabSheet.setSelectedTabIndex(1);
+        Assert.assertEquals("Outer tab two content",
+                outerTabSheet.getContent().getText());
+    }
+
+    @Test
     public void unselect_shouldThrowOnGetContent() {
         tabSheet.setSelectedTabIndex(-1);
         Assert.assertThrows(NoSuchElementException.class,

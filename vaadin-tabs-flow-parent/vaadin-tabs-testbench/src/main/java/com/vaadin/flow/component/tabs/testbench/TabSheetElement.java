@@ -84,14 +84,16 @@ public class TabSheetElement extends TestBenchElement {
     }
 
     /**
-     * Gets the content related to the currently selected tab.
+     * Gets the content related to the currently selected tab. Only the tab
+     * sheet's own content is considered, not the content of tab sheets nested
+     * inside it.
      *
      * @return the content of the currently selected tab.
      * @throws NoSuchElementException
      *             if no content is visible (no selection)
      */
     public TestBenchElement getContent() throws NoSuchElementException {
-        return findElement(By.cssSelector("[tab]:not([hidden])"));
+        return findElement(By.cssSelector(":scope > [tab]:not([hidden])"));
     }
 
     /**
