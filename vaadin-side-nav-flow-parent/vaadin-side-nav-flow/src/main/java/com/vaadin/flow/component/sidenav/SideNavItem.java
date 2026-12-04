@@ -69,6 +69,12 @@ public class SideNavItem extends Component implements HasSideNavItems,
 
     private QueryParameters queryParameters;
 
+    {
+        // Set the initial value on the server so that the client does not
+        // sync it back on the initial expanded-changed event
+        getElement().setProperty("expanded", false);
+    }
+
     /**
      * Creates a menu item which does not link to any view but only shows the
      * given label.

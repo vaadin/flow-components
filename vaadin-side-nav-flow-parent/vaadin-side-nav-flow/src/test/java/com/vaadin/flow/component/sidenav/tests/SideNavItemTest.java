@@ -266,6 +266,8 @@ class SideNavItemTest {
     @Test
     void isCollapsedByDefault() {
         Assertions.assertFalse(sideNavItem.isExpanded());
+        Assertions.assertFalse(
+                sideNavItem.getElement().getProperty("expanded", true));
     }
 
     @Test
