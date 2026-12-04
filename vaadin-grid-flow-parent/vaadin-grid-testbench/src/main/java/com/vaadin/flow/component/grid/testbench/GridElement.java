@@ -48,6 +48,11 @@ public class GridElement extends TestBenchElement {
          * Data columns only, leaving out the selection checkbox column of a
          * grid in multi-selection mode. See
          * {@link GridColumnElement#isSelectionColumn()}.
+         * <p>
+         * Column index parameters of other methods, such as
+         * {@link GridElement#getCell(int, int)}, still count the selection
+         * column, so an index into a list read with this scope does not match
+         * them on a grid in multi-selection mode.
          */
         DATA
     }
