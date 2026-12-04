@@ -68,36 +68,6 @@ class TurnScopedChatMemoryTest {
     }
 
     @Test
-    void makeRoomForUserMessage_fullMemory_userMessageEvictsNothingMore() {
-        for (var i = 0; i < 5; i++) {
-            durable.add(UserMessage.from("Question " + i));
-            durable.add(AiMessage.from("Answer " + i));
-        }
-        var stored = durable.messages();
-
-        memory.makeRoomForUserMessage(
-                MessageWindowChatMemory.withMaxMessages(10));
-        var history = memory.messages();
-        memory.add(UserMessage.from("Question"));
-
-        Assertions.assertEquals(stored.subList(1, 10), history);
-        Assertions.assertEquals(history, memory.messages().subList(0, 9));
-    }
-
-    @Test
-    void makeRoomForUserMessage_memoryWithRoom_keepsAllMessages() {
-        durable.add(UserMessage.from("Question"));
-        durable.add(AiMessage.from("Answer"));
-
-        memory.makeRoomForUserMessage(
-                MessageWindowChatMemory.withMaxMessages(10));
-
-        Assertions.assertEquals(
-                List.of(UserMessage.from("Question"), AiMessage.from("Answer")),
-                memory.messages());
-    }
-
-    @Test
     void toolTrafficInTurn_isReturnedButNotKept() {
         memory.add(UserMessage.from("Question"));
         memory.add(toolCall);

@@ -448,16 +448,32 @@ public class LangChain4jLlmProvider implements LlmProvider {
     }
 
     private TurnScopedChatMemory createChatMemory() {
-        return new TurnScopedChatMemory(createWindow(), this::getTurnMessages,
-                this::withTurnAttachments);
-    }
-
-    private static MessageWindowChatMemory createWindow() {
         // A system message set in the customizer is stored in the memory;
         // kept first, it stays ahead of a conversation that setHistory
         // restored.
-        return MessageWindowChatMemory.builder().maxMessages(MAX_MESSAGES)
+        var durable = MessageWindowChatMemory.builder()
+                .dynamicMaxMessages(id -> getMaxMessages())
                 .alwaysKeepSystemMessageFirst(true).build();
+        return new TurnScopedChatMemory(durable, this::getTurnMessages,
+                this::withTurnAttachments);
+    }
+
+    /**
+     * Returns the size of the window of the provider's chat memory:
+     * {@code MAX_MESSAGES}, or one less while the turn running on the current
+     * thread has not stored its user message. The service reads the memory for
+     * the first request of a turn before it stores the user message, and again
+     * for each tool round after it. With the window one short until then, a
+     * request stays within {@code MAX_MESSAGES}, and storing the user message
+     * evicts nothing, so the tool rounds start with the same messages as the
+     * first request, which the LLM provider may have cached. A system message
+     * that the service stores before that first read is stored within the
+     * shorter window too, so it does not take the place of the user message.
+     */
+    private int getMaxMessages() {
+        var turn = turnOnThread.get();
+        return turn != null && !turn.userMessageStored ? MAX_MESSAGES - 1
+                : MAX_MESSAGES;
     }
 
     /**
@@ -767,12 +783,6 @@ public class LangChain4jLlmProvider implements LlmProvider {
         turn.userText = LlmProviderHelpers.withSessionContext(
                 request.userMessage(), request.sessionContext());
         turn.attachments = buildAttachmentContents(request);
-        // The service reads the memory for the first request before it stores
-        // the user message, so the room is made now. A request then stays
-        // within MAX_MESSAGES, and the tool rounds start with the same
-        // messages as the first request, which the LLM provider may have
-        // cached.
-        chatMemory.makeRoomForUserMessage(createWindow());
         var parameters = InvocationParameters.from(TURN_PARAMETER, turn);
         if (streaming) {
             service.stream(USER_TEXT_TEMPLATE, turn.userText, turn.attachments,

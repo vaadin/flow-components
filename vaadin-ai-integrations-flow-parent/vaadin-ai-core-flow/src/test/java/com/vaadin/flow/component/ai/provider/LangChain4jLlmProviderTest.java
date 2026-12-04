@@ -1160,6 +1160,20 @@ class LangChain4jLlmProviderTest {
 
     @Test
     void stream_fullChatMemory_toolRoundStartsWithMessagesOfFirstRequest() {
+        assertToolRoundAfterHistoryRestoreStartsWithFirstRequest(provider);
+    }
+
+    @Test
+    void customizer_systemMessageWithFullChatMemory_toolRoundStartsWithMessagesOfFirstRequest() {
+        // The restore leaves the system message out of the memory, so the
+        // service stores it again in the turn
+        assertToolRoundAfterHistoryRestoreStartsWithFirstRequest(
+                new LangChain4jLlmProvider(mockChatModel,
+                        service -> service.systemMessage("Configured")));
+    }
+
+    private void assertToolRoundAfterHistoryRestoreStartsWithFirstRequest(
+            LangChain4jLlmProvider tested) {
         var history = new ArrayList<ChatMessage>();
         for (var i = 0; i < 20; i++) {
             history.add(new ChatMessage(ChatMessage.Role.USER, "Question " + i,
@@ -1167,13 +1181,13 @@ class LangChain4jLlmProviderTest {
             history.add(new ChatMessage(ChatMessage.Role.ASSISTANT,
                     "Answer " + i, null, null));
         }
-        provider.setHistory(history, Collections.emptyMap());
+        tested.setHistory(history, Collections.emptyMap());
         var toolCall = mockSimpleResponseWithTool("myTool");
         var answer = mockSimpleResponse("Done");
         Mockito.when(mockChatModel.chat(Mockito.any(ChatRequest.class)))
                 .thenReturn(toolCall, answer);
 
-        provider.stream(requestWithCountingTool("myTool", new AtomicInteger()))
+        tested.stream(requestWithCountingTool("myTool", new AtomicInteger()))
                 .collectList().block(TURN_TIMEOUT);
 
         var captor = ArgumentCaptor.forClass(ChatRequest.class);

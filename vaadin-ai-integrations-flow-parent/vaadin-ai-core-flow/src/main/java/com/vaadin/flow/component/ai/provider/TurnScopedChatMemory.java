@@ -189,33 +189,6 @@ final class TurnScopedChatMemory implements ChatMemory {
     }
 
     /**
-     * Evicts from the wrapped memory what storing the user message of a turn
-     * would evict, before the turn stores it. LangChain4j reads the memory for
-     * the first request of a turn before it stores the user message, and again
-     * for each tool round after it. With the room made, a full memory does not
-     * evict its oldest message in between, and every request of the turn starts
-     * with the same messages.
-     *
-     * @param window
-     *            an empty memory that evicts as the wrapped memory does, on
-     *            which the eviction is worked out
-     */
-    void makeRoomForUserMessage(ChatMemory window) {
-        var stored = durable.messages();
-        if (stored.isEmpty()) {
-            return;
-        }
-        var placeholder = UserMessage.from("placeholder");
-        window.set(stored);
-        window.add(placeholder);
-        var kept = new ArrayList<>(window.messages());
-        kept.removeIf(message -> message == placeholder);
-        if (kept.size() < stored.size()) {
-            durable.set(kept);
-        }
-    }
-
-    /**
      * Stores the given text as the answer of a turn, in place of the answer the
      * turn stored last. LangChain4j adds the answer of the model before the
      * output guardrails run and leaves it as it is, also when a guardrail
