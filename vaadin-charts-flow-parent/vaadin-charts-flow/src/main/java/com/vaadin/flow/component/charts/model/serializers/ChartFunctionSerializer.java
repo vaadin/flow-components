@@ -42,6 +42,8 @@ import tools.jackson.databind.node.ObjectNode;
  * properties of type {@link ChartFunction} only when they are not empty.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
 
@@ -170,6 +172,7 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
          *
          * @return the source code of each function by the path of its option,
          *         in the order they were found, not <code>null</code>
+         * @since 25.5
          */
         public Map<String, String> getStringFunctions() {
             return Collections.unmodifiableMap(stringFunctions);
