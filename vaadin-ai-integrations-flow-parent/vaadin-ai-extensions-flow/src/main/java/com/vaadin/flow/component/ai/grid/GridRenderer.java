@@ -48,11 +48,6 @@ public final class GridRenderer implements Serializable {
 
     private static final String DEFAULT_EMPTY_STATE_TEXT = "No results";
 
-    // The limit of the number format for a float or double. All digits of
-    // every such value fit in it. A decimal with more fraction digits is
-    // rounded to the limit.
-    private static final int MAX_FRACTION_DIGITS = 340;
-
     private GridRenderer() {
     }
 
@@ -190,17 +185,16 @@ public final class GridRenderer implements Serializable {
 
     private static NumberFormat createNumberFormat() {
         var numberFormat = NumberFormat.getInstance();
-        // The default of three fraction digits would round values such as
-        // 0.0725
-        numberFormat.setMaximumFractionDigits(MAX_FRACTION_DIGITS);
+        // Show all digits instead of rounding to the default of three.
+        // 340 is the most that DecimalFormat shows for a double.
+        numberFormat.setMaximumFractionDigits(340);
         return numberFormat;
     }
 
     // --- Type conversion helpers ---
 
     private static Number toNumber(Object value) {
-        // The number format widens a float to a double, which adds digits,
-        // such as 0.10000000149011612 for 0.1f
+        // Formatting a float as a double shows 0.1f as 0.10000000149011612
         if (value instanceof Float floatValue && Float.isFinite(floatValue)) {
             return new BigDecimal(Float.toString(floatValue));
         }
