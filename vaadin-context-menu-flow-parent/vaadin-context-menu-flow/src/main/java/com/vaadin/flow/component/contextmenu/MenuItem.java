@@ -155,6 +155,7 @@ public class MenuItem extends MenuItemBase<ContextMenu, MenuItem, SubMenu>
      * @return the download target, not {@code null}; defaults to
      *         {@link DownloadTarget#SAVE_AS_FILE}
      * @see #setDownloadTarget(DownloadTarget)
+     * @since 25.5
      */
     public DownloadTarget getDownloadTarget() {
         return downloadTarget;
@@ -187,6 +188,7 @@ public class MenuItem extends MenuItemBase<ContextMenu, MenuItem, SubMenu>
      * @param downloadTarget
      *            where the browser puts the file, not {@code null}
      * @see DownloadTarget
+     * @since 25.5
      */
     public void setDownloadTarget(DownloadTarget downloadTarget) {
         this.downloadTarget = Objects.requireNonNull(downloadTarget,
