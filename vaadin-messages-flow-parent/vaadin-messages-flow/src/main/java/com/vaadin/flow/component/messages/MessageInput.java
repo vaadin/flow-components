@@ -56,9 +56,6 @@ public class MessageInput extends Component
         implements Focusable<MessageInput>, HasSize, HasStyle, HasEnabled,
         HasPrefix, HasTooltip, HasThemeVariant<MessageInputVariant> {
 
-    private static final String HEADER_SLOT_NAME = "header";
-    private static final String FOOTER_SLOT_NAME = "footer";
-
     private MessageInputI18n i18n;
 
     /**
@@ -218,7 +215,7 @@ public class MessageInput extends Component
      * @see #setHeaderComponent(Component)
      */
     public Component getHeaderComponent() {
-        return SlotUtils.getChildInSlot(this, HEADER_SLOT_NAME);
+        return SlotUtils.getChildInSlot(this, "header");
     }
 
     /**
@@ -234,7 +231,7 @@ public class MessageInput extends Component
      *            the header component, or {@code null} to remove it
      */
     public void setHeaderComponent(Component component) {
-        SlotUtils.setSlot(this, HEADER_SLOT_NAME, component);
+        SlotUtils.setSlot(this, "header", component);
     }
 
     /**
@@ -244,7 +241,7 @@ public class MessageInput extends Component
      * @see #setFooterComponent(Component)
      */
     public Component getFooterComponent() {
-        return SlotUtils.getChildInSlot(this, FOOTER_SLOT_NAME);
+        return SlotUtils.getChildInSlot(this, "footer");
     }
 
     /**
@@ -259,6 +256,6 @@ public class MessageInput extends Component
      *            the footer component, or {@code null} to remove it
      */
     public void setFooterComponent(Component component) {
-        SlotUtils.setSlot(this, FOOTER_SLOT_NAME, component);
+        SlotUtils.setSlot(this, "footer", component);
     }
 }
