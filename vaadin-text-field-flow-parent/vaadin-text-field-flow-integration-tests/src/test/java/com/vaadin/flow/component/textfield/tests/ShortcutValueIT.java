@@ -34,13 +34,14 @@ public class ShortcutValueIT extends AbstractComponentIT {
     }
 
     @Test
+    @SuppressWarnings("removal")
     public void onBlur_typeAndPressShortcut_shortcutSeesTypedValue() {
         typeAndPressShortcut(ValueChangeMode.ON_BLUR);
     }
 
     private void typeAndPressShortcut(ValueChangeMode mode) {
         open(mode.name());
-        TextFieldElement textField = $(TextFieldElement.class).waitForFirst();
+        TextFieldElement textField = $(TextFieldElement.class).waitForSingle();
         textField.focus();
         SendKeysHelper.sendKeys(getDriver(), "typed");
 

@@ -59,6 +59,8 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
         HasSuffix, InputNotifier, KeyNotifier,
         InputField<AbstractField.ComponentValueChangeEvent<TComponent, TValue>, TValue> {
 
+    private static final String VALUE_PROPERTY = "value";
+
     private ValueChangeMode currentMode;
 
     private int valueChangeTimeout = DEFAULT_CHANGE_TIMEOUT;
@@ -98,7 +100,7 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
         } else if (currentMode != null && shortcutSyncRegistration == null) {
             shortcutSyncRegistration = getElement()
                     .addEventListener("vaadin-sync", event -> {
-                    }).synchronizeProperty("value");
+                    }).synchronizeProperty(VALUE_PROPERTY);
         }
     }
 
@@ -370,9 +372,9 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
             SerializableFunction<P, TValue> presentationToModel,
             SerializableFunction<TValue, P> modelToPresentation,
             boolean isInitialValueOptional) {
-        super("value", defaultValue, elementPropertyType, presentationToModel,
-                modelToPresentation);
-        if ((getElement().getProperty("value") == null
+        super(VALUE_PROPERTY, defaultValue, elementPropertyType,
+                presentationToModel, modelToPresentation);
+        if ((getElement().getProperty(VALUE_PROPERTY) == null
                 || !isInitialValueOptional)) {
             setPresentationValue(initialValue);
         }
@@ -410,9 +412,9 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
             SerializableBiFunction<TComponent, P, TValue> presentationToModel,
             SerializableBiFunction<TComponent, TValue, P> modelToPresentation,
             boolean isInitialValueOptional) {
-        super("value", defaultValue, elementPropertyType, presentationToModel,
-                modelToPresentation);
-        if ((getElement().getProperty("value") == null
+        super(VALUE_PROPERTY, defaultValue, elementPropertyType,
+                presentationToModel, modelToPresentation);
+        if ((getElement().getProperty(VALUE_PROPERTY) == null
                 || !isInitialValueOptional)) {
             setPresentationValue(initialValue);
         }
@@ -439,8 +441,8 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
      */
     TextFieldBase(TValue initialValue, TValue defaultValue,
             boolean acceptNullValues, boolean isInitialValueOptional) {
-        super("value", defaultValue, acceptNullValues);
-        if ((getElement().getProperty("value") == null
+        super(VALUE_PROPERTY, defaultValue, acceptNullValues);
+        if ((getElement().getProperty(VALUE_PROPERTY) == null
                 || !isInitialValueOptional)) {
             setPresentationValue(initialValue);
         }

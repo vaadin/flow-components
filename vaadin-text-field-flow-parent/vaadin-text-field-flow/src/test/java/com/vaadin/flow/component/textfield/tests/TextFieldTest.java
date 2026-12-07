@@ -113,6 +113,7 @@ class TextFieldTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     void valueSynchronizedBeforeShortcutInEveryValueChangeMode() {
         TextField textField = new TextField();
         for (ValueChangeMode mode : ValueChangeMode.values()) {
