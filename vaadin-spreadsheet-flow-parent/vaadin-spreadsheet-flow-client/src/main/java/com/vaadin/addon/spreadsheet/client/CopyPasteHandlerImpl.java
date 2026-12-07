@@ -35,7 +35,6 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
     public void onPaste(String text) {
         boolean internalCopy = lastCopiedText != null
                 && lastCopiedText.equals(text);
-        lastCopiedText = null;
         sheetWidget.getSheetHandler().onSheetPaste(text, internalCopy);
     }
 
