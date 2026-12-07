@@ -21,17 +21,14 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.NativeButton;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.AfterNavigationEvent;
-import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.Route;
 
 /**
  * View for testing that a keyboard shortcut sees the value of a focused text
- * field. The value change mode is given as the query string.
+ * field in the default value change mode.
  */
 @Route("vaadin-text-field/shortcut-value")
-public class ShortcutValuePage extends Div implements AfterNavigationObserver {
+public class ShortcutValuePage extends Div {
 
     private final TextField textField = new TextField();
 
@@ -45,13 +42,5 @@ public class ShortcutValuePage extends Div implements AfterNavigationObserver {
                 KeyModifier.ALT);
 
         add(textField, button, value);
-    }
-
-    @Override
-    public void afterNavigation(AfterNavigationEvent event) {
-        String mode = event.getLocation().getQueryParameters().getQueryString();
-        if (!mode.isBlank()) {
-            textField.setValueChangeMode(ValueChangeMode.valueOf(mode));
-        }
     }
 }

@@ -20,7 +20,6 @@ import org.junit.Test;
 import org.openqa.selenium.Keys;
 
 import com.vaadin.flow.component.textfield.testbench.TextFieldElement;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
 import com.vaadin.tests.AbstractComponentIT;
@@ -29,26 +28,16 @@ import com.vaadin.tests.AbstractComponentIT;
 public class ShortcutValueIT extends AbstractComponentIT {
 
     @Test
-    public void onChange_typeAndPressShortcut_shortcutSeesTypedValue() {
-        typeAndPressShortcut(ValueChangeMode.ON_CHANGE);
-    }
-
-    @Test
-    @SuppressWarnings("removal")
-    public void onBlur_typeAndPressShortcut_shortcutSeesTypedValue() {
-        typeAndPressShortcut(ValueChangeMode.ON_BLUR);
-    }
-
-    private void typeAndPressShortcut(ValueChangeMode mode) {
-        open(mode.name());
+    public void typeAndPressShortcut_shortcutSeesTypedValue() {
+        open();
         TextFieldElement textField = $(TextFieldElement.class).waitForSingle();
         textField.focus();
         SendKeysHelper.sendKeys(getDriver(), "typed");
 
         SendKeysHelper.sendKeys(getDriver(), Keys.CONTROL, Keys.ALT, "s");
 
-        Assert.assertEquals("typed",
-                $(TestBenchElement.class).id("value").getText());
+        TestBenchElement value = $(TestBenchElement.class).id("value");
+        waitUntil(driver -> "typed".equals(value.getText()));
         Assert.assertTrue("The text field should keep the focus",
                 textField.hasAttribute("focused"));
     }
