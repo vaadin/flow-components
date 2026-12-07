@@ -89,9 +89,10 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
     /*
      * A keyboard shortcut listener should see what the user has typed. In
      * ON_CHANGE and ON_BLUR mode the value would otherwise be sent only when
-     * the field loses focus or the user commits it, and in LAZY and TIMEOUT
-     * mode only after the debounce. Flow fires vaadin-sync on the focused
-     * element right before it sends a shortcut.
+     * the field loses focus or the user commits it. Flow fires vaadin-sync on
+     * the focused element right before it sends a shortcut. The listener does
+     * not depend on the mode, so it is kept in every mode instead of being
+     * replaced whenever the mode changes.
      */
     private void updateShortcutSync() {
         if (currentMode == null && shortcutSyncRegistration != null) {
