@@ -465,29 +465,49 @@ class ClipboardTest {
     }
 
     @Test
-    void paste_hiddenTargetsBeyondDisplayedRows_rejectsPaste() {
-        spreadsheet.createCell(1, 0, "original");
+    void paste_hiddenTargetsBeyondDisplayedRows_expandsRows() {
         spreadsheet.setRowHidden(2, true);
         spreadsheet.setSheetMaxSize(3, 3);
         spreadsheet.setSelection("A2");
 
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> paste("[\"first\\nsecond\"]"));
+        paste("[\"first\\nsecond\"]");
 
-        Assertions.assertEquals("original", getCellValue("A2"));
+        Assertions.assertEquals("first", getCellValue("A2"));
+        Assertions.assertEquals("second", getCellValue("A4"));
+        Assertions.assertEquals(4, spreadsheet.getRows());
+        Assertions.assertEquals(3, spreadsheet.getColumns());
+        Assertions.assertEquals("A2:A4", spreadsheet.getCellSelectionManager()
+                .getSelectedCellRange().formatAsString());
     }
 
     @Test
-    void paste_hiddenTargetsBeyondDisplayedColumns_rejectsPaste() {
-        spreadsheet.createCell(0, 1, "original");
+    void paste_hiddenTargetsBeyondDisplayedColumns_expandsColumns() {
         spreadsheet.setColumnHidden(2, true);
         spreadsheet.setSheetMaxSize(3, 3);
         spreadsheet.setSelection("B1");
 
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> paste("[\"first\\tsecond\"]"));
+        paste("[\"first\\tsecond\"]");
 
-        Assertions.assertEquals("original", getCellValue("B1"));
+        Assertions.assertEquals("first", getCellValue("B1"));
+        Assertions.assertEquals("second", getCellValue("D1"));
+        Assertions.assertEquals(3, spreadsheet.getRows());
+        Assertions.assertEquals(4, spreadsheet.getColumns());
+        Assertions.assertEquals("B1:D1", spreadsheet.getCellSelectionManager()
+                .getSelectedCellRange().formatAsString());
+    }
+
+    @Test
+    void paste_lockedCellBeyondDisplayedRows_keepsDisplayedSize() {
+        spreadsheet.createCell(1, 0, "locked");
+        lockCell("A2");
+        spreadsheet.setSheetMaxSize(1, 1);
+        spreadsheet.setSelection("A1");
+
+        paste("[\"first\\nsecond\"]");
+
+        Assertions.assertEquals("locked", getCellValue("A2"));
+        Assertions.assertEquals(1, spreadsheet.getRows());
+        Assertions.assertEquals(1, spreadsheet.getColumns());
     }
 
     @Test

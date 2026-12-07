@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
 
+import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.ClientAnchor;
 import org.apache.poi.ss.usermodel.Comment;
@@ -289,8 +290,9 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         int rowIndex = selectedCellReference.getRow();
         int colIndex = selectedCellReference.getCol();
 
+        SpreadsheetVersion version = workbook.getSpreadsheetVersion();
         List<Integer> targetRows = new ArrayList<>();
-        for (int row = rowIndex; row < spreadsheet.getRows()
+        for (int row = rowIndex; row <= version.getLastRowIndex()
                 && targetRows.size() < pasteHeight; row++) {
             if (!spreadsheet.isRowHidden(row)) {
                 targetRows.add(row);
@@ -298,10 +300,10 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         }
         if (targetRows.size() < pasteHeight) {
             throw new IllegalArgumentException(
-                    "Paste range exceeds the displayed spreadsheet rows");
+                    "Paste range exceeds the spreadsheet row limit");
         }
         List<Integer> targetColumns = new ArrayList<>();
-        for (int col = colIndex; col < spreadsheet.getColumns()
+        for (int col = colIndex; col <= version.getLastColumnIndex()
                 && targetColumns.size() < pasteWidth; col++) {
             if (!spreadsheet.isColumnHidden(col)) {
                 targetColumns.add(col);
@@ -309,12 +311,11 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         }
         if (targetColumns.size() < pasteWidth) {
             throw new IllegalArgumentException(
-                    "Paste range exceeds the displayed spreadsheet columns");
+                    "Paste range exceeds the spreadsheet column limit");
         }
         CellRangeAddress affectedRange = new CellRangeAddress(targetRows.get(0),
                 targetRows.get(pasteHeight - 1), targetColumns.get(0),
                 targetColumns.get(pasteWidth - 1));
-        affectedRange.validate(workbook.getSpreadsheetVersion());
 
         // Check for protected cells at target
         Set<CellReference> changedCells = new HashSet<>();
@@ -332,6 +333,13 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
 
         CellValueCommand command = new CellValueCommand(spreadsheet);
         command.captureCellValues(changedCells.toArray(new CellReference[0]));
+
+        if (affectedRange.getLastRow() >= spreadsheet.getRows()) {
+            spreadsheet.setMaxRows(affectedRange.getLastRow() + 1);
+        }
+        if (affectedRange.getLastColumn() >= spreadsheet.getColumns()) {
+            spreadsheet.setMaxColumns(affectedRange.getLastColumn() + 1);
+        }
 
         for (int i = 0; i < pasteHeight; i++) {
             String line = lines[i];
