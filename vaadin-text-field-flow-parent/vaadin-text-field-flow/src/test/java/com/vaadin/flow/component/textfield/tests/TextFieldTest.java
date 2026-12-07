@@ -35,9 +35,12 @@ import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.InputField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.textfield.TextFieldVariant;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.di.Instantiator;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.ThemeList;
+import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
+import com.vaadin.flow.shared.JsonConstants;
 import com.vaadin.tests.MockUIExtension;
 
 /**
@@ -107,6 +110,32 @@ class TextFieldTest {
         assertEquals(value, textField.isClearButtonVisible());
         assertEquals(textField.isClearButtonVisible(), textField.getElement()
                 .getProperty("clearButtonVisible", value));
+    }
+
+    @Test
+    void valueSynchronizedBeforeShortcutInEveryValueChangeMode() {
+        TextField textField = new TextField();
+        for (ValueChangeMode mode : ValueChangeMode.values()) {
+            textField.setValueChangeMode(mode);
+            Assertions.assertTrue(
+                    isSynchronizedBeforeShortcut(textField, "value"),
+                    "value should synchronize in " + mode);
+        }
+
+        textField.setValueChangeMode(null);
+        Assertions
+                .assertFalse(isSynchronizedBeforeShortcut(textField, "value"));
+
+        textField.setValueChangeMode(ValueChangeMode.ON_BLUR);
+        Assertions.assertTrue(isSynchronizedBeforeShortcut(textField, "value"));
+    }
+
+    static boolean isSynchronizedBeforeShortcut(Component component,
+            String property) {
+        return component.getElement().getNode()
+                .getFeature(ElementListenerMap.class)
+                .getExpressions("vaadin-sync")
+                .contains(JsonConstants.SYNCHRONIZE_PROPERTY_TOKEN + property);
     }
 
     @Test

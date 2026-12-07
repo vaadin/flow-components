@@ -196,6 +196,7 @@ public abstract class AbstractNumberField<C extends AbstractNumberField<C, T>, T
 
         getSynchronizationRegistration()
                 .synchronizeProperty("_inputElementValue");
+        getShortcutSyncRegistration().synchronizeProperty("_inputElementValue");
     }
 
     @Override

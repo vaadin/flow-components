@@ -36,6 +36,7 @@ import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.data.binder.HasValidator;
 import com.vaadin.flow.data.value.HasValueChangeMode;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import com.vaadin.flow.dom.DomListenerRegistration;
 import com.vaadin.flow.function.SerializableBiFunction;
 import com.vaadin.flow.function.SerializableFunction;
 
@@ -62,6 +63,8 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
 
     private int valueChangeTimeout = DEFAULT_CHANGE_TIMEOUT;
 
+    private DomListenerRegistration shortcutSyncRegistration;
+
     /**
      * {@inheritDoc}
      * <p>
@@ -78,6 +81,36 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
         setSynchronizedEvent(
                 ValueChangeMode.eventForMode(valueChangeMode, "input"));
         applyChangeTimeout();
+        updateShortcutSync();
+    }
+
+    /*
+     * A keyboard shortcut listener should see what the user has typed. In
+     * ON_CHANGE and ON_BLUR mode the value would otherwise be sent only when
+     * the field loses focus or the user commits it, and in LAZY and TIMEOUT
+     * mode only after the debounce. Flow fires vaadin-sync on the focused
+     * element right before it sends a shortcut.
+     */
+    private void updateShortcutSync() {
+        if (currentMode == null && shortcutSyncRegistration != null) {
+            shortcutSyncRegistration.remove();
+            shortcutSyncRegistration = null;
+        } else if (currentMode != null && shortcutSyncRegistration == null) {
+            shortcutSyncRegistration = getElement()
+                    .addEventListener("vaadin-sync", event -> {
+                    }).synchronizeProperty("value");
+        }
+    }
+
+    /**
+     * Gets the registration that synchronizes the value right before a keyboard
+     * shortcut is sent to the server.
+     *
+     * @return the registration, or {@code null} if value synchronization is
+     *         disabled
+     */
+    DomListenerRegistration getShortcutSyncRegistration() {
+        return shortcutSyncRegistration;
     }
 
     @Override

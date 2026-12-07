@@ -34,6 +34,7 @@ import com.vaadin.flow.component.shared.HasTextSelection;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextFieldVariant;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.di.Instantiator;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.ThemeList;
@@ -51,6 +52,17 @@ class NumberFieldTest extends TextFieldTest {
     @BeforeEach
     void setup() {
         field = new NumberField();
+    }
+
+    @Test
+    void inputElementValueSynchronizedBeforeShortcut() {
+        Assertions.assertTrue(
+                isSynchronizedBeforeShortcut(field, "_inputElementValue"));
+
+        field.setValueChangeMode(ValueChangeMode.ON_BLUR);
+        Assertions.assertTrue(
+                isSynchronizedBeforeShortcut(field, "_inputElementValue"));
+        Assertions.assertTrue(isSynchronizedBeforeShortcut(field, "value"));
     }
 
     @Override
