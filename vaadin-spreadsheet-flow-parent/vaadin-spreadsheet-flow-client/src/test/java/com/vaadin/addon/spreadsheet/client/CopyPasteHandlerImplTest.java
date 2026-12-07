@@ -85,14 +85,11 @@ class CopyPasteHandlerImplTest {
     }
 
     @Test
-    void paste_afterCopy_marksMatchingClipboardAsInternal() {
-        String copiedText = handler.getClipboardText();
-
-        handler.onPaste(copiedText);
+    void paste_forwardsInternalCopyFlag() {
+        handler.onPaste("internal", true);
         handler.onPaste("external");
-        handler.onPaste(copiedText);
 
-        verify(sheetHandler, times(2)).onSheetPaste(copiedText, true);
+        verify(sheetHandler).onSheetPaste("internal", true);
         verify(sheetHandler).onSheetPaste("external", false);
     }
 

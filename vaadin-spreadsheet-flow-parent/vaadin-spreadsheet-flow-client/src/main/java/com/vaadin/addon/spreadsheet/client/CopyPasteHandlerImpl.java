@@ -25,7 +25,6 @@ import com.vaadin.addon.spreadsheet.client.CopyPasteTextBox.CopyPasteHandler;
 public class CopyPasteHandlerImpl implements CopyPasteHandler {
 
     private SheetWidget sheetWidget;
-    private String lastCopiedText;
 
     public CopyPasteHandlerImpl(SheetWidget sheetWidget) {
         this.sheetWidget = sheetWidget;
@@ -33,8 +32,11 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
 
     @Override
     public void onPaste(String text) {
-        boolean internalCopy = lastCopiedText != null
-                && lastCopiedText.equals(text);
+        onPaste(text, false);
+    }
+
+    @Override
+    public void onPaste(String text, boolean internalCopy) {
         sheetWidget.getSheetHandler().onSheetPaste(text, internalCopy);
     }
 
@@ -91,11 +93,8 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
                 }
             }
 
-            String result = sb.toString();
-            lastCopiedText = result;
-            return result;
+            return sb.toString();
         }
-        lastCopiedText = null;
         return "non-continous selection, can't copy";
     }
 

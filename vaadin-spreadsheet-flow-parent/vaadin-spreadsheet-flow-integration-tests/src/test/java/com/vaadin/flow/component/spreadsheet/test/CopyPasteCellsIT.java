@@ -8,6 +8,7 @@
  */
 package com.vaadin.flow.component.spreadsheet.test;
 
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.openqa.selenium.WebDriver;
@@ -44,6 +45,24 @@ public class CopyPasteCellsIT extends AbstractSpreadsheetIT {
                         .equals(expectedValue);
             }
         });
+    }
+
+    @Test
+    public void copyRangeEndingInEmptyRow_paste_clearsMatchingTargetCell() {
+        createNewSpreadsheet();
+        final SpreadsheetElement spreadsheet = $(SpreadsheetElement.class)
+                .first();
+        spreadsheet.getCellAt("A1").setValue("1");
+        spreadsheet.getCellAt("C2").setValue("original");
+
+        selectRegion("A1", "A2");
+        copy();
+        clickCell("C1");
+        waitUntil(driver -> "C1".equals(getSelectionFormula()));
+        paste();
+
+        waitUntil(driver -> "1".equals(spreadsheet.getCellAt("C1").getValue()));
+        Assert.assertEquals("", spreadsheet.getCellAt("C2").getValue());
     }
 
     private void copyPasteRegion(String startCopyCell, String endCopyCell,
