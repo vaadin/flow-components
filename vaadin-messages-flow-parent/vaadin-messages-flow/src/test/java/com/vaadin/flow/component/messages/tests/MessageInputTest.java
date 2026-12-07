@@ -25,6 +25,7 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageInputI18n;
+import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.dom.DomEvent;
@@ -156,6 +157,11 @@ class MessageInputTest {
 
         submitFromClient("foo");
         Assertions.assertNull(eventRef.get());
+    }
+
+    @Test
+    void implementsHasPrefix() {
+        Assertions.assertTrue(messageInput instanceof HasPrefix);
     }
 
     @Test
