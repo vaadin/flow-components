@@ -8,6 +8,9 @@
  */
 package com.vaadin.addon.spreadsheet.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.vaadin.addon.spreadsheet.client.CopyPasteTextBox.CopyPasteHandler;
 
 /**
@@ -22,6 +25,7 @@ import com.vaadin.addon.spreadsheet.client.CopyPasteTextBox.CopyPasteHandler;
 public class CopyPasteHandlerImpl implements CopyPasteHandler {
 
     private SheetWidget sheetWidget;
+    private String lastCopiedText;
 
     public CopyPasteHandlerImpl(SheetWidget sheetWidget) {
         this.sheetWidget = sheetWidget;
@@ -29,7 +33,10 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
 
     @Override
     public void onPaste(String text) {
-        sheetWidget.getSheetHandler().onSheetPaste(text);
+        boolean internalCopy = lastCopiedText != null
+                && lastCopiedText.equals(text);
+        lastCopiedText = null;
+        sheetWidget.getSheetHandler().onSheetPaste(text, internalCopy);
     }
 
     @Override
@@ -53,6 +60,13 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
             int yMin = sheetWidget.getSelectionTopRow();
             int yMax = sheetWidget.getSelectionBottomRow();
 
+            List<Integer> visibleColumns = new ArrayList<>();
+            for (int col = xMin; col <= xMax; col++) {
+                if (!sheetWidget.getSheetHandler().isColumnHidden(col)) {
+                    visibleColumns.add(col);
+                }
+            }
+
             StringBuilder sb = new StringBuilder();
 
             boolean firstRow = true;
@@ -61,10 +75,7 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
                     continue;
                 }
                 boolean firstColumn = true;
-                for (int col = xMin; col <= xMax; col++) {
-                    if (sheetWidget.getSheetHandler().isColumnHidden(col)) {
-                        continue;
-                    }
+                for (int col : visibleColumns) {
                     if (firstColumn) {
                         if (!firstRow) {
                             sb.append("\n");
@@ -82,8 +93,10 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
             }
 
             String result = sb.toString();
+            lastCopiedText = result;
             return result;
         }
+        lastCopiedText = null;
         return "non-continous selection, can't copy";
     }
 

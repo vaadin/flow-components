@@ -441,8 +441,8 @@ public class SpreadsheetServerRpcImpl
     }
 
     @Override
-    public void onPaste(String text) {
-        call(onPasteCallback, text);
+    public void onPaste(String text, boolean internalCopy) {
+        call(onPasteCallback, text, internalCopy);
     }
 
     @Override

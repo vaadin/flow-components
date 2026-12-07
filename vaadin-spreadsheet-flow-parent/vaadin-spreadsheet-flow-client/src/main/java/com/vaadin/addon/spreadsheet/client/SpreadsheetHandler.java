@@ -264,7 +264,19 @@ public interface SpreadsheetHandler extends GroupingHandler {
      * @param text
      *            the text
      */
-    public void onPaste(String text);
+    public default void onPaste(String text) {
+        onPaste(text, false);
+    }
+
+    /**
+     * Client pasted text at current selection.
+     *
+     * @param text
+     *            the text
+     * @param internalCopy
+     *            whether the text came from a spreadsheet copy operation
+     */
+    public void onPaste(String text, boolean internalCopy);
 
     /**
      * Called after successful cut operation; currently selected cells should be

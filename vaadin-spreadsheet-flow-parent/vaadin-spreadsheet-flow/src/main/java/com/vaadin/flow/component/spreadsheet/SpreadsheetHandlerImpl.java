@@ -254,7 +254,7 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
     }
 
     @Override
-    public void onPaste(String text) {
+    public void onPaste(String text, boolean internalCopy) {
         Workbook workbook = spreadsheet.getWorkbook();
         Sheet activesheet = workbook.getSheetAt(workbook.getActiveSheetIndex());
 
@@ -263,10 +263,19 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
 
         String[] lines;
         if (text.indexOf("\r\n") > -1) {
+            if (!internalCopy && text.endsWith("\r\n")) {
+                text = text.substring(0, text.length() - 2);
+            }
             lines = text.split("\r\n", -1);
         } else if (text.indexOf("\n") > -1) {
+            if (!internalCopy && text.endsWith("\n")) {
+                text = text.substring(0, text.length() - 1);
+            }
             lines = text.split("\n", -1);
         } else {
+            if (!internalCopy && text.endsWith("\r")) {
+                text = text.substring(0, text.length() - 1);
+            }
             lines = text.split("\r", -1);
         }
 
@@ -281,16 +290,26 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         int colIndex = selectedCellReference.getCol();
 
         List<Integer> targetRows = new ArrayList<>();
-        for (int row = rowIndex; targetRows.size() < pasteHeight; row++) {
+        for (int row = rowIndex; row < spreadsheet.getRows()
+                && targetRows.size() < pasteHeight; row++) {
             if (!spreadsheet.isRowHidden(row)) {
                 targetRows.add(row);
             }
         }
+        if (targetRows.size() < pasteHeight) {
+            throw new IllegalArgumentException(
+                    "Paste range exceeds the displayed spreadsheet rows");
+        }
         List<Integer> targetColumns = new ArrayList<>();
-        for (int col = colIndex; targetColumns.size() < pasteWidth; col++) {
+        for (int col = colIndex; col < spreadsheet.getColumns()
+                && targetColumns.size() < pasteWidth; col++) {
             if (!spreadsheet.isColumnHidden(col)) {
                 targetColumns.add(col);
             }
+        }
+        if (targetColumns.size() < pasteWidth) {
+            throw new IllegalArgumentException(
+                    "Paste range exceeds the displayed spreadsheet columns");
         }
         CellRangeAddress affectedRange = new CellRangeAddress(targetRows.get(0),
                 targetRows.get(pasteHeight - 1), targetColumns.get(0),

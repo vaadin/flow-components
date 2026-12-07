@@ -437,17 +437,57 @@ class ClipboardTest {
     }
 
     @Test
-    void paste_trailingEmptyRow_preservesVisibleRowCount() {
+    void paste_externalTrailingRecordTerminator_doesNotClearNextVisibleRow() {
         spreadsheet.createCell(2, 0, "original");
         spreadsheet.setRowHidden(1, true);
         spreadsheet.setSelection("A1");
 
-        paste("[\"X1\\n\"]");
+        pasteLegacy("[\"X1\\n\"]");
+
+        Assertions.assertEquals("X1", getCellValue("A1"));
+        Assertions.assertEquals("original", getCellValue("A3"));
+        Assertions.assertEquals("A1", spreadsheet.getCellSelectionManager()
+                .getSelectedCellRange().formatAsString());
+    }
+
+    @Test
+    void paste_internalTrailingEmptyRow_preservesVisibleRowCount() {
+        spreadsheet.createCell(2, 0, "original");
+        spreadsheet.setRowHidden(1, true);
+        spreadsheet.setSelection("A1");
+
+        paste("[\"X1\\n\"]", true);
 
         Assertions.assertEquals("X1", getCellValue("A1"));
         Assertions.assertEquals("", getCellValue("A3"));
         Assertions.assertEquals("A1:A3", spreadsheet.getCellSelectionManager()
                 .getSelectedCellRange().formatAsString());
+    }
+
+    @Test
+    void paste_hiddenTargetsBeyondDisplayedRows_rejectsPaste() {
+        spreadsheet.createCell(1, 0, "original");
+        spreadsheet.setRowHidden(2, true);
+        spreadsheet.setSheetMaxSize(3, 3);
+        spreadsheet.setSelection("A2");
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> paste("[\"first\\nsecond\"]"));
+
+        Assertions.assertEquals("original", getCellValue("A2"));
+    }
+
+    @Test
+    void paste_hiddenTargetsBeyondDisplayedColumns_rejectsPaste() {
+        spreadsheet.createCell(0, 1, "original");
+        spreadsheet.setColumnHidden(2, true);
+        spreadsheet.setSheetMaxSize(3, 3);
+        spreadsheet.setSelection("B1");
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> paste("[\"first\\tsecond\"]"));
+
+        Assertions.assertEquals("original", getCellValue("B1"));
     }
 
     @Test
@@ -568,7 +608,17 @@ class ClipboardTest {
     }
 
     private void paste(String clipboardContent) {
+        paste(clipboardContent, false);
+    }
+
+    private void pasteLegacy(String clipboardContent) {
         TestHelper.fireClientEvent(spreadsheet, "onPaste", clipboardContent);
+    }
+
+    private void paste(String clipboardContent, boolean internalCopy) {
+        String eventData = clipboardContent.substring(0,
+                clipboardContent.length() - 1) + "," + internalCopy + "]";
+        TestHelper.fireClientEvent(spreadsheet, "onPaste", eventData);
     }
 
     private void undo() {

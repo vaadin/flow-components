@@ -162,7 +162,11 @@ public class SpreadsheetEventListener
         } else if ("protectedCellWriteAttempted".equals(type)) {
             handler.protectedCellWriteAttempted();
         } else if ("onPaste".equals(type)) {
-            handler.onPaste(toStr(pars, 0));
+            if (pars != null && pars.size() > 1) {
+                handler.onPaste(toStr(pars, 0), toBool(pars, 1));
+            } else {
+                handler.onPaste(toStr(pars, 0));
+            }
         } else if ("clearSelectedCellsOnCut".equals(type)) {
             handler.clearSelectedCellsOnCut();
         } else if ("updateCellComment".equals(type)) {

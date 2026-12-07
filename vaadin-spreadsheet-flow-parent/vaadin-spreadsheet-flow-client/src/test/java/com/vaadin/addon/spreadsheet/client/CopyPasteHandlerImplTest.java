@@ -11,6 +11,8 @@ package com.vaadin.addon.spreadsheet.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +49,9 @@ class CopyPasteHandlerImplTest {
     void copy_visibleCells_preservesRowsAndColumns() {
         assertEquals("1:1\t1:2\t1:3\n2:1\t2:2\t2:3\n3:1\t3:2\t3:3",
                 handler.getClipboardText());
+        for (int col = 1; col <= 3; col++) {
+            verify(sheetHandler, times(1)).isColumnHidden(col);
+        }
     }
 
     @Test
@@ -77,6 +82,17 @@ class CopyPasteHandlerImplTest {
         when(widget.getCellValue(3, 3)).thenReturn(null);
 
         assertEquals("\t\n\t", handler.getClipboardText());
+    }
+
+    @Test
+    void paste_afterCopy_marksMatchingClipboardAsInternalOnce() {
+        String copiedText = handler.getClipboardText();
+
+        handler.onPaste(copiedText);
+        handler.onPaste(copiedText);
+
+        verify(sheetHandler).onSheetPaste(copiedText, true);
+        verify(sheetHandler).onSheetPaste(copiedText, false);
     }
 
     @Test
