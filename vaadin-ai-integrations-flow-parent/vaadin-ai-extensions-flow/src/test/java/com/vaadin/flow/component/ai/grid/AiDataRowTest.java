@@ -44,6 +44,62 @@ class AiDataRowTest {
                 row("name", "Carol", "amount", null)));
     }
 
+    // --- Equality ---
+
+    @Test
+    void equals_differentValue_notEqualWithDifferentHashCode() {
+        var row = new AiDataRow(row("name", "Alice", "amount", 10));
+        var otherRow = new AiDataRow(row("name", "Alice", "amount", 20));
+
+        Assertions.assertNotEquals(row, otherRow);
+        Assertions.assertNotEquals(row.hashCode(), otherRow.hashCode());
+    }
+
+    @Test
+    void equals_differentColumns_notEqual() {
+        var row = new AiDataRow(row("name", "Alice"));
+        var widerRow = new AiDataRow(row("name", "Alice", "city", "Turku"));
+
+        Assertions.assertNotEquals(row, widerRow);
+        Assertions.assertNotEquals(widerRow, row);
+    }
+
+    @Test
+    void equals_nullValueInDifferentColumn_notEqual() {
+        var row = new AiDataRow(row("name", "Alice", "note", null));
+        var otherRow = new AiDataRow(row("name", "Alice", "title", null));
+
+        Assertions.assertNotEquals(row, otherRow);
+    }
+
+    @Test
+    void equals_sameBinaryContent_equalWithSameHashCode() {
+        var row = new AiDataRow(row("photo", new byte[] { 1, 2, 3 }));
+        var otherRow = new AiDataRow(row("photo", new byte[] { 1, 2, 3 }));
+
+        Assertions.assertEquals(row, otherRow);
+        Assertions.assertEquals(row.hashCode(), otherRow.hashCode());
+    }
+
+    @Test
+    void equals_differentBinaryContent_notEqual() {
+        var row = new AiDataRow(row("photo", new byte[] { 1, 2, 3 }));
+        var otherRow = new AiDataRow(row("photo", new byte[] { 4, 5, 6 }));
+
+        Assertions.assertNotEquals(row, otherRow);
+    }
+
+    @Test
+    void equals_columnsInAnotherOrder_equalWithSameHashCode() {
+        var row = new AiDataRow(row("name", "Alice", "city", "Turku"));
+        var reorderedRow = new AiDataRow(row("city", "Turku", "name", "Alice"));
+
+        Assertions.assertEquals(row, reorderedRow);
+        Assertions.assertEquals(row.hashCode(), reorderedRow.hashCode());
+    }
+
+    // --- Rows in a grid ---
+
     @Test
     void fetchedAgain_rowsAreEqual() {
         var rows = fetchRows();
