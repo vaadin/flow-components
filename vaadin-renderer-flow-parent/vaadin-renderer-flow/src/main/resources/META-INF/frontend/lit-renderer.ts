@@ -79,7 +79,7 @@ const assignRenderer = (component: Component, rendererName: string, generate: Ge
  * @param propertyNamespace LitRenderer-specific namespace for properties.
  * @param appId The id of the application.
  */
-export const setCompiledLitRenderer = (
+_window.Vaadin.setCompiledLitRenderer = (
   component: Component,
   rendererName: string,
   template: (...args: any[]) => unknown,
@@ -109,7 +109,7 @@ export const setCompiledLitRenderer = (
  * @param propertyNamespace LitRenderer-specific namespace for properties.
  * Needed to avoid property name collisions between renderers.
  */
-export const setLitRenderer = (
+_window.Vaadin.setLitRenderer = (
   component: Component,
   rendererName: string,
   templateExpression: string,
@@ -156,7 +156,7 @@ export const setLitRenderer = (
  * @param rendererName The name of the renderer function
  * @param rendererId The rendererId of the function to be removed
  */
-export const unsetLitRenderer = (component: Component, rendererName: string, rendererId: string) => {
+_window.Vaadin.unsetLitRenderer = (component: Component, rendererName: string, rendererId: string) => {
   // The check for __rendererId property is necessary since the renderer function
   // may get overridden by another renderer, for example, by one coming from
   // vaadin-template-renderer. We don't want LitRenderer registration cleanup to
@@ -165,7 +165,3 @@ export const unsetLitRenderer = (component: Component, rendererName: string, ren
     component[rendererName] = undefined;
   }
 };
-
-_window.Vaadin.setCompiledLitRenderer = setCompiledLitRenderer;
-_window.Vaadin.setLitRenderer = setLitRenderer;
-_window.Vaadin.unsetLitRenderer = unsetLitRenderer;

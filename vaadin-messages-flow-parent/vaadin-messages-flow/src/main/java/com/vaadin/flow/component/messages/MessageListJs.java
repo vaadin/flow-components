@@ -17,74 +17,61 @@ package com.vaadin.flow.component.messages;
 
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
-import com.vaadin.flow.js.JsDefinitionImport;
 import com.vaadin.flow.js.JsExpression;
-import com.vaadin.flow.js.JsModuleInvokers;
+import com.vaadin.flow.js.JsInvokers;
 
 import tools.jackson.databind.node.ArrayNode;
 
 /**
- * The functions of the message list connector module that {@link MessageList}
- * calls, for
- * {@link com.vaadin.flow.component.page.Page#executeModuleJs(Class)}. The
- * module is loaded with the views that use the message list. Each method skips
- * the call if the message list element does not exist on the client.
+ * The JavaScript that {@link MessageList} runs on its element in the browser,
+ * for {@link Element#executeJs(Class)}.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
-@JsDefinitionImport(from = "./messageListConnector.js")
-interface MessageListConnectorJs extends JsModuleInvokers {
+interface MessageListJs extends JsInvokers {
 
     /**
      * Replaces all items of the message list.
      *
-     * @param list
-     *            the message list element
      * @param items
      *            the items
      * @param locale
      *            the language tag of the locale used to format the item times
      */
-    @JsExpression("if ($0) this.setItems($0, $1, $2)")
-    void setItems(Element list, ArrayNode items, String locale);
+    @JsExpression("window.Vaadin.Flow.messageListConnector.setItems(this, $0, $1)")
+    void setItems(ArrayNode items, String locale);
 
     /**
      * Adds items to the end of the message list.
      *
-     * @param list
-     *            the message list element
      * @param items
      *            the items to add
      * @param locale
      *            the language tag of the locale used to format the item times
      */
-    @JsExpression("if ($0) this.addItems($0, $1, $2)")
-    void addItems(Element list, ArrayNode items, String locale);
+    @JsExpression("window.Vaadin.Flow.messageListConnector.addItems(this, $0, $1)")
+    void addItems(ArrayNode items, String locale);
 
     /**
      * Replaces the text of an item.
      *
-     * @param list
-     *            the message list element
      * @param text
      *            the new text, or {@code null}
      * @param index
      *            the index of the item
      */
-    @JsExpression("if ($0) this.setItemText($0, $1, $2)")
-    void setItemText(Element list, String text, int index);
+    @JsExpression("window.Vaadin.Flow.messageListConnector.setItemText(this, $0, $1)")
+    void setItemText(String text, int index);
 
     /**
      * Appends text to the text of an item.
      *
-     * @param list
-     *            the message list element
      * @param text
      *            the text to append
      * @param index
      *            the index of the item
      */
-    @JsExpression("if ($0) this.appendItemText($0, $1, $2)")
-    void appendItemText(Element list, String text, int index);
+    @JsExpression("window.Vaadin.Flow.messageListConnector.appendItemText(this, $0, $1)")
+    void appendItemText(String text, int index);
 }

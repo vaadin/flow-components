@@ -85,7 +85,7 @@ export class ContextMenuTargetConnector {
   }
 }
 
-export function init(target: ContextMenuTarget): void {
+function init(target: ContextMenuTarget): void {
   // Init the connector only once for the target
   target.$contextMenuTargetConnector ??= new ContextMenuTargetConnector(target);
 }

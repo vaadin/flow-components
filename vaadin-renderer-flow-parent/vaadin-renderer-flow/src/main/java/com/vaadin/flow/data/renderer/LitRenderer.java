@@ -218,21 +218,18 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
             ArrayNode clientCallablesArray, String propertyNamespace) {
         assert container.getNode().isAttached() : "Container must be attached";
 
-        UI ui = getElementUI(container);
-        String appId = ui.getInternals().getAppId();
-        LitRendererConnectorJs connector = ui.getPage()
-                .executeModuleJs(LitRendererConnectorJs.class);
+        String appId = getElementUI(container).getInternals().getAppId();
 
         CompiledLitTemplate declaredTemplate = resolveTemplate();
         if (declaredTemplate != null) {
-            connector.setCompiledLitRenderer(container, rendererName,
-                    declaredTemplate, returnChannel, clientCallablesArray,
-                    propertyNamespace, appId);
+            container.executeJs(LitRendererJs.class).setCompiledLitRenderer(
+                    rendererName, declaredTemplate, returnChannel,
+                    clientCallablesArray, propertyNamespace, appId);
         } else {
             ContentSecurityPolicyViolationReporter.reportStringJavaScript();
-            connector.setLitRenderer(container, rendererName,
-                    templateExpression, returnChannel, clientCallablesArray,
-                    propertyNamespace, appId);
+            container.executeJs(LitRendererJs.class).setLitRenderer(
+                    rendererName, templateExpression, returnChannel,
+                    clientCallablesArray, propertyNamespace, appId);
         }
     }
 
@@ -352,16 +349,9 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
         }
 
         // Get the renderer function cleared when the LitRenderer is
-        // unregistered. A detached container gets a new client element, which
-        // has no renderer, when it is attached again.
-        registrations.add(() -> {
-            if (container.getNode().isAttached()) {
-                getElementUI(container).getPage()
-                        .executeModuleJs(LitRendererConnectorJs.class)
-                        .unsetLitRenderer(container, rendererName,
-                                propertyNamespace);
-            }
-        });
+        // unregistered
+        registrations.add(() -> container.executeJs(LitRendererJs.class)
+                .unsetLitRenderer(rendererName, propertyNamespace));
 
         return () -> registrations.forEach(Registration::remove);
     }

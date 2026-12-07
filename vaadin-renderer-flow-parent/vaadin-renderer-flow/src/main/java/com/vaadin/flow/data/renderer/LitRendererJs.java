@@ -15,19 +15,85 @@
  */
 package com.vaadin.flow.data.renderer;
 
+import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
 
+import tools.jackson.databind.node.ArrayNode;
+
 /**
- * The JavaScript that {@link ComponentRenderer} runs in the browser, for
- * {@link com.vaadin.flow.dom.Element#executeJs(Class)}. The functions that set
- * and remove a renderer are in {@link LitRendererConnectorJs}.
+ * The JavaScript that {@link LitRenderer} and {@link ComponentRenderer} run in
+ * the browser, for {@link com.vaadin.flow.dom.Element#executeJs(Class)}.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
 interface LitRendererJs extends JsInvokers {
+
+    /**
+     * Sets a renderer that compiles the template from a string. Called on the
+     * element that owns the renderer.
+     *
+     * @param rendererName
+     *            the name of the renderer property of the element, for example
+     *            {@code renderer}
+     * @param templateExpression
+     *            the content of the Lit template literal
+     * @param returnChannel
+     *            the channel through which the template calls the functions of
+     *            the renderer on the server
+     * @param clientCallables
+     *            the names of the functions of the renderer
+     * @param propertyNamespace
+     *            the prefix of the item properties of the renderer, which also
+     *            identifies the renderer
+     * @param appId
+     *            the id of the application
+     */
+    @JsExpression("window.Vaadin.setLitRenderer(this, $0, $1, $2, $3, $4, $5);")
+    void setLitRenderer(String rendererName, String templateExpression,
+            ReturnChannelRegistration returnChannel, ArrayNode clientCallables,
+            String propertyNamespace, String appId);
+
+    /**
+     * Sets a renderer that runs a template declared in the bundle. Called on
+     * the element that owns the renderer.
+     *
+     * @param rendererName
+     *            the name of the renderer property of the element, for example
+     *            {@code renderer}
+     * @param template
+     *            the declared template
+     * @param returnChannel
+     *            the channel through which the template calls the functions of
+     *            the renderer on the server
+     * @param clientCallables
+     *            the names of the functions of the renderer
+     * @param propertyNamespace
+     *            the prefix of the item properties of the renderer, which also
+     *            identifies the renderer
+     * @param appId
+     *            the id of the application
+     */
+    @JsExpression("window.Vaadin.setCompiledLitRenderer(this, $0, $1, $2, $3, $4, $5);")
+    void setCompiledLitRenderer(String rendererName,
+            CompiledLitTemplate template,
+            ReturnChannelRegistration returnChannel, ArrayNode clientCallables,
+            String propertyNamespace, String appId);
+
+    /**
+     * Removes the renderer, unless another renderer replaced it. Called on the
+     * element that owns the renderer.
+     *
+     * @param rendererName
+     *            the name of the renderer property of the element
+     * @param propertyNamespace
+     *            the prefix of the item properties of the renderer, which
+     *            identifies the renderer to remove
+     */
+    @JsExpression("window.Vaadin.unsetLitRenderer(this, $0, $1);")
+    void unsetLitRenderer(String rendererName, String propertyNamespace);
 
     /**
      * Patches the virtual container of a {@link ComponentRenderer}. Called on

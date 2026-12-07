@@ -130,14 +130,8 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
             targetBeforeOpenRegistration.remove();
             targetAttachRegistration.remove();
             targetDetachRegistration.remove();
-            // Called on the page, so that it runs before the target connector
-            // is installed again, if this method is called again in the same
-            // round trip
-            Element oldTarget = getTarget().getElement();
-            getTarget().getUI()
-                    .ifPresent(ui -> ui.getPage()
-                            .executeModuleJs(ContextMenuTargetConnectorJs.class)
-                            .removeConnector(oldTarget));
+            getTarget().getElement().executeJs(ContextMenuJs.class)
+                    .removeTargetConnector();
             cancelTargetJavascriptExecution();
         }
 
@@ -559,12 +553,9 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
     private void requestTargetJsExecutions() {
         if (target != null) {
             cancelTargetJavascriptExecution();
-            // When the target is not attached, onTargetAttach calls this
-            // again once it is
-            target.getUI()
-                    .ifPresent(ui -> targetJsRegistration = ui.getPage()
-                            .executeModuleJs(ContextMenuTargetConnectorJs.class)
-                            .init(target.getElement(), openOnEventName));
+            targetJsRegistration = target.getElement()
+                    .executeJs(ContextMenuJs.class)
+                    .initTargetConnector(openOnEventName);
         }
     }
 

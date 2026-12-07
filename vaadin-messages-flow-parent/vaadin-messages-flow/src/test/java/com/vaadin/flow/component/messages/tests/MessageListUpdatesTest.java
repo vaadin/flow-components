@@ -213,7 +213,7 @@ class MessageListUpdatesTest {
 
         // Expect the parameters to equal the items in the message list
         var parameterItems = (ArrayNode) invocation.getInvocation()
-                .getParameters().get(1);
+                .getParameters().getFirst();
         var expectedItems = JacksonUtils.listToJson(messageList.getItems());
         Assertions.assertTrue(
                 JacksonUtils.jsonEquals(expectedItems, parameterItems));
@@ -231,7 +231,7 @@ class MessageListUpdatesTest {
 
         // Expect the parameters to equal the provided items as JSON
         var parameterItems = (ArrayNode) invocation.getInvocation()
-                .getParameters().get(1);
+                .getParameters().getFirst();
         var expectedItems = JacksonUtils.listToJson(Arrays.asList(items));
         Assertions.assertTrue(
                 JacksonUtils.jsonEquals(expectedItems, parameterItems));
@@ -249,10 +249,10 @@ class MessageListUpdatesTest {
 
         // Expect the parameters to match the text and item index
         var parameters = invocation.getInvocation().getParameters();
-        Assertions.assertEquals(newText, parameters.get(1));
+        Assertions.assertEquals(newText, parameters.get(0));
         var expectedIndex = messageList.getItems().indexOf(item);
         Assertions.assertEquals(expectedIndex,
-                ((Number) parameters.get(2)).intValue());
+                ((Number) parameters.get(1)).intValue());
     }
 
     private void assertAppendItemTextUpdate(MessageListItem item,
@@ -268,10 +268,10 @@ class MessageListUpdatesTest {
 
         // Expect the parameters to match the text and item index
         var parameters = invocation.getInvocation().getParameters();
-        Assertions.assertEquals(appendedText, parameters.get(1));
+        Assertions.assertEquals(appendedText, parameters.get(0));
         var expectedIndex = messageList.getItems().indexOf(item);
         Assertions.assertEquals(expectedIndex,
-                ((Number) parameters.get(2)).intValue());
+                ((Number) parameters.get(1)).intValue());
     }
 
     private void assertNoUpdate() {
