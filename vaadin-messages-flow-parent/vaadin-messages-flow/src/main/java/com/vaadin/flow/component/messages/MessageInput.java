@@ -29,6 +29,7 @@ import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.internal.JacksonUtils;
@@ -52,7 +53,7 @@ import com.vaadin.flow.shared.Registration;
 @NpmPackage(value = "@vaadin/message-input", version = "25.4.0-rc1")
 public class MessageInput extends Component
         implements Focusable<MessageInput>, HasSize, HasStyle, HasEnabled,
-        HasTooltip, HasThemeVariant<MessageInputVariant> {
+        HasPrefix, HasTooltip, HasThemeVariant<MessageInputVariant> {
 
     private MessageInputI18n i18n;
 
