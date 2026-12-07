@@ -16,13 +16,17 @@
 package com.vaadin.flow.component.messages.tests;
 
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.Focusable;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageInputI18n;
 import com.vaadin.flow.component.shared.HasThemeVariant;
@@ -159,6 +163,18 @@ class MessageInputTest {
     }
 
     @Test
+    void setHeaderComponent_getHeaderComponent() {
+        assertSlotComponent(MessageInput::getHeaderComponent,
+                MessageInput::setHeaderComponent, "header");
+    }
+
+    @Test
+    void setFooterComponent_getFooterComponent() {
+        assertSlotComponent(MessageInput::getFooterComponent,
+                MessageInput::setFooterComponent, "footer");
+    }
+
+    @Test
     void implementsHasTooltip() {
         Assertions.assertTrue(messageInput instanceof HasTooltip);
     }
@@ -174,6 +190,32 @@ class MessageInputTest {
     void implementsHasThemeVariant() {
         Assertions.assertTrue(
                 HasThemeVariant.class.isAssignableFrom(MessageInput.class));
+    }
+
+    private void assertSlotComponent(Function<MessageInput, Component> getter,
+            BiConsumer<MessageInput, Component> setter, String slotName) {
+        Assertions.assertNull(getter.apply(messageInput));
+
+        var first = new Div();
+        setter.accept(messageInput, first);
+        Assertions.assertSame(first, getter.apply(messageInput));
+        Assertions.assertEquals(messageInput.getElement(),
+                first.getElement().getParent());
+        Assertions.assertEquals(slotName,
+                first.getElement().getAttribute("slot"));
+
+        var second = new Div();
+        setter.accept(messageInput, second);
+        Assertions.assertSame(second, getter.apply(messageInput));
+        Assertions.assertEquals(slotName,
+                second.getElement().getAttribute("slot"));
+        Assertions.assertNull(first.getElement().getParent());
+        Assertions.assertNull(first.getElement().getAttribute("slot"));
+
+        setter.accept(messageInput, null);
+        Assertions.assertNull(getter.apply(messageInput));
+        Assertions.assertNull(second.getElement().getParent());
+        Assertions.assertNull(second.getElement().getAttribute("slot"));
     }
 
     private void submitFromClient(String value) {

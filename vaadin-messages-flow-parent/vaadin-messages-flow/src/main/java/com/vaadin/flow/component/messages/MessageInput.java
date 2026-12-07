@@ -31,6 +31,7 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
+import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
 
@@ -53,6 +54,9 @@ import com.vaadin.flow.shared.Registration;
 public class MessageInput extends Component
         implements Focusable<MessageInput>, HasSize, HasStyle, HasEnabled,
         HasTooltip, HasThemeVariant<MessageInputVariant> {
+
+    private static final String HEADER_SLOT_NAME = "header";
+    private static final String FOOTER_SLOT_NAME = "footer";
 
     private MessageInputI18n i18n;
 
@@ -204,5 +208,56 @@ public class MessageInput extends Component
         this.i18n = Objects.requireNonNull(i18n,
                 "The i18n object should not be null");
         getElement().setPropertyJson("i18n", JacksonUtils.beanToJson(i18n));
+    }
+
+    /**
+     * Gets the component in the header of the message input.
+     *
+     * @return the header component, or {@code null} if none is set
+     * @see #setHeaderComponent(Component)
+     */
+    public Component getHeaderComponent() {
+        return SlotUtils.getChildInSlot(this, HEADER_SLOT_NAME);
+    }
+
+    /**
+     * Sets a component to display in the header of the message input, above the
+     * text area and the Send button. Use it, for example, to show attachments
+     * that are about to be sent with the message. Setting a new component
+     * replaces the previous one.
+     * <p>
+     * Passing {@code null} removes the current header component. By default,
+     * there is no header component.
+     *
+     * @param component
+     *            the header component, or {@code null} to remove it
+     */
+    public void setHeaderComponent(Component component) {
+        SlotUtils.setSlot(this, HEADER_SLOT_NAME, component);
+    }
+
+    /**
+     * Gets the component in the footer of the message input.
+     *
+     * @return the footer component, or {@code null} if none is set
+     * @see #setFooterComponent(Component)
+     */
+    public Component getFooterComponent() {
+        return SlotUtils.getChildInSlot(this, FOOTER_SLOT_NAME);
+    }
+
+    /**
+     * Sets a component to display in the footer of the message input, below the
+     * text area and the Send button. Use it, for example, to show a hint or
+     * extra actions. Setting a new component replaces the previous one.
+     * <p>
+     * Passing {@code null} removes the current footer component. By default,
+     * there is no footer component.
+     *
+     * @param component
+     *            the footer component, or {@code null} to remove it
+     */
+    public void setFooterComponent(Component component) {
+        SlotUtils.setSlot(this, FOOTER_SLOT_NAME, component);
     }
 }
