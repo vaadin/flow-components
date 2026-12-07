@@ -29,6 +29,7 @@ import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageInputI18n;
+import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.dom.DomEvent;
@@ -172,6 +173,11 @@ class MessageInputTest {
     void setFooterComponent_getFooterComponent() {
         assertSlotComponent(MessageInput::getFooterComponent,
                 MessageInput::setFooterComponent, "footer");
+    }
+
+    @Test
+    void implementsHasPrefix() {
+        Assertions.assertTrue(messageInput instanceof HasPrefix);
     }
 
     @Test
