@@ -18,6 +18,7 @@ package com.vaadin.flow.component.textfield.tests;
 import org.junit.Assert;
 import org.junit.Test;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
 
 import com.vaadin.flow.component.textfield.testbench.TextFieldElement;
 import com.vaadin.flow.testutil.TestPath;
@@ -37,7 +38,12 @@ public class ShortcutValueIT extends AbstractComponentIT {
         SendKeysHelper.sendKeys(getDriver(), Keys.CONTROL, Keys.ALT, "s");
 
         TestBenchElement value = $(TestBenchElement.class).id("value");
-        waitUntil(driver -> "typed".equals(value.getText()));
+        try {
+            waitUntil(driver -> "typed".equals(value.getText()));
+        } catch (TimeoutException e) {
+            Assert.assertEquals("The shortcut should see the typed value",
+                    "typed", value.getText());
+        }
         Assert.assertTrue("The text field should keep the focus",
                 textField.hasAttribute("focused"));
     }
