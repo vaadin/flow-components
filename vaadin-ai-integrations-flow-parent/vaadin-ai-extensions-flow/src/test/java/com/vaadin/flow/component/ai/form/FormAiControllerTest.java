@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mockito;
 import org.slf4j.event.Level;
 
@@ -61,12 +60,12 @@ import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
 import com.vaadin.flow.internal.nodefeature.VirtualChildrenList;
 import com.vaadin.flow.js.JsCall;
+import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.pro.licensechecker.BuildType;
 import com.vaadin.pro.licensechecker.Capabilities;
 import com.vaadin.pro.licensechecker.LicenseChecker;
-import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.node.ObjectNode;
 
@@ -247,21 +246,11 @@ class FormAiControllerTest {
             Assertions.assertTrue(isUsageReported());
         }
 
-        private static boolean isUsageReported() {
-            return UsageStatistics.getEntries().anyMatch(entry -> entry
-                    .getName().equals("flow-components/FormAiController"));
-        }
-    }
-
-    @Nested
-    class LicenseCheck {
-
-        // Provides the development-mode service the check runs in
-        @RegisterExtension
-        MockUIExtension ui = new MockUIExtension();
-
         @Test
         void constructionChecksTheLicense() {
+            // The check is skipped without a current development-mode service
+            VaadinService.setCurrent(Mockito.mock(VaadinService.class,
+                    Mockito.RETURNS_DEEP_STUBS));
             try (var licenseChecker = Mockito
                     .mockStatic(LicenseChecker.class)) {
                 new FormAiController(new Div(new TestField()));
@@ -274,7 +263,14 @@ class FormAiControllerTest {
                                 Mockito.any(), Mockito.any(Capabilities.class),
                                 Mockito.<BuildType> isNull()),
                         Mockito.times(2));
+            } finally {
+                VaadinService.setCurrent(null);
             }
+        }
+
+        private static boolean isUsageReported() {
+            return UsageStatistics.getEntries().anyMatch(entry -> entry
+                    .getName().equals("flow-components/FormAiController"));
         }
     }
 
