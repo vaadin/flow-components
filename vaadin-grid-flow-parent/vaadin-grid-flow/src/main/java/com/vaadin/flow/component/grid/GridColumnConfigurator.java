@@ -99,6 +99,8 @@ public class GridColumnConfigurator extends Component
 
     private final BeforeClientResponseAction itemsUpdate = new BeforeClientResponseAction(
             this, this::updateItems);
+    private final BeforeClientResponseAction targetUpdate = new BeforeClientResponseAction(
+            this, this::updateTarget);
 
     private Grid<?> grid;
     private Registration gridRegistration;
@@ -119,6 +121,8 @@ public class GridColumnConfigurator extends Component
                 .addEventDataPath(EVENT_KEYS).addEventDataPath(EVENT_HIDDEN)
                 .synchronizeProperty(ITEMS_PROPERTY);
         itemsUpdate.schedule();
+        // Flow creates a new element for the configurator on each attach
+        addAttachListener(event -> targetUpdate.schedule());
     }
 
     /**
@@ -162,9 +166,12 @@ public class GridColumnConfigurator extends Component
                     grid.addColumnReorderListener(event -> {
                         columnOrder = new ArrayList<>(event.getColumns());
                         itemsUpdate.schedule();
-                    }));
+                    }),
+                    grid.addAttachListener(event -> targetUpdate.schedule()),
+                    grid.addDetachListener(event -> targetUpdate.schedule()));
         }
         itemsUpdate.schedule();
+        targetUpdate.schedule();
     }
 
     /**
@@ -325,6 +332,46 @@ public class GridColumnConfigurator extends Component
     }
 
     /**
+     * Gets whether the menu buttons for the options of the columns are shown.
+     *
+     * @return {@code true} if the column options are shown, {@code false}
+     *         otherwise
+     */
+    public boolean isColumnOptionsVisible() {
+        return getElement().getProperty("columnOptionsVisible", false);
+    }
+
+    /**
+     * Sets whether to show a menu button for each listed column. The menu has
+     * the options that the grid lets the user use for the column:
+     * <ul>
+     * <li>moving the column, when the grid
+     * {@link Grid#setColumnReorderingAllowed(boolean) allows column
+     * reordering}</li>
+     * <li>resizing the column, when the column is
+     * {@link Column#setResizable(boolean) resizable}</li>
+     * <li>freezing and unfreezing the column, when the column is
+     * {@link Column#setFreezable(boolean) freezable}</li>
+     * </ul>
+     * A column that has none of these options gets no menu button.
+     * <p>
+     * To react when the user uses an option, use
+     * {@link Grid#addColumnReorderListener(com.vaadin.flow.component.ComponentEventListener)},
+     * {@link Grid#addColumnResizeListener(com.vaadin.flow.component.ComponentEventListener)}
+     * and
+     * {@link Grid#addColumnFreezeListener(com.vaadin.flow.component.ComponentEventListener)}.
+     * <p>
+     * By default, the column options are not shown.
+     *
+     * @param columnOptionsVisible
+     *            {@code true} to show the column options, {@code false} to hide
+     *            them
+     */
+    public void setColumnOptionsVisible(boolean columnOptionsVisible) {
+        getElement().setProperty("columnOptionsVisible", columnOptionsVisible);
+    }
+
+    /**
      * Gets the internationalization object previously set for this component.
      * <p>
      * NOTE: Updating the instance that is returned from this method will not
@@ -363,6 +410,13 @@ public class GridColumnConfigurator extends Component
             grid.setColumnsVisibleFromClient(columnIds, !hidden.booleanValue());
         }
         itemsUpdate.schedule();
+    }
+
+    private void updateTarget() {
+        var target = grid != null && grid.isAttached() ? grid.getElement()
+                : null;
+        getElement().executeJs(GridColumnConfiguratorJs.class)
+                .setTarget(target);
     }
 
     private void updateItems() {

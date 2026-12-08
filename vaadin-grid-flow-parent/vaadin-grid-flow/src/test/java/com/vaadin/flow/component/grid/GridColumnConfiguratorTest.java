@@ -185,6 +185,72 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setColumnOptionsVisible_isColumnOptionsVisible() {
+        Assertions.assertFalse(configurator.isColumnOptionsVisible());
+
+        configurator.setColumnOptionsVisible(true);
+        Assertions.assertTrue(configurator.isColumnOptionsVisible());
+        Assertions.assertTrue(configurator.getElement()
+                .getProperty("columnOptionsVisible", false));
+
+        configurator.setColumnOptionsVisible(false);
+        Assertions.assertFalse(configurator.isColumnOptionsVisible());
+    }
+
+    @Test
+    void attach_gridElementSetAsTarget() {
+        Assertions.assertEquals(List.of(grid.getElement()), getTargets());
+    }
+
+    @Test
+    void reattach_gridElementSetAsTargetAgain() {
+        getTargets();
+
+        ui.remove(configurator);
+        ui.add(configurator);
+        Assertions.assertEquals(List.of(grid.getElement()), getTargets());
+    }
+
+    @Test
+    void reattachGrid_gridElementSetAsTargetAgain() {
+        getTargets();
+
+        ui.remove(grid);
+        ui.add(grid);
+        Assertions.assertEquals(List.of(grid.getElement()), getTargets());
+    }
+
+    @Test
+    void detachGrid_targetCleared() {
+        getTargets();
+
+        ui.remove(grid);
+        var targets = getTargets();
+        Assertions.assertEquals(1, targets.size());
+        Assertions.assertNull(targets.get(0));
+    }
+
+    @Test
+    void replaceGrid_newGridElementSetAsTarget() {
+        getTargets();
+
+        var otherGrid = new Grid<String>();
+        ui.add(otherGrid);
+        configurator.setGrid(otherGrid);
+        Assertions.assertEquals(List.of(otherGrid.getElement()), getTargets());
+    }
+
+    @Test
+    void removeGrid_targetCleared() {
+        getTargets();
+
+        configurator.setGrid(null);
+        var targets = getTargets();
+        Assertions.assertEquals(1, targets.size());
+        Assertions.assertNull(targets.get(0));
+    }
+
+    @Test
     void setI18n_getI18n() {
         Assertions.assertNull(configurator.getI18n());
 
@@ -552,6 +618,17 @@ class GridColumnConfiguratorTest {
         fireItemsVisibilityChange(true, List.of(emailKey));
 
         Assertions.assertTrue(emailColumn.isVisible());
+    }
+
+    /**
+     * Gets the grid elements that were set as the target of the client-side
+     * configurator since the last call.
+     */
+    private List<Object> getTargets() {
+        return ui
+                .dumpJsCalls(configurator.getElement(),
+                        GridColumnConfiguratorJs.class)
+                .stream().map(call -> call.arguments().get(0)).toList();
     }
 
     private void assertItems(String... expected) {
