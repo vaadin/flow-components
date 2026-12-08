@@ -4827,6 +4827,23 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     /**
+     * Adds a column freeze listener to this component. The listener is notified
+     * when the user freezes or unfreezes columns, which the user can only do
+     * for a column that is {@link Column#setFreezable(boolean) freezable}.
+     *
+     * @param listener
+     *            the listener to add, not {@code null}
+     * @return a handle that can be used for removing the listener
+     * @since 25.5
+     */
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public Registration addColumnFreezeListener(
+            ComponentEventListener<ColumnFreezeEvent<T>> listener) {
+        return addListener(ColumnFreezeEvent.class,
+                (ComponentEventListener) Objects.requireNonNull(listener));
+    }
+
+    /**
      * Adds a column visibility change listener to this component. The listener
      * is notified when the user shows or hides columns, and when the visibility
      * of a column changes on the server side, for example with

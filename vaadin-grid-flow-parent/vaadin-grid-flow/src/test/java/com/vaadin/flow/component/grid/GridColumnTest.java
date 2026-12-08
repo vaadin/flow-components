@@ -34,8 +34,11 @@ import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.data.renderer.IconRenderer;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.data.renderer.Renderer;
+import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.function.SerializableComparator;
 import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
 import com.vaadin.flow.signals.BindingActiveException;
 import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.MockUIExtension;
@@ -488,6 +491,24 @@ class GridColumnTest {
 
         firstColumn.setFreezable(false);
         Assertions.assertFalse(firstColumn.isFreezable());
+    }
+
+    @Test
+    void userFreezesColumns_eventFiredWithColumns() {
+        var events = new ArrayList<ColumnFreezeEvent<String>>();
+        grid.addColumnFreezeListener(events::add);
+
+        var data = JacksonUtils.createObjectNode();
+        data.putArray("event.detail.columns").add(secondColumn.getInternalId())
+                .add("unknown");
+        grid.getElement().getNode().getFeature(ElementListenerMap.class)
+                .fireEvent(new DomEvent(grid.getElement(),
+                        "column-freeze-columns", data));
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertTrue(events.get(0).isFromClient());
+        Assertions.assertEquals(List.of(secondColumn),
+                events.get(0).getColumns());
     }
 
     @Test

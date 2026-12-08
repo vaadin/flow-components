@@ -589,6 +589,30 @@ export class GridConnector {
       );
     });
 
+    grid.addEventListener('column-freeze', (e) => {
+      const { column } = e.detail;
+
+      // The server reads the frozen state of the columns on these events
+      grid._columnTree
+        .flat()
+        .filter((col) => column.contains(col))
+        .forEach((col) => {
+          col.dispatchEvent(new CustomEvent('frozen-changed'));
+          col.dispatchEvent(new CustomEvent('frozen-to-end-changed'));
+        });
+
+      const columns = grid._columnTree
+        .at(-1)!
+        .filter((col) => col._flowId && column.contains(col))
+        .map((col) => col._flowId);
+
+      grid.dispatchEvent(
+        new CustomEvent('column-freeze-columns', {
+          detail: { columns }
+        })
+      );
+    });
+
     grid.addEventListener('cell-focus', (e) => {
       const eventContext = grid.getEventContext(e);
       const { section } = eventContext;

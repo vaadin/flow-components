@@ -53,6 +53,33 @@ describe('grid connector - column events', () => {
     });
   });
 
+  describe('column-freeze', () => {
+    it('should dispatch the frozen state events on the frozen column', () => {
+      const frozenSpy = sinon.spy();
+      const frozenToEndSpy = sinon.spy();
+      const otherSpy = sinon.spy();
+      columns[0].addEventListener('frozen-changed', frozenSpy);
+      columns[0].addEventListener('frozen-to-end-changed', frozenToEndSpy);
+      columns[1].addEventListener('frozen-changed', otherSpy);
+
+      grid.dispatchEvent(new CustomEvent('column-freeze', { detail: { column: columns[0] } }));
+
+      expect(frozenSpy.calledOnce).to.be.true;
+      expect(frozenToEndSpy.calledOnce).to.be.true;
+      expect(otherSpy.called).to.be.false;
+    });
+
+    it('should dispatch column-freeze-columns on the grid with the frozen column ids', () => {
+      const spy = sinon.spy();
+      grid.addEventListener('column-freeze-columns' as any, spy);
+
+      grid.dispatchEvent(new CustomEvent('column-freeze', { detail: { column: columns[1] } }));
+
+      expect(spy.calledOnce).to.be.true;
+      expect(spy.firstCall.args[0].detail.columns).to.deep.equal(['col1']);
+    });
+  });
+
   describe('column-reorder', () => {
     it('should dispatch column-reorder-all-columns with ordered column ids', () => {
       const spy = sinon.spy();

@@ -137,6 +137,7 @@ declare global {
 
 declare module '@vaadin/grid/src/vaadin-grid-mixin.js' {
   interface GridCustomEventMap<TItem> {
+    'column-freeze': CustomEvent<{ column: GridColumn<TItem> }>;
     'row-activate': GridCellActivateEvent<TItem>;
     'vaadin-context-menu-before-open': CustomEvent<{ key: string; columnId: string }>;
   }
