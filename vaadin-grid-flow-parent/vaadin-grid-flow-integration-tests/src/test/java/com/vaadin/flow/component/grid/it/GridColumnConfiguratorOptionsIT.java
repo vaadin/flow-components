@@ -108,6 +108,41 @@ public class GridColumnConfiguratorOptionsIT extends AbstractComponentIT {
     }
 
     @Test
+    public void moveColumn_columnsReorderedOnServer() {
+        configurator.selectColumnOption("Email", "Move right");
+        waitUntil(driver -> !reorderLog.getText().isEmpty());
+
+        $("button").id("log-column-order").click();
+
+        Assert.assertEquals("firstName, lastName, age, email",
+                $("div").id("column-order-log").getText());
+    }
+
+    @Test
+    public void moveColumn_reattachGrid_orderKept() {
+        configurator.selectColumnOption("Email", "Move right");
+        waitUntil(driver -> !reorderLog.getText().isEmpty());
+
+        reattachGrid();
+
+        assertHeaders("First name", "Last name", "Age", "Email");
+        Assert.assertEquals(
+                List.of("Name", "First name", "Last name", "Age", "Email"),
+                configurator.getColumnNames());
+    }
+
+    @Test
+    public void freezeColumn_reattachGrid_columnStaysAtStart() {
+        configurator.selectColumnOption("Email", "Freeze to left");
+        waitUntil(driver -> !freezeLog.getText().isEmpty());
+
+        reattachGrid();
+
+        assertHeaders("Email", "First name", "Last name", "Age");
+        Assert.assertTrue(grid.getHeaderCell(1, 0).hasAttribute("frozen"));
+    }
+
+    @Test
     public void growColumn_widthUpdatedOnServer() {
         configurator.selectColumnOption("First name", "Grow");
 
@@ -178,6 +213,14 @@ public class GridColumnConfiguratorOptionsIT extends AbstractComponentIT {
 
         waitUntil(driver -> configurator.getColumnCheckbox("Name").$("input")
                 .first().isFocused());
+    }
+
+    private void reattachGrid() {
+        var toggle = $("button").id("toggle-grid");
+        toggle.click();
+        waitUntil(driver -> !$(GridElement.class).exists());
+        toggle.click();
+        grid = $(GridElement.class).waitForFirst();
     }
 
     private void assertHeaders(String... expected) {

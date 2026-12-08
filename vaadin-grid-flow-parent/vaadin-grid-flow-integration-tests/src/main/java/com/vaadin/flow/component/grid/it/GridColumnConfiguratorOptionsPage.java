@@ -83,7 +83,24 @@ public class GridColumnConfiguratorOptionsPage extends Div {
                         + ", frozenToEnd=" + column.isFrozenToEnd())
                 .collect(Collectors.joining("; "))));
 
+        var columnOrderLog = new Div();
+        columnOrderLog.setId("column-order-log");
+        var logColumnOrder = new NativeButton("Log column order",
+                event -> columnOrderLog.setText(
+                        grid.getColumns().stream().map(Grid.Column::getKey)
+                                .collect(Collectors.joining(", "))));
+        logColumnOrder.setId("log-column-order");
+
+        var toggleGrid = new NativeButton("Detach or attach grid", event -> {
+            if (grid.isAttached()) {
+                remove(grid);
+            } else {
+                addComponentAtIndex(1, grid);
+            }
+        });
+        toggleGrid.setId("toggle-grid");
+
         add(configurator, grid, reorderLog, resizeLog, freezeLog,
-                focusConfigurator);
+                columnOrderLog, focusConfigurator, logColumnOrder, toggleGrid);
     }
 }
