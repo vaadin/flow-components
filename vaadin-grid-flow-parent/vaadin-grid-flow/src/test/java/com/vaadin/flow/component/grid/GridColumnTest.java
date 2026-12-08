@@ -36,6 +36,8 @@ import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.function.SerializableComparator;
 import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.signals.BindingActiveException;
+import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.MockUIExtension;
 
 class GridColumnTest {
@@ -473,6 +475,43 @@ class GridColumnTest {
 
         firstColumn.setHideable(true);
         Assertions.assertTrue(firstColumn.isHideable());
+    }
+
+    @Test
+    void bindVisibleWithWriteCallback_signalChanges_visibilityUpdated() {
+        var visibleSignal = new ValueSignal<>(false);
+        ui.add(grid);
+        firstColumn.bindVisible(visibleSignal, visibleSignal::set);
+        Assertions.assertFalse(firstColumn.isVisible());
+
+        visibleSignal.set(true);
+        Assertions.assertTrue(firstColumn.isVisible());
+    }
+
+    @Test
+    void bindVisibleWithWriteCallback_setVisible_throws() {
+        var visibleSignal = new ValueSignal<>(true);
+        ui.add(grid);
+        firstColumn.bindVisible(visibleSignal, visibleSignal::set);
+
+        Assertions.assertThrows(BindingActiveException.class,
+                () -> firstColumn.setVisible(false));
+    }
+
+    @Test
+    void bindVisibleWithWriteCallback_nullCallback_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> firstColumn.bindVisible(new ValueSignal<>(true), null));
+    }
+
+    @Test
+    void bindVisibleWithWriteCallback_bindAgain_throws() {
+        var visibleSignal = new ValueSignal<>(true);
+        ui.add(grid);
+        firstColumn.bindVisible(visibleSignal, visibleSignal::set);
+
+        Assertions.assertThrows(BindingActiveException.class,
+                () -> firstColumn.bindVisible(visibleSignal));
     }
 
     private void assertEqualColumnClasses(Class columnClass, Class compareTo) {

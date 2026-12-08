@@ -451,6 +451,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         private String label;
         private boolean hideable = true;
         private boolean visibleBound;
+        private SerializableConsumer<Boolean> visibleWriteCallback;
 
         private Component editorComponent;
         private EditorRenderer<T> editorRenderer;
@@ -576,6 +577,35 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             return binding;
         }
 
+        /**
+         * Binds the visibility of this column to the given signal. The binding
+         * is two-way: signal changes update the visibility of the column, and
+         * when the user shows or hides the column, for example with a
+         * {@link GridColumnConfigurator}, the write callback is invoked with
+         * the new visibility.
+         * <p>
+         * A column whose visibility is bound with {@link #bindVisible(Signal)}
+         * instead cannot be shown or hidden by the user.
+         *
+         * @param visibleSignal
+         *            the signal to bind, not {@code null}
+         * @param writeCallback
+         *            the callback to propagate visibility changes back, not
+         *            {@code null}
+         * @return a {@link SignalBinding} that can be used to register
+         *         {@link SignalBinding#onChange(com.vaadin.flow.function.SerializableConsumer)
+         *         onChange} callbacks
+         * @since 25.5
+         */
+        public SignalBinding<Boolean> bindVisible(Signal<Boolean> visibleSignal,
+                SerializableConsumer<Boolean> writeCallback) {
+            Objects.requireNonNull(writeCallback,
+                    "Write callback cannot be null");
+            var binding = bindVisible(visibleSignal);
+            visibleWriteCallback = writeCallback;
+            return binding;
+        }
+
         private void visibilityChanged(boolean visible) {
             if (visible) {
                 getGrid().refreshViewport();
@@ -584,14 +614,38 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         }
 
         /**
+         * Shows or hides this column on request of the user, if the user can
+         * show and hide it.
+         *
+         * @param visible
+         *            the requested visibility
+         * @return {@code true} if the visibility changed, {@code false}
+         *         otherwise
+         */
+        boolean setVisibleFromClient(boolean visible) {
+            if (!isUserHideable()) {
+                return false;
+            }
+            if (!visibleBound) {
+                return applyVisible(visible);
+            }
+            boolean wasVisible = isVisible();
+            if (visible != wasVisible) {
+                visibleWriteCallback.accept(visible);
+            }
+            return isVisible() != wasVisible;
+        }
+
+        /**
          * Gets whether the user can show and hide this column. The user cannot
-         * change a visibility that is bound to a signal.
+         * change a visibility that is bound to a signal without a write
+         * callback.
          *
          * @return {@code true} if the user can show and hide this column,
          *         {@code false} otherwise
          */
         boolean isUserHideable() {
-            return hideable && !visibleBound;
+            return hideable && (!visibleBound || visibleWriteCallback != null);
         }
 
         /**
@@ -4755,8 +4809,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     void setColumnsVisibleFromClient(Collection<String> columnIds,
             boolean visible) {
         var changedColumns = columnIds.stream().map(idToColumnMap::get)
-                .filter(column -> column != null && column.isUserHideable()
-                        && column.applyVisible(visible))
+                .filter(column -> column != null
+                        && column.setVisibleFromClient(visible))
                 .toList();
         if (!changedColumns.isEmpty()) {
             fireEvent(new ColumnVisibilityChangeEvent<>(this, true,

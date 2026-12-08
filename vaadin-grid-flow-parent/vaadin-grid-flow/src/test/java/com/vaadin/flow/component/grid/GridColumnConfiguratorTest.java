@@ -334,6 +334,67 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void columnVisibilityBoundWithWriteCallback_itemHidingEnabled() {
+        var visibleSignal = new ValueSignal<>(true);
+        emailColumn.bindVisible(visibleSignal, visibleSignal::set);
+
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void userHidesColumnBoundWithWriteCallback_signalUpdated() {
+        var visibleSignal = new ValueSignal<>(true);
+        emailColumn.bindVisible(visibleSignal, visibleSignal::set);
+
+        fireItemsVisibilityChange(true, "Email");
+
+        Assertions.assertFalse(visibleSignal.peek());
+        Assertions.assertFalse(emailColumn.isVisible());
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertEquals(List.of(emailColumn),
+                events.get(0).getColumns());
+        assertItems("Name", "Email hidden", "City");
+    }
+
+    @Test
+    void userShowsColumnBoundWithWriteCallback_signalUpdated() {
+        var visibleSignal = new ValueSignal<>(false);
+        emailColumn.bindVisible(visibleSignal, visibleSignal::set);
+
+        fireItemsVisibilityChange(false, "Email");
+
+        Assertions.assertTrue(visibleSignal.peek());
+        Assertions.assertTrue(emailColumn.isVisible());
+    }
+
+    @Test
+    void writeCallbackKeepsSignal_userHidesColumn_columnStaysVisible() {
+        var visibleSignal = new ValueSignal<>(true);
+        var requests = new ArrayList<Boolean>();
+        emailColumn.bindVisible(visibleSignal, requests::add);
+
+        fireItemsVisibilityChange(true, "Email");
+
+        Assertions.assertEquals(List.of(false), requests);
+        Assertions.assertTrue(emailColumn.isVisible());
+        Assertions.assertTrue(events.isEmpty());
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void notHideableColumnBoundWithWriteCallback_userHidesColumn_callbackNotInvoked() {
+        var emailKey = getKey("Email");
+        var visibleSignal = new ValueSignal<>(true);
+        var requests = new ArrayList<Boolean>();
+        emailColumn.bindVisible(visibleSignal, requests::add);
+        emailColumn.setHideable(false);
+
+        fireItemsVisibilityChange(true, List.of(emailKey));
+
+        Assertions.assertTrue(requests.isEmpty());
+    }
+
+    @Test
     void userHidesUnknownColumn_ignored() {
         fireItemsVisibilityChange(true, List.of("unknown"));
 
