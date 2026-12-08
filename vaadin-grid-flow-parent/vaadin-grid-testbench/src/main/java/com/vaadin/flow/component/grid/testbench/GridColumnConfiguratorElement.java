@@ -65,6 +65,89 @@ public class GridColumnConfiguratorElement extends TestBenchElement {
     }
 
     /**
+     * Gets the button that opens the options of the column or the column group
+     * with the given name.
+     *
+     * @param name
+     *            the name of the column or the column group
+     * @return the button, or {@code null} if no such column is listed or the
+     *         column has no options
+     */
+    public TestBenchElement getColumnOptionsButton(String name) {
+        return (TestBenchElement) executeScript(
+                """
+                        const [configurator, name] = arguments;
+                        const checkbox = [...configurator.querySelectorAll(':scope > li vaadin-checkbox')]
+                            .find((checkbox) => checkbox.label === name);
+                        return checkbox?.parentElement.querySelector('vaadin-button') || null;
+                        """,
+                this, name);
+    }
+
+    /**
+     * Opens the options of the column or the column group with the given name,
+     * unless they are open already.
+     *
+     * @param name
+     *            the name of the column or the column group
+     * @return the options, in the order they are listed
+     */
+    public List<TestBenchElement> openColumnOptions(String name) {
+        var button = getColumnOptionsButton(name);
+        if (!"true".equals(button.getDomAttribute("aria-expanded"))) {
+            closeColumnOptions();
+            button.click();
+            waitUntil(driver -> "true"
+                    .equals(button.getDomAttribute("aria-expanded")));
+        }
+        return getColumnOptions();
+    }
+
+    /**
+     * Opens the options of the column or the column group with the given name,
+     * and selects the option with the given text.
+     *
+     * @param name
+     *            the name of the column or the column group
+     * @param option
+     *            the text of the option
+     */
+    public void selectColumnOption(String name, String option) {
+        openColumnOptions(name).stream()
+                .filter(item -> option.equals(item.getText())).findFirst()
+                .orElseThrow().click();
+    }
+
+    /**
+     * Gets the options of the column whose options are open.
+     *
+     * @return the options, in the order they are listed, or an empty list if no
+     *         options are open
+     */
+    @SuppressWarnings("unchecked")
+    public List<TestBenchElement> getColumnOptions() {
+        return (List<TestBenchElement>) executeScript(
+                """
+                        const [configurator] = arguments;
+                        const menu = configurator.querySelector(':scope > vaadin-context-menu');
+                        return menu?.opened ? [...menu.querySelectorAll('vaadin-context-menu-item')] : [];
+                        """,
+                this);
+    }
+
+    /**
+     * Closes the options of the column whose options are open.
+     */
+    public void closeColumnOptions() {
+        executeScript(
+                """
+                        const [configurator] = arguments;
+                        configurator.querySelector(':scope > vaadin-context-menu')?.close();
+                        """,
+                this);
+    }
+
+    /**
      * Gets the checkbox that shows and hides all listed columns.
      *
      * @return the checkbox for all columns
