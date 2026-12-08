@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.grid.Grid.Column;
+import com.vaadin.flow.component.grid.GridColumnConfigurator.ListOrder;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.internal.JacksonUtils;
@@ -130,6 +131,41 @@ class GridColumnConfiguratorTest {
         Assertions.assertFalse(configurator.isSortButtonVisible());
         Assertions.assertFalse(configurator.getElement()
                 .getProperty("sortButtonVisible", false));
+    }
+
+    @Test
+    void setListOrder_getListOrder() {
+        Assertions.assertEquals(ListOrder.ACTUAL, configurator.getListOrder());
+
+        configurator.setListOrder(ListOrder.ALPHABETIC);
+        Assertions.assertEquals(ListOrder.ALPHABETIC,
+                configurator.getListOrder());
+        Assertions.assertEquals("alphabetic",
+                configurator.getElement().getProperty("listOrder"));
+
+        configurator.setListOrder(ListOrder.ACTUAL);
+        Assertions.assertEquals(ListOrder.ACTUAL, configurator.getListOrder());
+        Assertions.assertEquals("actual",
+                configurator.getElement().getProperty("listOrder"));
+    }
+
+    @Test
+    void setListOrder_null_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> configurator.setListOrder(null));
+    }
+
+    @Test
+    void userSortsList_listOrderUpdated() {
+        configurator.getElement().setProperty("listOrder", "alphabetic");
+        Assertions.assertEquals(ListOrder.ALPHABETIC,
+                configurator.getListOrder());
+    }
+
+    @Test
+    void clientSendsUnknownListOrder_actualOrderReturned() {
+        configurator.getElement().setProperty("listOrder", "random");
+        Assertions.assertEquals(ListOrder.ACTUAL, configurator.getListOrder());
     }
 
     @Test

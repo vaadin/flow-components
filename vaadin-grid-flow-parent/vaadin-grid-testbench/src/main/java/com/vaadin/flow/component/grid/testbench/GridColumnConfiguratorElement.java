@@ -73,4 +73,13 @@ public class GridColumnConfiguratorElement extends TestBenchElement {
         return $(CheckboxElement.class).withAttribute("slot", "toggle-all")
                 .first();
     }
+
+    /**
+     * Gets the button that sorts the list of columns alphabetically.
+     *
+     * @return the sort button
+     */
+    public TestBenchElement getSortButton() {
+        return $("vaadin-button").withAttribute("slot", "sort-button").first();
+    }
 }

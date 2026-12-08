@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridColumnConfigurator;
+import com.vaadin.flow.component.grid.GridColumnConfigurator.ListOrder;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.NativeButton;
 import com.vaadin.flow.component.html.Span;
@@ -84,6 +85,18 @@ public class GridColumnConfiguratorPage extends Div {
                 event -> grid.addColumn(Person::getId).setHeader("Id"));
         addColumn.setId("add-column");
 
-        add(configurator, grid, eventLog, hideLastName, keepEmail, addColumn);
+        var listOrderLog = new Div();
+        listOrderLog.setId("list-order-log");
+        var logListOrder = new NativeButton("Log list order",
+                event -> listOrderLog
+                        .setText(configurator.getListOrder().name()));
+        logListOrder.setId("log-list-order");
+
+        var sortList = new NativeButton("Sort list alphabetically",
+                event -> configurator.setListOrder(ListOrder.ALPHABETIC));
+        sortList.setId("sort-list-alphabetically");
+
+        add(configurator, grid, eventLog, hideLastName, keepEmail, addColumn,
+                listOrderLog, logListOrder, sortList);
     }
 }

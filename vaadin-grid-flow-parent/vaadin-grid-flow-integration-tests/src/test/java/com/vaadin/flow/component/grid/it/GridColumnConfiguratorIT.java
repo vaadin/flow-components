@@ -103,6 +103,23 @@ public class GridColumnConfiguratorIT extends AbstractComponentIT {
         assertFirstRow("Jorma", "Testaaja", "jorma@testaaja.com", "Male");
     }
 
+    @Test
+    public void sortListWithButton_listOrderUpdatedOnServer() {
+        configurator.getSortButton().click();
+        clickElementWithJs("log-list-order");
+
+        Assert.assertEquals("ALPHABETIC",
+                $("div").id("list-order-log").getText());
+    }
+
+    @Test
+    public void setListOrderOnServer_columnsListedAlphabetically() {
+        clickElementWithJs("sort-list-alphabetically");
+
+        Assert.assertEquals(List.of("Age", "Email", "Gender", "Name",
+                "First name", "Last name"), configurator.getColumnNames());
+    }
+
     private void assertFirstRow(String... expected) {
         Assert.assertEquals(List.of(expected), grid.getCells(0).stream()
                 .map(TestBenchElement::getText).toList());

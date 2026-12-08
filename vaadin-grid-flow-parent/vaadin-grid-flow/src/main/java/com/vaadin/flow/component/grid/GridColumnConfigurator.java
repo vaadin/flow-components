@@ -23,6 +23,7 @@ import java.util.Objects;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
+import com.vaadin.flow.component.Synchronize;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
@@ -69,8 +70,32 @@ public class GridColumnConfigurator extends Component
 
     private static final String ITEMS_PROPERTY = "_items";
     private static final String HEADING_LEVEL_PROPERTY = "headingLevel";
+    private static final String LIST_ORDER_PROPERTY = "listOrder";
     private static final String EVENT_KEYS = "event.detail.keys";
     private static final String EVENT_HIDDEN = "event.detail.hidden";
+
+    /**
+     * The order of the list of columns in a {@link GridColumnConfigurator}.
+     *
+     * @since 25.5
+     */
+    public enum ListOrder {
+        /**
+         * The columns are listed in the order they have in the grid.
+         */
+        ACTUAL("actual"),
+
+        /**
+         * The columns are listed alphabetically by name.
+         */
+        ALPHABETIC("alphabetic");
+
+        private final String propertyValue;
+
+        ListOrder(String propertyValue) {
+            this.propertyValue = propertyValue;
+        }
+    }
 
     private final BeforeClientResponseAction itemsUpdate = new BeforeClientResponseAction(
             this, this::updateItems);
@@ -239,6 +264,37 @@ public class GridColumnConfigurator extends Component
      */
     public void setSortButtonVisible(boolean sortButtonVisible) {
         getElement().setProperty("sortButtonVisible", sortButtonVisible);
+    }
+
+    /**
+     * Gets the order of the list of columns. The value follows the order that
+     * the user chooses with the sort button.
+     *
+     * @return the list order, not {@code null}
+     */
+    @Synchronize(property = LIST_ORDER_PROPERTY, value = "list-order-changed")
+    public ListOrder getListOrder() {
+        var value = getElement().getProperty(LIST_ORDER_PROPERTY);
+        return ListOrder.ALPHABETIC.propertyValue.equals(value)
+                ? ListOrder.ALPHABETIC
+                : ListOrder.ACTUAL;
+    }
+
+    /**
+     * Sets the order of the list of columns. The order of the columns in the
+     * grid does not change.
+     * <p>
+     * The user can change the order when the sort button is
+     * {@link #setSortButtonVisible(boolean) shown}.
+     * <p>
+     * By default, the columns are listed in the order they have in the grid.
+     *
+     * @param listOrder
+     *            the list order, not {@code null}
+     */
+    public void setListOrder(ListOrder listOrder) {
+        Objects.requireNonNull(listOrder, "The list order should not be null");
+        getElement().setProperty(LIST_ORDER_PROPERTY, listOrder.propertyValue);
     }
 
     /**
