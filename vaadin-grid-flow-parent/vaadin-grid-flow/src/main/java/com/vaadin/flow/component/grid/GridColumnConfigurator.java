@@ -433,6 +433,15 @@ public class GridColumnConfigurator extends Component
     }
 
     /**
+     * Moves the keyboard focus to the checkbox of the first listed column that
+     * the user can show and hide. Use it, for example, when the popover or the
+     * dialog that holds the configurator opens.
+     */
+    public void focus() {
+        getElement().callJsFunction("focus");
+    }
+
+    /**
      * Gets the internationalization object previously set for this component.
      * <p>
      * NOTE: Updating the instance that is returned from this method will not

@@ -288,6 +288,14 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void focus_focusCalledOnClient() {
+        configurator.focus();
+
+        Assertions.assertEquals(1,
+                ui.dumpJsCalls(configurator.getElement(), "focus").size());
+    }
+
+    @Test
     void setI18n_getI18n() {
         Assertions.assertNull(configurator.getI18n());
 
