@@ -170,6 +170,7 @@ abstract class AbstractColumn<T extends AbstractColumn<T>> extends Component
         headerText = text;
         headerComponent = replaceChildComponent(headerComponent, component);
         headerRendering.schedule();
+        grid.columnsChanged();
     }
 
     /**

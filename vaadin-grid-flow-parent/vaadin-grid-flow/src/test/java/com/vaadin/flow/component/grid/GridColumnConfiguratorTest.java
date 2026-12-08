@@ -1,0 +1,418 @@
+/*
+ * Copyright 2000-2026 Vaadin Ltd.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+package com.vaadin.flow.component.grid;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.grid.Grid.Column;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.dom.DomEvent;
+import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
+import com.vaadin.flow.signals.local.ValueSignal;
+import com.vaadin.tests.MockUIExtension;
+
+import tools.jackson.databind.JsonNode;
+
+class GridColumnConfiguratorTest {
+    @RegisterExtension
+    final MockUIExtension ui = new MockUIExtension();
+
+    private Grid<String> grid;
+    private Column<String> nameColumn;
+    private Column<String> emailColumn;
+    private Column<String> cityColumn;
+    private GridColumnConfigurator configurator;
+    private List<ColumnVisibilityChangeEvent<String>> events;
+
+    @BeforeEach
+    void setup() {
+        grid = new Grid<>();
+        nameColumn = grid.addColumn(item -> item).setHeader("Name");
+        emailColumn = grid.addColumn(item -> item).setHeader("Email");
+        cityColumn = grid.addColumn(item -> item).setHeader("City");
+        events = new ArrayList<>();
+        grid.addColumnVisibilityChangeListener(events::add);
+
+        configurator = new GridColumnConfigurator(grid);
+        ui.add(grid);
+        ui.add(configurator);
+    }
+
+    @Test
+    void setGrid_getGrid() {
+        Assertions.assertNull(new GridColumnConfigurator().getGrid());
+        Assertions.assertSame(grid, configurator.getGrid());
+
+        var otherGrid = new Grid<String>();
+        configurator.setGrid(otherGrid);
+        Assertions.assertSame(otherGrid, configurator.getGrid());
+
+        configurator.setGrid(null);
+        Assertions.assertNull(configurator.getGrid());
+    }
+
+    @Test
+    void setSearchFieldVisible_isSearchFieldVisible() {
+        Assertions.assertFalse(configurator.isSearchFieldVisible());
+
+        configurator.setSearchFieldVisible(true);
+        Assertions.assertTrue(configurator.isSearchFieldVisible());
+        Assertions.assertTrue(configurator.getElement()
+                .getProperty("searchFieldVisible", false));
+
+        configurator.setSearchFieldVisible(false);
+        Assertions.assertFalse(configurator.isSearchFieldVisible());
+        Assertions.assertFalse(configurator.getElement()
+                .getProperty("searchFieldVisible", false));
+    }
+
+    @Test
+    void setSortButtonVisible_isSortButtonVisible() {
+        Assertions.assertFalse(configurator.isSortButtonVisible());
+
+        configurator.setSortButtonVisible(true);
+        Assertions.assertTrue(configurator.isSortButtonVisible());
+        Assertions.assertTrue(configurator.getElement()
+                .getProperty("sortButtonVisible", false));
+
+        configurator.setSortButtonVisible(false);
+        Assertions.assertFalse(configurator.isSortButtonVisible());
+        Assertions.assertFalse(configurator.getElement()
+                .getProperty("sortButtonVisible", false));
+    }
+
+    @Test
+    void setI18n_getI18n() {
+        Assertions.assertNull(configurator.getI18n());
+
+        var i18n = new GridColumnConfiguratorI18n().setTitle("Sarakkeet")
+                .setAllColumns("Kaikki sarakkeet");
+        configurator.setI18n(i18n);
+
+        Assertions.assertSame(i18n, configurator.getI18n());
+        var json = (JsonNode) configurator.getElement().getPropertyRaw("i18n");
+        Assertions.assertEquals("Sarakkeet", json.get("title").asString());
+        Assertions.assertEquals("Kaikki sarakkeet",
+                json.get("allColumns").asString());
+        Assertions.assertEquals(2, json.size());
+    }
+
+    @Test
+    void setI18n_null_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> configurator.setI18n(null));
+    }
+
+    @Test
+    void columnsListedByHeaderText() {
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void noGrid_noItems() {
+        configurator.setGrid(null);
+
+        assertItems();
+    }
+
+    @Test
+    void columnWithLabel_listedByLabel() {
+        emailColumn.setLabel("Email address");
+
+        assertItems("Name", "Email address", "City");
+    }
+
+    @Test
+    void columnWithHeaderComponent_listedByComponentText() {
+        emailColumn.setHeader(new Span("Mail"));
+
+        assertItems("Name", "Mail", "City");
+    }
+
+    @Test
+    void columnWithoutName_notListed() {
+        grid.addColumn(item -> item);
+
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void columnWithoutHeader_labelSet_listed() {
+        grid.addColumn(item -> item).setLabel("Actions");
+
+        assertItems("Name", "Email", "City", "Actions");
+    }
+
+    @Test
+    void hiddenColumn_itemHidden() {
+        emailColumn.setVisible(false);
+
+        assertItems("Name", "Email hidden", "City");
+    }
+
+    @Test
+    void notHideableColumn_itemHidingDisabled() {
+        nameColumn.setHideable(false);
+
+        assertItems("Name hidingDisabled", "Email", "City");
+    }
+
+    @Test
+    void columnVisibilityBoundToSignal_itemHidingDisabled() {
+        var visibleSignal = new ValueSignal<>(true);
+        emailColumn.bindVisible(visibleSignal);
+        assertItems("Name", "Email hidingDisabled", "City");
+
+        visibleSignal.set(false);
+        assertItems("Name", "Email hidden hidingDisabled", "City");
+    }
+
+    @Test
+    void addColumn_itemAdded() {
+        assertItems("Name", "Email", "City");
+
+        grid.addColumn(item -> item).setHeader("Country");
+
+        assertItems("Name", "Email", "City", "Country");
+    }
+
+    @Test
+    void removeColumn_itemRemoved() {
+        assertItems("Name", "Email", "City");
+
+        grid.removeColumn(emailColumn);
+
+        assertItems("Name", "City");
+    }
+
+    @Test
+    void changeHeader_itemRenamed() {
+        assertItems("Name", "Email", "City");
+
+        emailColumn.setHeader("Mail");
+
+        assertItems("Name", "Mail", "City");
+    }
+
+    @Test
+    void setColumnOrder_itemsInNewOrder() {
+        assertItems("Name", "Email", "City");
+
+        grid.setColumnOrder(cityColumn, nameColumn, emailColumn);
+
+        assertItems("City", "Name", "Email");
+    }
+
+    @Test
+    void userReordersColumns_itemsInNewOrder() {
+        ComponentUtil.fireEvent(grid, new ColumnReorderEvent<>(grid, true,
+                List.of(emailColumn, cityColumn, nameColumn)));
+
+        assertItems("Email", "City", "Name");
+    }
+
+    @Test
+    void replaceGrid_columnsOfNewGridListed() {
+        var otherGrid = new Grid<String>();
+        otherGrid.addColumn(item -> item).setHeader("Other");
+        configurator.setGrid(otherGrid);
+        assertItems("Other");
+
+        grid.addColumn(item -> item).setHeader("Country");
+        assertItems("Other");
+    }
+
+    @Test
+    void appendHeaderRow_columnsListedByDefaultHeader() {
+        var filterRow = grid.appendHeaderRow();
+        filterRow.getCell(nameColumn).setText("Filter");
+
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void prependHeaderRow_columnsListedByDefaultHeader() {
+        var topRow = grid.prependHeaderRow();
+        topRow.getCell(nameColumn).setText("Person");
+
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void joinHeaderCells_columnsListedInGroup() {
+        var topRow = grid.prependHeaderRow();
+        topRow.join(emailColumn, cityColumn).setText("Contact");
+
+        assertItems("Name", "Contact", "  Email", "  City");
+    }
+
+    @Test
+    void joinHeaderCellsWithoutText_columnsListedWithoutGroup() {
+        grid.prependHeaderRow().join(emailColumn, cityColumn);
+
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void userHidesColumn_columnHidden() {
+        fireItemsVisibilityChange(true, "Email");
+
+        Assertions.assertFalse(emailColumn.isVisible());
+        assertItems("Name", "Email hidden", "City");
+    }
+
+    @Test
+    void userShowsColumn_columnVisible() {
+        emailColumn.setVisible(false);
+
+        fireItemsVisibilityChange(false, "Email");
+
+        Assertions.assertTrue(emailColumn.isVisible());
+    }
+
+    @Test
+    void userHidesColumns_singleEventFromClient() {
+        fireItemsVisibilityChange(true, "Email", "City");
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertTrue(events.get(0).isFromClient());
+        Assertions.assertEquals(List.of(emailColumn, cityColumn),
+                events.get(0).getColumns());
+    }
+
+    @Test
+    void userHidesHiddenColumn_noEvent() {
+        emailColumn.setVisible(false);
+        events.clear();
+
+        fireItemsVisibilityChange(true, "Email");
+
+        Assertions.assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void userHidesNotHideableColumn_columnStaysVisible() {
+        var emailKey = getKey("Email");
+        emailColumn.setHideable(false);
+
+        fireItemsVisibilityChange(true, List.of(emailKey));
+
+        Assertions.assertTrue(emailColumn.isVisible());
+        Assertions.assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void userHidesColumnBoundToSignal_columnStaysVisible() {
+        var emailKey = getKey("Email");
+        emailColumn.bindVisible(new ValueSignal<>(true));
+
+        fireItemsVisibilityChange(true, List.of(emailKey));
+
+        Assertions.assertTrue(emailColumn.isVisible());
+        Assertions.assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void userHidesUnknownColumn_ignored() {
+        fireItemsVisibilityChange(true, List.of("unknown"));
+
+        Assertions.assertTrue(events.isEmpty());
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void invalidEventData_ignored() {
+        var data = JacksonUtils.createObjectNode();
+        data.put("event.detail.keys", "foo");
+        data.put("event.detail.hidden", "bar");
+
+        fireDomEvent(data);
+
+        Assertions.assertTrue(events.isEmpty());
+        assertItems("Name", "Email", "City");
+    }
+
+    @Test
+    void noGrid_userHidesColumn_ignored() {
+        var emailKey = getKey("Email");
+        configurator.setGrid(null);
+
+        fireItemsVisibilityChange(true, List.of(emailKey));
+
+        Assertions.assertTrue(emailColumn.isVisible());
+    }
+
+    private void assertItems(String... expected) {
+        var actual = new ArrayList<String>();
+        describeItems(getItems(), "", actual);
+        Assertions.assertEquals(List.of(expected), actual);
+    }
+
+    private static void describeItems(JsonNode items, String indent,
+            List<String> result) {
+        for (var item : items) {
+            var description = indent + item.get("name").asString();
+            if (item.path("hidden").asBoolean()) {
+                description += " hidden";
+            }
+            if (item.path("hidingDisabled").asBoolean()) {
+                description += " hidingDisabled";
+            }
+            result.add(description);
+            if (item.has("children")) {
+                describeItems(item.get("children"), indent + "  ", result);
+            }
+        }
+    }
+
+    private JsonNode getItems() {
+        ui.fakeClientCommunication();
+        return (JsonNode) configurator.getElement().getPropertyRaw("_items");
+    }
+
+    private String getKey(String name) {
+        return getItems().findParents("name").stream()
+                .filter(item -> item.get("name").asString().equals(name))
+                .findFirst().orElseThrow().get("key").asString();
+    }
+
+    private void fireItemsVisibilityChange(boolean hidden, String... names) {
+        fireItemsVisibilityChange(hidden,
+                List.of(names).stream().map(this::getKey).toList());
+    }
+
+    private void fireItemsVisibilityChange(boolean hidden, List<String> keys) {
+        var data = JacksonUtils.createObjectNode();
+        var keysNode = data.putArray("event.detail.keys");
+        keys.forEach(keysNode::add);
+        data.put("event.detail.hidden", hidden);
+        fireDomEvent(data);
+    }
+
+    private void fireDomEvent(JsonNode data) {
+        configurator.getElement().getNode().getFeature(ElementListenerMap.class)
+                .fireEvent(new DomEvent(configurator.getElement(),
+                        "items-visibility-change", data));
+    }
+}

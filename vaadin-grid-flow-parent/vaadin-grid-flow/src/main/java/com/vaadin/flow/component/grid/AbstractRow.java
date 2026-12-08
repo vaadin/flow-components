@@ -391,6 +391,7 @@ abstract class AbstractRow<CELL extends AbstractCell> implements Serializable {
         CELL keeper = this.cells.get(cellInsertIndex);
         this.cells.removeAll(
                 cellsToJoin.stream().filter(cell -> cell != keeper).toList());
+        layer.getGrid().columnsChanged();
 
         return this.cells.get(cellInsertIndex);
     }

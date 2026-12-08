@@ -450,6 +450,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         private String label;
         private boolean hideable = true;
+        private boolean visibleBound;
 
         private Component editorComponent;
         private EditorRenderer<T> editorRenderer;
@@ -541,31 +542,65 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         @Override
         public void setVisible(boolean visible) {
+            if (applyVisible(visible)) {
+                fireVisibilityChangeEvent();
+            }
+        }
+
+        /**
+         * Sets the visibility of this column without firing an event.
+         *
+         * @param visible
+         *            the new visibility
+         * @return {@code true} if the visibility changed, {@code false}
+         *         otherwise
+         */
+        boolean applyVisible(boolean visible) {
             boolean wasVisible = isVisible();
             super.setVisible(visible);
             if (visible != wasVisible) {
                 visibilityChanged(visible);
             }
+            return visible != wasVisible;
         }
 
         @Override
         public SignalBinding<Boolean> bindVisible(
                 Signal<Boolean> visibleSignal) {
-            return super.bindVisible(visibleSignal).onChange(ctx -> {
+            var binding = super.bindVisible(visibleSignal).onChange(ctx -> {
                 if (ctx.getOldValue() != null && ctx.getNewValue() != null
                         && !ctx.getOldValue().equals(ctx.getNewValue())) {
                     visibilityChanged(ctx.getNewValue());
+                    fireVisibilityChangeEvent();
                 }
             });
+            visibleBound = true;
+            getGrid().columnsChanged();
+            return binding;
         }
 
         private void visibilityChanged(boolean visible) {
             if (visible) {
                 getGrid().refreshViewport();
             }
+            getGrid().columnsChanged();
+        }
+
+        private void fireVisibilityChangeEvent() {
             if (getParent().isPresent()) {
                 getGrid().fireColumnVisibilityChangeEvent(List.of(this), false);
             }
+        }
+
+        /**
+         * Gets whether the user can show and hide this column. The user cannot
+         * change a visibility that is bound to a signal.
+         *
+         * @return {@code true} if the user can show and hide this column,
+         *         {@code false} otherwise
+         */
+        boolean isUserHideable() {
+            return hideable && !visibleBound;
         }
 
         /**
@@ -581,10 +616,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         /**
          * Sets the name of this column to show in places that list the columns
-         * of the grid. When no label is set, the text of the column header is
-         * used instead. Set a label for a column whose header has no text, or
-         * whose header text does not describe the column well enough on its
-         * own.
+         * of the grid, such as a {@link GridColumnConfigurator}. When no label
+         * is set, the text of the column header is used instead. Set a label
+         * for a column whose header has no text, or whose header text does not
+         * describe the column well enough on its own.
          * <p>
          * By default, no label is set.
          *
@@ -595,6 +630,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
          */
         public Column<T> setLabel(String label) {
             this.label = label;
+            getGrid().columnsChanged();
             return this;
         }
 
@@ -610,8 +646,9 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         }
 
         /**
-         * Sets whether the user can show and hide this column. This does not
-         * affect {@link #setVisible(boolean)}.
+         * Sets whether the user can show and hide this column, for example with
+         * a {@link GridColumnConfigurator}. This does not affect
+         * {@link #setVisible(boolean)}.
          * <p>
          * By default, the user can show and hide the column.
          *
@@ -623,6 +660,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
          */
         public Column<T> setHideable(boolean hideable) {
             this.hideable = hideable;
+            getGrid().columnsChanged();
             return this;
         }
 
@@ -1613,6 +1651,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     private SerializablePredicate<T> selectableProvider;
     private GridI18n i18n;
 
+    private final List<SerializableRunnable> columnsChangeListeners = new ArrayList<>();
+
     private final DetailsManager detailsManager;
 
     private Map<String, Column<T>> idToColumnMap = new HashMap<>();
@@ -2314,6 +2354,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         getElement().appendChild(current.getElement());
 
         refreshViewport();
+        columnsChanged();
 
         return column;
     }
@@ -2879,6 +2920,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         ColumnLayer layer = new ColumnLayer(this, groups);
         columnLayers.add(index, layer);
+        columnsChanged();
 
         return layer;
     }
@@ -2900,6 +2942,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             List<AbstractColumn<?>> columns) {
         ColumnLayer layer = new ColumnLayer(this, columns);
         columnLayers.add(index, layer);
+        columnsChanged();
         return layer;
     }
 
@@ -2928,6 +2971,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             column.getElement().removeFromParent();
         });
         columnLayers.remove(layer);
+        columnsChanged();
     }
 
     private ColumnLayer insertInmostColumnLayer(boolean forHeaderRow,
@@ -3912,6 +3956,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         List<GridSortOrder<T>> order = new ArrayList<>();
         setSortOrder(order, false);
         removeColumnAndColumnGroupsIfNeeded(column);
+        columnsChanged();
         column.destroyDataGenerators();
         keyToColumnMap.remove(column.getKey());
         idToColumnMap.remove(column.getInternalId());
@@ -4711,6 +4756,44 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             boolean fromClient) {
         fireEvent(new ColumnVisibilityChangeEvent<>(this, fromClient,
                 (List<Column<T>>) columns));
+    }
+
+    /**
+     * Shows or hides the columns with the given internal ids on request of the
+     * user. Ids that match no column, and columns that the user cannot show and
+     * hide, are left out.
+     *
+     * @param columnIds
+     *            the internal ids of the columns, not {@code null}
+     * @param visible
+     *            the new visibility of the columns
+     */
+    void setColumnsVisibleFromClient(Collection<String> columnIds,
+            boolean visible) {
+        var changedColumns = columnIds.stream().map(idToColumnMap::get)
+                .filter(column -> column != null && column.isUserHideable()
+                        && column.applyVisible(visible))
+                .toList();
+        if (!changedColumns.isEmpty()) {
+            fireColumnVisibilityChangeEvent(changedColumns, true);
+        }
+    }
+
+    /**
+     * Adds a listener that is notified when the columns of this grid, or their
+     * names, structure or visibility, have changed.
+     *
+     * @param listener
+     *            the listener to add, not {@code null}
+     * @return a handle that can be used for removing the listener
+     */
+    Registration addColumnsChangeListener(SerializableRunnable listener) {
+        columnsChangeListeners.add(listener);
+        return () -> columnsChangeListeners.remove(listener);
+    }
+
+    void columnsChanged() {
+        List.copyOf(columnsChangeListeners).forEach(SerializableRunnable::run);
     }
 
     /**
