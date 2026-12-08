@@ -10,6 +10,7 @@ package com.vaadin.flow.component.gridpro;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.data.provider.DataProvider;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.tests.MockUIExtension;
 
@@ -288,6 +290,33 @@ class GridProTest {
         // to "Bar" (post-edit)
         Mockito.verify(listener, Mockito.times(1))
                 .onComponentEvent(Mockito.any());
+    }
+
+    @Test
+    void cellEditStarted_hiddenCustomEditor_updatesEditorValueForTheGrid() {
+        TestCustomEditor customEditor = new TestCustomEditor();
+        customEditor.setVisible(false);
+        grid.addEditColumn(Person::getName).custom(customEditor,
+                (item, value) -> {
+                });
+        ui.add(grid);
+        ui.dumpPendingJavaScriptInvocations();
+
+        ObjectNode item = JacksonUtils.createObjectNode();
+        item.put("key", "1");
+        item.put("col1", "Foo");
+        ComponentUtil.fireEvent(grid,
+                new GridPro.CellEditStartedEvent<>(grid, true, item, "col1"));
+
+        List<JsCall> calls = ui.dumpJsCalls(grid.getElement(), GridProJs.class)
+                .stream().filter(call -> "handleCustomEditorValueUpdate"
+                        .equals(call.methodName()))
+                .toList();
+        Assertions.assertEquals(1, calls.size());
+        Assertions.assertEquals(customEditor.getElement(),
+                calls.get(0).arguments().get(0));
+        Assertions.assertEquals(grid.getElement(),
+                calls.get(0).arguments().get(2));
     }
 
     @Tag("test-custom-editor")
