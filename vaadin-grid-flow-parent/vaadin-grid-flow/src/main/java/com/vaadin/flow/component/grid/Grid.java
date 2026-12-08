@@ -541,10 +541,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         @Override
         public void setVisible(boolean visible) {
-            boolean refreshViewport = visible && !isVisible();
+            boolean wasVisible = isVisible();
             super.setVisible(visible);
-            if (refreshViewport) {
-                getGrid().refreshViewport();
+            if (visible != wasVisible) {
+                visibilityChanged(visible);
             }
         }
 
@@ -552,11 +552,20 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         public SignalBinding<Boolean> bindVisible(
                 Signal<Boolean> visibleSignal) {
             return super.bindVisible(visibleSignal).onChange(ctx -> {
-                if (Boolean.FALSE.equals(ctx.getOldValue())
-                        && Boolean.TRUE.equals(ctx.getNewValue())) {
-                    getGrid().refreshViewport();
+                if (ctx.getOldValue() != null && ctx.getNewValue() != null
+                        && !ctx.getOldValue().equals(ctx.getNewValue())) {
+                    visibilityChanged(ctx.getNewValue());
                 }
             });
+        }
+
+        private void visibilityChanged(boolean visible) {
+            if (visible) {
+                getGrid().refreshViewport();
+            }
+            if (getParent().isPresent()) {
+                getGrid().fireColumnVisibilityChangeEvent(List.of(this), false);
+            }
         }
 
         /**
@@ -4677,6 +4686,31 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             ComponentEventListener<ColumnResizeEvent<T>> listener) {
         return addListener(ColumnResizeEvent.class,
                 (ComponentEventListener) Objects.requireNonNull(listener));
+    }
+
+    /**
+     * Adds a column visibility change listener to this component. The listener
+     * is notified when the user shows or hides columns, and when the visibility
+     * of a column changes on the server side, for example with
+     * {@link Column#setVisible(boolean)}.
+     *
+     * @param listener
+     *            the listener to add, not {@code null}
+     * @return a handle that can be used for removing the listener
+     * @since 25.5
+     */
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public Registration addColumnVisibilityChangeListener(
+            ComponentEventListener<ColumnVisibilityChangeEvent<T>> listener) {
+        return addListener(ColumnVisibilityChangeEvent.class,
+                (ComponentEventListener) Objects.requireNonNull(listener));
+    }
+
+    @SuppressWarnings("unchecked")
+    void fireColumnVisibilityChangeEvent(List<? extends Column<?>> columns,
+            boolean fromClient) {
+        fireEvent(new ColumnVisibilityChangeEvent<>(this, fromClient,
+                (List<Column<T>>) columns));
     }
 
     /**
