@@ -459,7 +459,7 @@
                 <!-- Reports calls of forbidden APIs in the compiled classes,
                      run by scripts/checkstyle.sh. The main classes are checked
                      against the signatures in forbidden-apis/, the test
-                     classes only against ui-set-current.txt. -->
+                     classes only against set-current.txt. -->
                 <plugin>
                     <groupId>de.thetaphi</groupId>
                     <artifactId>forbiddenapis</artifactId>
@@ -477,7 +477,7 @@
                             </goals>
                             <configuration>
                                 <signaturesFiles>
-                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/ui-set-current.txt</signaturesFile>
+                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/set-current.txt</signaturesFile>
                                     <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/csp-${csp.mode}.txt</signaturesFile>
                                 </signaturesFiles>
                             </configuration>
@@ -489,7 +489,7 @@
                             </goals>
                             <configuration>
                                 <signaturesFiles>
-                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/ui-set-current.txt</signaturesFile>
+                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/set-current.txt</signaturesFile>
                                 </signaturesFiles>
                             </configuration>
                         </execution>
