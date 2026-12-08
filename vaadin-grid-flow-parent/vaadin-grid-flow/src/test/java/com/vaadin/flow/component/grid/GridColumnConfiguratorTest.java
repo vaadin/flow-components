@@ -119,6 +119,24 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setI18n_searchTexts_sentToClient() {
+        configurator.setI18n(new GridColumnConfiguratorI18n()
+                .setMatchingColumns("Kaikki osumat")
+                .setSearchResultNone("Ei osumia").setSearchResultOne("1 osuma")
+                .setSearchResultMany("{count} osumaa"));
+
+        var json = (JsonNode) configurator.getElement().getPropertyRaw("i18n");
+        Assertions.assertEquals("Kaikki osumat",
+                json.get("matchingColumns").asString());
+        Assertions.assertEquals("Ei osumia",
+                json.get("searchResultNone").asString());
+        Assertions.assertEquals("1 osuma",
+                json.get("searchResultOne").asString());
+        Assertions.assertEquals("{count} osumaa",
+                json.get("searchResultMany").asString());
+    }
+
+    @Test
     void setI18n_null_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> configurator.setI18n(null));

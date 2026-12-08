@@ -34,10 +34,10 @@ public class GridColumnConfiguratorI18n implements Serializable {
     private String searchFieldLabel;
     private String sortAlphabetically;
     private String allColumns;
-    private String filteredColumns;
-    private String filterResultNone;
-    private String filterResultOne;
-    private String filterResultMany;
+    private String matchingColumns;
+    private String searchResultNone;
+    private String searchResultOne;
+    private String searchResultMany;
 
     /**
      * Gets the title of the configurator.
@@ -130,26 +130,26 @@ public class GridColumnConfiguratorI18n implements Serializable {
 
     /**
      * Gets the label of the checkbox that shows or hides all columns, used
-     * while the list of columns is filtered with the search field.
+     * while the list of columns is searched.
      *
-     * @return the label of the checkbox for all filtered columns
+     * @return the label of the checkbox for all matching columns
      */
-    public String getFilteredColumns() {
-        return filteredColumns;
+    public String getMatchingColumns() {
+        return matchingColumns;
     }
 
     /**
      * Sets the label of the checkbox that shows or hides all columns, used
-     * while the list of columns is filtered with the search field. The checkbox
-     * then only affects the columns that match the search.
+     * while the list of columns is searched. The checkbox then only affects the
+     * columns that match the search.
      *
-     * @param filteredColumns
-     *            the label of the checkbox for all filtered columns
+     * @param matchingColumns
+     *            the label of the checkbox for all matching columns
      * @return this instance for method chaining
      */
-    public GridColumnConfiguratorI18n setFilteredColumns(
-            String filteredColumns) {
-        this.filteredColumns = filteredColumns;
+    public GridColumnConfiguratorI18n setMatchingColumns(
+            String matchingColumns) {
+        this.matchingColumns = matchingColumns;
         return this;
     }
 
@@ -159,21 +159,21 @@ public class GridColumnConfiguratorI18n implements Serializable {
      *
      * @return the announcement for no matching columns
      */
-    public String getFilterResultNone() {
-        return filterResultNone;
+    public String getSearchResultNone() {
+        return searchResultNone;
     }
 
     /**
      * Sets the text announced to screen readers when no column matches the
      * search.
      *
-     * @param filterResultNone
+     * @param searchResultNone
      *            the announcement for no matching columns
      * @return this instance for method chaining
      */
-    public GridColumnConfiguratorI18n setFilterResultNone(
-            String filterResultNone) {
-        this.filterResultNone = filterResultNone;
+    public GridColumnConfiguratorI18n setSearchResultNone(
+            String searchResultNone) {
+        this.searchResultNone = searchResultNone;
         return this;
     }
 
@@ -183,21 +183,21 @@ public class GridColumnConfiguratorI18n implements Serializable {
      *
      * @return the announcement for one matching column
      */
-    public String getFilterResultOne() {
-        return filterResultOne;
+    public String getSearchResultOne() {
+        return searchResultOne;
     }
 
     /**
      * Sets the text announced to screen readers when one column matches the
      * search.
      *
-     * @param filterResultOne
+     * @param searchResultOne
      *            the announcement for one matching column
      * @return this instance for method chaining
      */
-    public GridColumnConfiguratorI18n setFilterResultOne(
-            String filterResultOne) {
-        this.filterResultOne = filterResultOne;
+    public GridColumnConfiguratorI18n setSearchResultOne(
+            String searchResultOne) {
+        this.searchResultOne = searchResultOne;
         return this;
     }
 
@@ -207,8 +207,8 @@ public class GridColumnConfiguratorI18n implements Serializable {
      *
      * @return the announcement for several matching columns
      */
-    public String getFilterResultMany() {
-        return filterResultMany;
+    public String getSearchResultMany() {
+        return searchResultMany;
     }
 
     /**
@@ -216,13 +216,13 @@ public class GridColumnConfiguratorI18n implements Serializable {
      * search. The text {@code {count}} is replaced with the number of matching
      * columns.
      *
-     * @param filterResultMany
+     * @param searchResultMany
      *            the announcement for several matching columns
      * @return this instance for method chaining
      */
-    public GridColumnConfiguratorI18n setFilterResultMany(
-            String filterResultMany) {
-        this.filterResultMany = filterResultMany;
+    public GridColumnConfiguratorI18n setSearchResultMany(
+            String searchResultMany) {
+        this.searchResultMany = searchResultMany;
         return this;
     }
 }
