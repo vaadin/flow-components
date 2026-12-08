@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -40,6 +41,7 @@ import com.vaadin.flow.component.ai.ui.AiInput;
 import com.vaadin.flow.component.ai.ui.AiMessage;
 import com.vaadin.flow.component.ai.ui.AiMessageList;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.server.Command;
 import com.vaadin.tests.MockUIExtension;
 
 import reactor.core.publisher.Flux;
@@ -760,6 +762,66 @@ class RequestInterceptorTest {
     }
 
     @Test
+    void failingResumeHandoff_rethrowsAndAllowsNextPrompt() {
+        // A throw while handing the resume to the UI reaches whoever
+        // completed the prompt and must not leave the orchestrator busy.
+        var boom = new IllegalStateException("access failed");
+        var continuation = new AtomicReference<RequestInterceptor.RequestContinuation>();
+        var postponeFirst = new AtomicReference<>(true);
+        var orchestrator = orchestratorWith(event -> {
+            if (postponeFirst.getAndSet(false)) {
+                continuation.set(event.postpone(Duration.ofMinutes(1)));
+            }
+        });
+
+        orchestrator.prompt("first");
+        Mockito.doThrow(boom).doCallRealMethod().when(ui.getSession())
+                .access(Mockito.any());
+
+        var postponed = continuation.get();
+        var thrown = Assertions.assertThrows(IllegalStateException.class,
+                postponed::proceed);
+
+        Assertions.assertSame(boom, thrown);
+        orchestrator.prompt("second");
+        Assertions.assertEquals("second", captureRequest().userMessage());
+    }
+
+    @Test
+    void failingQueuedResume_rethrowsAndAllowsNextPrompt() {
+        // In production the resume runs from the session's access queue,
+        // after proceed() has returned. Its failure goes to the session
+        // error handler and must not leave the orchestrator busy.
+        var boom = new RuntimeException("display failed");
+        var continuation = new AtomicReference<RequestInterceptor.RequestContinuation>();
+        var postponeFirst = new AtomicReference<>(true);
+        var orchestrator = orchestratorWith(event -> {
+            if (postponeFirst.getAndSet(false)) {
+                continuation.set(event.postpone(Duration.ofMinutes(1)));
+            }
+        });
+        orchestrator.prompt("first");
+        var queued = new ArrayList<Command>();
+        Mockito.doAnswer(invocation -> {
+            queued.add(invocation.getArgument(0));
+            return new CompletableFuture<Void>();
+        }).doCallRealMethod().when(ui.getSession()).access(Mockito.any());
+        continuation.get().proceed();
+        // Fail only the resume's display call; later calls succeed again.
+        Mockito.when(mockMessageList.addMessage(Mockito.anyString(),
+                Mockito.anyString(), Mockito.anyList())).thenThrow(boom)
+                .thenReturn(null);
+
+        var resume = queued.getFirst();
+        var thrown = Assertions.assertThrows(RuntimeException.class,
+                resume::execute);
+
+        Assertions.assertSame(boom, thrown);
+        orchestrator.prompt("second");
+        Assertions.assertEquals("second", captureRequest().userMessage());
+    }
+
+    @Test
     void blankReplacementAtResume_dropsPromptAndAllowsNextPrompt() {
         var seen = new AtomicReference<RequestInterceptor.RequestInterceptEvent>();
         var continuation = new AtomicReference<RequestInterceptor.RequestContinuation>();
@@ -1078,6 +1140,42 @@ class RequestInterceptorTest {
         Mockito.verify(mockMessageList).addMessage(
                 Mockito.eq("processed inline"), Mockito.eq("You"),
                 Mockito.anyList());
+    }
+
+    @Test
+    void failInsideInterceptor_abortsPromptAndReportsError() {
+        var thrown = new RuntimeException("conversion failed");
+        var responseEvents = new ArrayList<ResponseListener.ResponseEvent>();
+        var orchestrator = AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList)
+                .withRequestInterceptor(event -> event
+                        .postpone(Duration.ofMinutes(1)).fail(thrown))
+                .withResponseListener(responseEvents::add).build();
+
+        orchestrator.prompt("Hello");
+
+        Assertions.assertEquals(1, responseEvents.size());
+        Assertions.assertSame(thrown,
+                responseEvents.getFirst().getError().orElseThrow());
+        Assertions.assertTrue(orchestrator.getHistory().isEmpty());
+    }
+
+    @Test
+    void failAfterProceedInsideInterceptor_isIgnored() {
+        var responseEvents = new ArrayList<ResponseListener.ResponseEvent>();
+        var orchestrator = AiOrchestrator.builder(mockProvider, null)
+                .withMessageList(mockMessageList)
+                .withRequestInterceptor(event -> {
+                    var continuation = event.postpone(Duration.ofMinutes(1));
+                    continuation.proceed();
+                    continuation.fail(new RuntimeException("too late"));
+                }).withResponseListener(responseEvents::add).build();
+
+        orchestrator.prompt("Hello");
+
+        Assertions.assertEquals("Hello", captureRequest().userMessage());
+        Assertions.assertEquals(1, responseEvents.size());
+        Assertions.assertTrue(responseEvents.getFirst().getError().isEmpty());
     }
 
     @Test
