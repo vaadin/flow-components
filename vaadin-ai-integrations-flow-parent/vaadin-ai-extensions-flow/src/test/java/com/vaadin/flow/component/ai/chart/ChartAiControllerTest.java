@@ -481,15 +481,18 @@ class ChartAiControllerTest {
 
         @Test
         void configurationOfRunningTurn_isNotInState() {
+            queryExecutor.results = List
+                    .of(Map.of("category", "A", "value", 10));
+            completeTurn("{\"chart\": {\"type\": \"column\"},"
+                    + " \"title\": {\"text\": \"Applied\"}}");
+
             findTool(controller.getTools(), "update_chart_configuration")
                     .execute(json("{\"configuration\": {\"title\":"
                             + " {\"text\": \"Pending\"}}}"));
 
-            var state = JacksonUtils.readTree(chartState());
-
-            Assertions.assertFalse(state.has("configuration"),
-                    state.toString());
-            Assertions.assertFalse(state.has("queries"), state.toString());
+            var state = chartState();
+            Assertions.assertTrue(state.contains("Applied"), state);
+            Assertions.assertFalse(state.contains("Pending"), state);
         }
 
         @Test
