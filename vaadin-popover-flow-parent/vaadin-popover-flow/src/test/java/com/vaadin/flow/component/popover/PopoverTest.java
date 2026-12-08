@@ -33,9 +33,9 @@ import com.vaadin.flow.component.HasAriaRole;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.shared.HasThemeVariant;
-import com.vaadin.flow.internal.CurrentInstance;
 import com.vaadin.flow.server.VaadinService;
 import com.vaadin.tests.MockUIExtension;
+import com.vaadin.tests.SuppressForbidden;
 
 import tools.jackson.databind.node.ArrayNode;
 
@@ -388,6 +388,7 @@ class PopoverTest {
                 HasThemeVariant.class.isAssignableFrom(Popover.class));
     }
 
+    @SuppressForbidden
     private void testStaticSettersThreadsSafety(Runnable tester) {
         // Reset the static state for each test
         Popover.uiInitListenerRegistered.set(false);
@@ -400,7 +401,7 @@ class PopoverTest {
         ExecutorService executorService = Executors.newFixedThreadPool(10);
         final CountDownLatch latch = new CountDownLatch(10);
         final Runnable runnable = () -> {
-            CurrentInstance.set(VaadinService.class, service);
+            VaadinService.setCurrent(service);
             latch.countDown();
             for (int i = 0; i < 100000; i++) {
                 tester.run();
