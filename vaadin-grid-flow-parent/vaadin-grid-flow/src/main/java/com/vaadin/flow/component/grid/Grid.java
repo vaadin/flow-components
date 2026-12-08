@@ -542,13 +542,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         @Override
         public void setVisible(boolean visible) {
-            if (applyVisible(visible)) {
-                fireVisibilityChangeEvent();
-            }
+            applyVisible(visible);
         }
 
         /**
-         * Sets the visibility of this column without firing an event.
+         * Sets the visibility of this column.
          *
          * @param visible
          *            the new visibility
@@ -571,7 +569,6 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                 if (ctx.getOldValue() != null && ctx.getNewValue() != null
                         && !ctx.getOldValue().equals(ctx.getNewValue())) {
                     visibilityChanged(ctx.getNewValue());
-                    fireVisibilityChangeEvent();
                 }
             });
             visibleBound = true;
@@ -584,12 +581,6 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                 getGrid().refreshViewport();
             }
             getGrid().columnsChanged();
-        }
-
-        private void fireVisibilityChangeEvent() {
-            if (getParent().isPresent()) {
-                getGrid().fireColumnVisibilityChangeEvent(List.of(this), false);
-            }
         }
 
         /**
@@ -4734,10 +4725,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     /**
-     * Adds a column visibility change listener to this component. The listener
-     * is notified when the user shows or hides columns, and when the visibility
-     * of a column changes on the server side, for example with
-     * {@link Column#setVisible(boolean)}.
+     * Adds a column visibility change listener to this component. Note that the
+     * listener is notified only when the user shows or hides columns, for
+     * example with a {@link GridColumnConfigurator}, and not when the
+     * visibility of a column changes on the server side.
      *
      * @param listener
      *            the listener to add, not {@code null}
@@ -4749,13 +4740,6 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             ComponentEventListener<ColumnVisibilityChangeEvent<T>> listener) {
         return addListener(ColumnVisibilityChangeEvent.class,
                 (ComponentEventListener) Objects.requireNonNull(listener));
-    }
-
-    @SuppressWarnings("unchecked")
-    void fireColumnVisibilityChangeEvent(List<? extends Column<?>> columns,
-            boolean fromClient) {
-        fireEvent(new ColumnVisibilityChangeEvent<>(this, fromClient,
-                (List<Column<T>>) columns));
     }
 
     /**
@@ -4775,7 +4759,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                         && column.applyVisible(visible))
                 .toList();
         if (!changedColumns.isEmpty()) {
-            fireColumnVisibilityChangeEvent(changedColumns, true);
+            fireEvent(new ColumnVisibilityChangeEvent<>(this, true,
+                    changedColumns));
         }
     }
 
