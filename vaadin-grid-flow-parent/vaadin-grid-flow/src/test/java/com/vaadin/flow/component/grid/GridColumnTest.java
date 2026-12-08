@@ -453,6 +453,28 @@ class GridColumnTest {
         Assertions.assertTrue(rowHeaderColumn.isRowHeader());
     }
 
+    @Test
+    void setLabel_getLabel() {
+        Assertions.assertNull(firstColumn.getLabel());
+
+        firstColumn.setLabel("Name");
+        Assertions.assertEquals("Name", firstColumn.getLabel());
+
+        firstColumn.setLabel(null);
+        Assertions.assertNull(firstColumn.getLabel());
+    }
+
+    @Test
+    void setHideable_isHideable() {
+        Assertions.assertTrue(firstColumn.isHideable());
+
+        firstColumn.setHideable(false);
+        Assertions.assertFalse(firstColumn.isHideable());
+
+        firstColumn.setHideable(true);
+        Assertions.assertTrue(firstColumn.isHideable());
+    }
+
     private void assertEqualColumnClasses(Class columnClass, Class compareTo) {
         assertNotNull(columnClass);
         Assertions.assertEquals(compareTo, columnClass);

@@ -448,6 +448,9 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         private boolean sortingEnabled;
 
+        private String label;
+        private boolean hideable = true;
+
         private Component editorComponent;
         private EditorRenderer<T> editorRenderer;
         private Registration editorRendererRegistration;
@@ -554,6 +557,64 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                     getGrid().refreshViewport();
                 }
             });
+        }
+
+        /**
+         * Gets the name of this column that is shown in places that list the
+         * columns of the grid.
+         *
+         * @return the label, or {@code null} if no label is set
+         * @since 25.5
+         */
+        public String getLabel() {
+            return label;
+        }
+
+        /**
+         * Sets the name of this column to show in places that list the columns
+         * of the grid. When no label is set, the text of the column header is
+         * used instead. Set a label for a column whose header has no text, or
+         * whose header text does not describe the column well enough on its
+         * own.
+         * <p>
+         * By default, no label is set.
+         *
+         * @param label
+         *            the label, or {@code null} to remove it
+         * @return this column, for method chaining
+         * @since 25.5
+         */
+        public Column<T> setLabel(String label) {
+            this.label = label;
+            return this;
+        }
+
+        /**
+         * Gets whether the user can show and hide this column.
+         *
+         * @return {@code true} if the user can show and hide this column,
+         *         {@code false} otherwise
+         * @since 25.5
+         */
+        public boolean isHideable() {
+            return hideable;
+        }
+
+        /**
+         * Sets whether the user can show and hide this column. This does not
+         * affect {@link #setVisible(boolean)}.
+         * <p>
+         * By default, the user can show and hide the column.
+         *
+         * @param hideable
+         *            {@code true} to let the user show and hide this column,
+         *            {@code false} otherwise
+         * @return this column, for method chaining
+         * @since 25.5
+         */
+        public Column<T> setHideable(boolean hideable) {
+            this.hideable = hideable;
+            return this;
         }
 
         protected void destroyDataGenerators() {
