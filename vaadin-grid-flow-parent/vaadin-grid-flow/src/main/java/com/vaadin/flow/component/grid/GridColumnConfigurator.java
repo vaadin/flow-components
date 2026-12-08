@@ -52,10 +52,10 @@ import tools.jackson.databind.node.ObjectNode;
  * listed. Columns under a joined header cell are listed as a group under the
  * text of that cell.
  * <p>
- * The configurator has no state of its own. It shows the visibility of the
- * columns of the grid, and the user cannot change a column that is not
- * {@link Column#setHideable(boolean) hideable}. To react when the user shows or
- * hides columns, for example to store the choice, use
+ * The configurator always shows the current visibility of the columns of the
+ * grid, also when it changes on the server side. The user cannot change a
+ * column that is not {@link Column#setHideable(boolean) hideable}. To react
+ * when the user shows or hides columns, for example to store the choice, use
  * {@link Grid#addColumnVisibilityChangeListener(com.vaadin.flow.component.ComponentEventListener)}.
  *
  * @author Vaadin Ltd.
