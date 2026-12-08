@@ -118,6 +118,21 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setAllColumnsCheckboxVisible_isAllColumnsCheckboxVisible() {
+        Assertions.assertFalse(configurator.isAllColumnsCheckboxVisible());
+
+        configurator.setAllColumnsCheckboxVisible(true);
+        Assertions.assertTrue(configurator.isAllColumnsCheckboxVisible());
+        Assertions.assertTrue(configurator.getElement()
+                .getProperty("allColumnsCheckboxVisible", false));
+
+        configurator.setAllColumnsCheckboxVisible(false);
+        Assertions.assertFalse(configurator.isAllColumnsCheckboxVisible());
+        Assertions.assertFalse(configurator.getElement()
+                .getProperty("allColumnsCheckboxVisible", false));
+    }
+
+    @Test
     void setI18n_getI18n() {
         Assertions.assertNull(configurator.getI18n());
 

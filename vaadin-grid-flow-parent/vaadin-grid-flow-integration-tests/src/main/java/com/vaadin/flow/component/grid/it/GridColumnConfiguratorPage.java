@@ -56,6 +56,7 @@ public class GridColumnConfiguratorPage extends Div {
         var configurator = new GridColumnConfigurator(grid);
         configurator.setSearchFieldVisible(true);
         configurator.setSortButtonVisible(true);
+        configurator.setAllColumnsCheckboxVisible(true);
         configurator.setWidth("300px");
 
         var eventLog = new Div();

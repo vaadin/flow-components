@@ -45,8 +45,10 @@ public class GridColumnConfiguratorPopoverPage extends Div {
         grid.addColumn(Person::getGender).setHeader("Gender");
 
         var configurator = new GridColumnConfigurator(grid);
+        configurator.setTitleVisible(true);
         configurator.setSearchFieldVisible(true);
         configurator.setSortButtonVisible(true);
+        configurator.setAllColumnsCheckboxVisible(true);
 
         var button = new NativeButton("Columns");
         button.setId("columns-button");

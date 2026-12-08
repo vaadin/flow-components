@@ -212,6 +212,33 @@ public class GridColumnConfigurator extends Component
     }
 
     /**
+     * Gets whether the checkbox to show or hide all columns at once is shown.
+     *
+     * @return {@code true} if the checkbox for all columns is shown,
+     *         {@code false} otherwise
+     */
+    public boolean isAllColumnsCheckboxVisible() {
+        return getElement().getProperty("allColumnsCheckboxVisible", false);
+    }
+
+    /**
+     * Sets whether to show a checkbox that lets the user show or hide all
+     * columns at once. While the user searches the list, the checkbox only
+     * affects the columns that match the search.
+     * <p>
+     * By default, the checkbox for all columns is not shown.
+     *
+     * @param allColumnsCheckboxVisible
+     *            {@code true} to show the checkbox for all columns,
+     *            {@code false} to hide it
+     */
+    public void setAllColumnsCheckboxVisible(
+            boolean allColumnsCheckboxVisible) {
+        getElement().setProperty("allColumnsCheckboxVisible",
+                allColumnsCheckboxVisible);
+    }
+
+    /**
      * Gets the internationalization object previously set for this component.
      * <p>
      * NOTE: Updating the instance that is returned from this method will not
