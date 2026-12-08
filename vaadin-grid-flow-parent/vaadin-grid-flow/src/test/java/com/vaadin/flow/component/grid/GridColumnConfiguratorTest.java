@@ -88,6 +88,21 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setHeadingLevel_getHeadingLevel() {
+        Assertions.assertNull(configurator.getHeadingLevel());
+
+        configurator.setHeadingLevel(2);
+        Assertions.assertEquals(2, configurator.getHeadingLevel());
+        Assertions.assertEquals(2,
+                configurator.getElement().getProperty("headingLevel", 0));
+
+        configurator.setHeadingLevel(null);
+        Assertions.assertNull(configurator.getHeadingLevel());
+        Assertions.assertFalse(
+                configurator.getElement().hasProperty("headingLevel"));
+    }
+
+    @Test
     void setSearchFieldVisible_isSearchFieldVisible() {
         Assertions.assertFalse(configurator.isSearchFieldVisible());
 

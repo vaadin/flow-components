@@ -68,6 +68,7 @@ public class GridColumnConfigurator extends Component
         implements HasSize, HasStyle {
 
     private static final String ITEMS_PROPERTY = "_items";
+    private static final String HEADING_LEVEL_PROPERTY = "headingLevel";
     private static final String EVENT_KEYS = "event.detail.keys";
     private static final String EVENT_HIDDEN = "event.detail.hidden";
 
@@ -161,6 +162,35 @@ public class GridColumnConfigurator extends Component
      */
     public void setTitleVisible(boolean titleVisible) {
         getElement().setProperty("titleVisible", titleVisible);
+    }
+
+    /**
+     * Gets the heading level of the title.
+     *
+     * @return the heading level, or {@code null} if none is set
+     */
+    public Integer getHeadingLevel() {
+        if (getElement().getPropertyRaw(HEADING_LEVEL_PROPERTY) == null) {
+            return null;
+        }
+        return getElement().getProperty(HEADING_LEVEL_PROPERTY, 0);
+    }
+
+    /**
+     * Sets the heading level of the title. This sets the {@code aria-level}
+     * attribute on the title. The default is 3. Setting {@code null} restores
+     * the default.
+     *
+     * @param headingLevel
+     *            the heading level, or {@code null} to remove it
+     * @see #setTitleVisible(boolean)
+     */
+    public void setHeadingLevel(Integer headingLevel) {
+        if (headingLevel == null) {
+            getElement().removeProperty(HEADING_LEVEL_PROPERTY);
+        } else {
+            getElement().setProperty(HEADING_LEVEL_PROPERTY, headingLevel);
+        }
     }
 
     /**
