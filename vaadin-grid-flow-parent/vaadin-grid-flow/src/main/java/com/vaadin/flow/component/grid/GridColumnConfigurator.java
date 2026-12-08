@@ -71,6 +71,7 @@ public class GridColumnConfigurator extends Component
     private static final String ITEMS_PROPERTY = "_items";
     private static final String HEADING_LEVEL_PROPERTY = "headingLevel";
     private static final String LIST_ORDER_PROPERTY = "listOrder";
+    private static final String RESIZE_STEP_PROPERTY = "resizeStep";
     private static final String EVENT_KEYS = "event.detail.keys";
     private static final String EVENT_HIDDEN = "event.detail.hidden";
 
@@ -369,6 +370,34 @@ public class GridColumnConfigurator extends Component
      */
     public void setColumnOptionsVisible(boolean columnOptionsVisible) {
         getElement().setProperty("columnOptionsVisible", columnOptionsVisible);
+    }
+
+    /**
+     * Gets the number of pixels that the grow and shrink options change the
+     * width of a column by.
+     *
+     * @return the resize step in pixels
+     */
+    public int getResizeStep() {
+        return getElement().getProperty(RESIZE_STEP_PROPERTY, 50);
+    }
+
+    /**
+     * Sets the number of pixels that the grow and shrink options of the
+     * {@link #setColumnOptionsVisible(boolean) column options} change the width
+     * of a column by. The default is 50.
+     *
+     * @param resizeStep
+     *            the resize step in pixels, greater than 0
+     * @throws IllegalArgumentException
+     *             if the resize step is not greater than 0
+     */
+    public void setResizeStep(int resizeStep) {
+        if (resizeStep <= 0) {
+            throw new IllegalArgumentException(
+                    "The resize step should be greater than 0");
+        }
+        getElement().setProperty(RESIZE_STEP_PROPERTY, resizeStep);
     }
 
     /**

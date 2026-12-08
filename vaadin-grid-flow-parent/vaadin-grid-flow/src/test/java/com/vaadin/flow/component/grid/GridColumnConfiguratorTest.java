@@ -198,6 +198,22 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setResizeStep_getResizeStep() {
+        Assertions.assertEquals(50, configurator.getResizeStep());
+
+        configurator.setResizeStep(20);
+        Assertions.assertEquals(20, configurator.getResizeStep());
+        Assertions.assertEquals(20,
+                configurator.getElement().getProperty("resizeStep", 0));
+    }
+
+    @Test
+    void setResizeStep_notPositive_throws() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> configurator.setResizeStep(0));
+    }
+
+    @Test
     void attach_gridElementSetAsTarget() {
         Assertions.assertEquals(List.of(grid.getElement()), getTargets());
     }
