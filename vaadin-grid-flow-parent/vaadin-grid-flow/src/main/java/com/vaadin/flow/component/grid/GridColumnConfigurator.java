@@ -16,9 +16,11 @@
 package com.vaadin.flow.component.grid;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasSize;
@@ -28,8 +30,10 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.grid.Grid.Column;
+import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.dom.DomEvent;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
 
@@ -72,6 +76,7 @@ public class GridColumnConfigurator extends Component
     private static final String HEADING_LEVEL_PROPERTY = "headingLevel";
     private static final String LIST_ORDER_PROPERTY = "listOrder";
     private static final String RESIZE_STEP_PROPERTY = "resizeStep";
+    private static final String FOOTER_SLOT = "footer";
     private static final String EVENT_KEYS = "event.detail.keys";
     private static final String EVENT_HIDDEN = "event.detail.hidden";
 
@@ -398,6 +403,33 @@ public class GridColumnConfigurator extends Component
                     "The resize step should be greater than 0");
         }
         getElement().setProperty(RESIZE_STEP_PROPERTY, resizeStep);
+    }
+
+    /**
+     * Adds components to the footer of the configurator, which is shown below
+     * the list of columns.
+     *
+     * @param components
+     *            the components to add to the footer, not {@code null}
+     */
+    public void addToFooter(Component... components) {
+        Objects.requireNonNull(components, "Components should not be null");
+        var componentsToAdd = Arrays.stream(components).map(component -> Objects
+                .requireNonNull(component, "Component to add cannot be null"))
+                .toList();
+        componentsToAdd.forEach(
+                component -> SlotUtils.addToSlot(this, FOOTER_SLOT, component));
+    }
+
+    /**
+     * Gets the components in the footer of the configurator.
+     *
+     * @return the components in the footer, not {@code null}
+     */
+    public Component[] getFooterComponents() {
+        return SlotUtils.getElementsInSlot(this, FOOTER_SLOT)
+                .map(Element::getComponent).map(Optional::orElseThrow)
+                .toArray(Component[]::new);
     }
 
     /**

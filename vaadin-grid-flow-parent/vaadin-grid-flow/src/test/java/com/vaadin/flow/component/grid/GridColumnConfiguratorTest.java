@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.GridColumnConfigurator.ListOrder;
@@ -264,6 +265,26 @@ class GridColumnConfiguratorTest {
         var targets = getTargets();
         Assertions.assertEquals(1, targets.size());
         Assertions.assertNull(targets.get(0));
+    }
+
+    @Test
+    void addToFooter_getFooterComponents() {
+        Assertions.assertEquals(0, configurator.getFooterComponents().length);
+
+        var first = new Span("First");
+        var second = new Span("Second");
+        configurator.addToFooter(first, second);
+
+        Assertions.assertArrayEquals(new Component[] { first, second },
+                configurator.getFooterComponents());
+        Assertions.assertEquals("footer",
+                first.getElement().getAttribute("slot"));
+    }
+
+    @Test
+    void addToFooter_null_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> configurator.addToFooter((Component) null));
     }
 
     @Test
