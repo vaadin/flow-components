@@ -56,7 +56,7 @@ public class GridColumnConfiguratorIT extends AbstractComponentIT {
     public void hideColumn_columnHiddenInGrid() {
         configurator.getColumnCheckbox("Email").setChecked(false);
 
-        waitUntil(driver -> "email=false".equals(eventLog.getText()));
+        waitUntil(driver -> "client: email=false".equals(eventLog.getText()));
         assertFirstRow("Jorma", "Testaaja", "Male");
     }
 
@@ -64,7 +64,7 @@ public class GridColumnConfiguratorIT extends AbstractComponentIT {
     public void showInitiallyHiddenColumn_columnShownInGrid() {
         configurator.getColumnCheckbox("Age").setChecked(true);
 
-        waitUntil(driver -> "age=true".equals(eventLog.getText()));
+        waitUntil(driver -> "client: age=true".equals(eventLog.getText()));
         assertFirstRow("Jorma", "Testaaja", "jorma@testaaja.com", "2018",
                 "Male");
     }
@@ -73,7 +73,7 @@ public class GridColumnConfiguratorIT extends AbstractComponentIT {
     public void hideAllColumns_hideableColumnsHiddenInGrid() {
         configurator.getAllColumnsCheckbox().setChecked(false);
 
-        waitUntil(driver -> !eventLog.getText().isEmpty());
+        waitUntil(driver -> eventLog.getText().startsWith("client: "));
         assertFirstRow("Jorma");
     }
 
@@ -98,7 +98,7 @@ public class GridColumnConfiguratorIT extends AbstractComponentIT {
 
         configurator.getColumnCheckbox("Email").setChecked(false);
 
-        waitUntil(driver -> "email=true".equals(eventLog.getText()));
+        waitUntil(driver -> "client: email=true".equals(eventLog.getText()));
         Assert.assertTrue(configurator.getColumnCheckbox("Email").isChecked());
         assertFirstRow("Jorma", "Testaaja", "jorma@testaaja.com", "Male");
     }

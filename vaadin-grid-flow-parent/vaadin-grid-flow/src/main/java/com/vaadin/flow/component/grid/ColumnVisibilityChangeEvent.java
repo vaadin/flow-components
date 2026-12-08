@@ -21,7 +21,7 @@ import com.vaadin.flow.component.ComponentEvent;
 import com.vaadin.flow.component.grid.Grid.Column;
 
 /**
- * Event fired when the user shows or hides columns of a Grid.
+ * Event fired when columns of a Grid are shown or hidden.
  *
  * @param <T>
  *            the grid bean type
@@ -40,8 +40,9 @@ public class ColumnVisibilityChangeEvent<T> extends ComponentEvent<Grid<T>> {
      * @param source
      *            the component that fired the event
      * @param fromClient
-     *            {@code true} if the event was originally fired on the client,
-     *            {@code false} if the event originates from server-side logic
+     *            {@code true} if the user showed or hid the columns,
+     *            {@code false} if the visibility was changed from the server
+     *            side
      * @param columns
      *            the columns whose visibility changed, not {@code null}
      */

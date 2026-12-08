@@ -452,6 +452,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         private boolean hideable = true;
         private boolean visibleBound;
         private SerializableConsumer<Boolean> visibleWriteCallback;
+        private boolean writingVisibleFromClient;
 
         private Component editorComponent;
         private EditorRenderer<T> editorRenderer;
@@ -543,11 +544,13 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         @Override
         public void setVisible(boolean visible) {
-            applyVisible(visible);
+            if (applyVisible(visible)) {
+                fireVisibilityChangeEvent();
+            }
         }
 
         /**
-         * Sets the visibility of this column.
+         * Sets the visibility of this column without firing an event.
          *
          * @param visible
          *            the new visibility
@@ -570,6 +573,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                 if (ctx.getOldValue() != null && ctx.getNewValue() != null
                         && !ctx.getOldValue().equals(ctx.getNewValue())) {
                     visibilityChanged(ctx.getNewValue());
+                    // The grid fires one event for all columns the user
+                    // changed
+                    if (!writingVisibleFromClient) {
+                        fireVisibilityChangeEvent();
+                    }
                 }
             });
             visibleBound = true;
@@ -613,6 +621,12 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             getGrid().columnsChanged();
         }
 
+        private void fireVisibilityChangeEvent() {
+            if (getParent().isPresent()) {
+                getGrid().fireColumnVisibilityChangeEvent(List.of(this), false);
+            }
+        }
+
         /**
          * Shows or hides this column on request of the user, if the user can
          * show and hide it.
@@ -631,7 +645,12 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             }
             boolean wasVisible = isVisible();
             if (visible != wasVisible) {
-                visibleWriteCallback.accept(visible);
+                writingVisibleFromClient = true;
+                try {
+                    visibleWriteCallback.accept(visible);
+                } finally {
+                    writingVisibleFromClient = false;
+                }
             }
             return isVisible() != wasVisible;
         }
@@ -4779,10 +4798,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     /**
-     * Adds a column visibility change listener to this component. Note that the
-     * listener is notified only when the user shows or hides columns, for
-     * example with a {@link GridColumnConfigurator}, and not when the
-     * visibility of a column changes on the server side.
+     * Adds a column visibility change listener to this component. The listener
+     * is notified when the user shows or hides columns, and when the visibility
+     * of a column changes on the server side, for example with
+     * {@link Column#setVisible(boolean)}.
      *
      * @param listener
      *            the listener to add, not {@code null}
@@ -4794,6 +4813,13 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             ComponentEventListener<ColumnVisibilityChangeEvent<T>> listener) {
         return addListener(ColumnVisibilityChangeEvent.class,
                 (ComponentEventListener) Objects.requireNonNull(listener));
+    }
+
+    @SuppressWarnings("unchecked")
+    void fireColumnVisibilityChangeEvent(List<? extends Column<?>> columns,
+            boolean fromClient) {
+        fireEvent(new ColumnVisibilityChangeEvent<>(this, fromClient,
+                (List<Column<T>>) columns));
     }
 
     /**
@@ -4813,8 +4839,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                         && column.setVisibleFromClient(visible))
                 .toList();
         if (!changedColumns.isEmpty()) {
-            fireEvent(new ColumnVisibilityChangeEvent<>(this, true,
-                    changedColumns));
+            fireColumnVisibilityChangeEvent(changedColumns, true);
         }
     }
 

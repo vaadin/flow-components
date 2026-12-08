@@ -351,9 +351,23 @@ class GridColumnConfiguratorTest {
         Assertions.assertFalse(visibleSignal.peek());
         Assertions.assertFalse(emailColumn.isVisible());
         Assertions.assertEquals(1, events.size());
+        Assertions.assertTrue(events.get(0).isFromClient());
         Assertions.assertEquals(List.of(emailColumn),
                 events.get(0).getColumns());
         assertItems("Name", "Email hidden", "City");
+    }
+
+    @Test
+    void userHidesColumns_oneBoundWithWriteCallback_singleEventFromClient() {
+        var visibleSignal = new ValueSignal<>(true);
+        emailColumn.bindVisible(visibleSignal, visibleSignal::set);
+
+        fireItemsVisibilityChange(true, "Email", "City");
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertTrue(events.get(0).isFromClient());
+        Assertions.assertEquals(List.of(emailColumn, cityColumn),
+                events.get(0).getColumns());
     }
 
     @Test

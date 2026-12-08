@@ -45,28 +45,70 @@ class GridColumnVisibilityChangeTest {
     }
 
     @Test
-    void setVisible_noEventFired() {
+    void hideColumn_eventFired() {
         column.setVisible(false);
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertEquals(List.of(column), events.get(0).getColumns());
+        Assertions.assertFalse(events.get(0).isFromClient());
+    }
+
+    @Test
+    void showColumn_eventFired() {
+        column.setVisible(false);
+        events.clear();
+
+        column.setVisible(true);
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertEquals(List.of(column), events.get(0).getColumns());
+    }
+
+    @Test
+    void setSameVisibility_noEventFired() {
         column.setVisible(true);
 
         Assertions.assertTrue(events.isEmpty());
     }
 
     @Test
-    void bindVisible_signalChanges_noEventFired() {
-        var visibleSignal = new ValueSignal<>(true);
-        column.bindVisible(visibleSignal);
+    void hideRemovedColumn_noEventFired() {
+        grid.removeColumn(column);
 
-        visibleSignal.set(false);
-        ui.fakeClientCommunication();
+        column.setVisible(false);
 
-        Assertions.assertFalse(column.isVisible());
         Assertions.assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void removeListener_noEventFired() {
+        var removedListenerEvents = new ArrayList<ColumnVisibilityChangeEvent<String>>();
+        grid.addColumnVisibilityChangeListener(removedListenerEvents::add)
+                .remove();
+
+        column.setVisible(false);
+
+        Assertions.assertTrue(removedListenerEvents.isEmpty());
     }
 
     @Test
     void addNullListener_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> grid.addColumnVisibilityChangeListener(null));
+    }
+
+    @Test
+    void bindVisible_signalChanges_eventFired() {
+        var visibleSignal = new ValueSignal<>(true);
+        column.bindVisible(visibleSignal);
+        ui.fakeClientCommunication();
+        Assertions.assertTrue(events.isEmpty());
+
+        visibleSignal.set(false);
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertEquals(List.of(column), events.get(0).getColumns());
+        Assertions.assertFalse(events.get(0).isFromClient());
     }
 }

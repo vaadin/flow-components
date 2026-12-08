@@ -64,9 +64,11 @@ public class GridColumnConfiguratorPage extends Div {
             if (keepEmailVisible) {
                 emailColumn.setVisible(true);
             }
-            eventLog.setText(event.getColumns().stream()
-                    .map(column -> column.getKey() + "=" + column.isVisible())
-                    .collect(Collectors.joining(", ")));
+            eventLog.setText((event.isFromClient() ? "client" : "server") + ": "
+                    + event.getColumns().stream()
+                            .map(column -> column.getKey() + "="
+                                    + column.isVisible())
+                            .collect(Collectors.joining(", ")));
         });
 
         var hideLastName = new NativeButton("Hide last name",
