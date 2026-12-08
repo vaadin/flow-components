@@ -478,6 +478,19 @@ class GridColumnTest {
     }
 
     @Test
+    void setFreezable_isFreezable() {
+        Assertions.assertFalse(firstColumn.isFreezable());
+
+        firstColumn.setFreezable(true);
+        Assertions.assertTrue(firstColumn.isFreezable());
+        Assertions.assertTrue(
+                firstColumn.getElement().getProperty("freezable", false));
+
+        firstColumn.setFreezable(false);
+        Assertions.assertFalse(firstColumn.isFreezable());
+    }
+
+    @Test
     void bindVisibleWithWriteCallback_signalChanges_visibilityUpdated() {
         var visibleSignal = new ValueSignal<>(false);
         ui.add(grid);

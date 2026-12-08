@@ -728,6 +728,35 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             return this;
         }
 
+        /**
+         * Gets whether the user can freeze and unfreeze this column.
+         *
+         * @return {@code true} if the user can freeze and unfreeze this column,
+         *         {@code false} otherwise
+         * @since 25.5
+         */
+        public boolean isFreezable() {
+            return getElement().getProperty("freezable", false);
+        }
+
+        /**
+         * Sets whether the user can freeze and unfreeze this column, for
+         * example with a {@link GridColumnConfigurator}. This does not affect
+         * {@link #setFrozen(boolean)} and {@link #setFrozenToEnd(boolean)}.
+         * <p>
+         * By default, the user cannot freeze and unfreeze the column.
+         *
+         * @param freezable
+         *            {@code true} to let the user freeze and unfreeze this
+         *            column, {@code false} otherwise
+         * @return this column, for method chaining
+         * @since 25.5
+         */
+        public Column<T> setFreezable(boolean freezable) {
+            getElement().setProperty("freezable", freezable);
+            return this;
+        }
+
         protected void destroyDataGenerators() {
             if (rendererRegistrations != null) {
                 rendererRegistrations.forEach(Registration::remove);
