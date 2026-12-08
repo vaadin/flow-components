@@ -17,7 +17,6 @@ package com.vaadin.flow.component.breadcrumbs.tests;
 
 import java.util.List;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -47,7 +46,6 @@ import com.vaadin.flow.router.RouteParent;
 import com.vaadin.flow.router.Router;
 import com.vaadin.flow.router.internal.AfterNavigationHandler;
 import com.vaadin.flow.server.VaadinContext;
-import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.startup.ApplicationRouteRegistry;
 import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.MockUIExtension;
@@ -56,13 +54,6 @@ class BreadcrumbsModeTest {
 
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-
-    @AfterEach
-    void clearCurrentService() {
-        // installRouter sets the current service for title resolution; clear it
-        // so it does not leak into other tests.
-        VaadinService.setCurrent(null);
-    }
 
     @Test
     void defaultConstructor_modeIsRouter() {
@@ -368,8 +359,6 @@ class BreadcrumbsModeTest {
         Router router = Mockito.spy(new Router(routeRegistry));
         Mockito.doReturn(routeRegistry).when(router).getRegistry();
         Mockito.when(ui.getService().getRouter()).thenReturn(router);
-        // Title resolution reads the current service's instantiator.
-        VaadinService.setCurrent(ui.getService());
     }
 
     private void fireAfterNavigation(Breadcrumbs breadcrumbs,

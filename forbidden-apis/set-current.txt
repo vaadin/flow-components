@@ -1,7 +1,8 @@
 # Checked in the main and test classes of every module. Suppress a call with
 # @SuppressForbidden on its method or class.
 
-# Modules without Flow, such as the TestBench elements, cannot call it
+# Modules without Flow, such as the TestBench elements, cannot call them
 @ignoreMissingClasses
 
 com.vaadin.flow.component.UI#setCurrent(com.vaadin.flow.component.UI) @ Do not set the current UI directly. Use MockUIExtension to set it up in tests
+com.vaadin.flow.server.VaadinService#setCurrent(com.vaadin.flow.server.VaadinService) @ Do not set the current service directly. MockUIExtension sets its mocked service as the current one, stub it through getService()

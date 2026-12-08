@@ -26,13 +26,16 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mockito;
 
 import com.vaadin.flow.component.HasAriaRole;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.shared.HasThemeVariant;
+import com.vaadin.flow.internal.CurrentInstance;
 import com.vaadin.flow.server.VaadinService;
+import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.node.ArrayNode;
 
@@ -40,6 +43,9 @@ import tools.jackson.databind.node.ArrayNode;
  * @author Vaadin Ltd.
  */
 class PopoverTest {
+    @RegisterExtension
+    final MockUIExtension ui = new MockUIExtension();
+
     private Popover popover;
 
     @BeforeEach
@@ -385,12 +391,16 @@ class PopoverTest {
     private void testStaticSettersThreadsSafety(Runnable tester) {
         // Reset the static state for each test
         Popover.uiInitListenerRegistered.set(false);
-        final VaadinService current = Mockito.mock(VaadinService.class);
+        // The setters register a UI init listener on the current service, so
+        // the threads need the service of the extension. Only the service is
+        // made current in them, as applying the configuration to the current
+        // UI needs the session lock, which the test thread holds.
+        var service = ui.getService();
 
         ExecutorService executorService = Executors.newFixedThreadPool(10);
         final CountDownLatch latch = new CountDownLatch(10);
         final Runnable runnable = () -> {
-            VaadinService.setCurrent(current);
+            CurrentInstance.set(VaadinService.class, service);
             latch.countDown();
             for (int i = 0; i < 100000; i++) {
                 tester.run();
@@ -406,6 +416,7 @@ class PopoverTest {
             }
         }
         executorService.shutdown();
-        Mockito.verify(current, times(1)).addUIInitListener(Mockito.any());
+        Mockito.verify(ui.getService(), times(1))
+                .addUIInitListener(Mockito.any());
     }
 }
