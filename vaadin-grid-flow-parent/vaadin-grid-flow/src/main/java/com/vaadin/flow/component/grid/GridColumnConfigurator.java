@@ -110,7 +110,6 @@ public class GridColumnConfigurator extends Component
 
     private Grid<?> grid;
     private Registration gridRegistration;
-    private List<Column<?>> columnOrder = List.of();
     private GridColumnConfiguratorI18n i18n;
 
     /**
@@ -165,14 +164,11 @@ public class GridColumnConfigurator extends Component
             gridRegistration = null;
         }
         this.grid = grid;
-        columnOrder = List.of();
         if (grid != null) {
             gridRegistration = Registration.combine(
                     grid.addColumnsChangeListener(itemsUpdate::schedule),
-                    grid.addColumnReorderListener(event -> {
-                        columnOrder = new ArrayList<>(event.getColumns());
-                        itemsUpdate.schedule();
-                    }),
+                    grid.addColumnReorderListener(
+                            event -> itemsUpdate.schedule()),
                     grid.addAttachListener(event -> targetUpdate.schedule()),
                     grid.addDetachListener(event -> targetUpdate.schedule()));
         }
@@ -496,20 +492,23 @@ public class GridColumnConfigurator extends Component
                     grid.getChildren().filter(AbstractColumn.class::isInstance)
                             .<AbstractColumn<?>> map(AbstractColumn.class::cast)
                             .toList(),
-                    0));
+                    0, grid.getColumns()));
         }
         getElement().setPropertyJson(ITEMS_PROPERTY, items);
     }
 
     private List<ObjectNode> createItems(List<AbstractColumn<?>> columns,
-            int level) {
+            int level, List<?> columnOrder) {
         return columns.stream()
-                .sorted(Comparator.comparingInt(this::getOrderIndex))
-                .flatMap(column -> createItems(column, level).stream())
+                .sorted(Comparator.comparingInt(
+                        column -> getOrderIndex(column, columnOrder)))
+                .flatMap(column -> createItems(column, level, columnOrder)
+                        .stream())
                 .toList();
     }
 
-    private List<ObjectNode> createItems(AbstractColumn<?> column, int level) {
+    private List<ObjectNode> createItems(AbstractColumn<?> column, int level,
+            List<?> columnOrder) {
         if (column instanceof Column<?> leafColumn) {
             var name = getName(leafColumn);
             if (name.isEmpty()) {
@@ -524,7 +523,8 @@ public class GridColumnConfigurator extends Component
         }
 
         var group = (ColumnGroup) column;
-        var children = createItems(group.getChildColumns(), level + 1);
+        var children = createItems(group.getChildColumns(), level + 1,
+                columnOrder);
         var leafColumns = group.getBottomChildColumns();
         // A group around a single column only holds a header cell of that
         // column
@@ -582,11 +582,8 @@ public class GridColumnConfigurator extends Component
         return "";
     }
 
-    /**
-     * Gets the position of a column or a group in the order that the user last
-     * dragged the columns into, which the grid itself does not keep.
-     */
-    private int getOrderIndex(AbstractColumn<?> column) {
+    private static int getOrderIndex(AbstractColumn<?> column,
+            List<?> columnOrder) {
         var leafColumns = column instanceof Column<?> leafColumn
                 ? List.of(leafColumn)
                 : column.getBottomChildColumns();

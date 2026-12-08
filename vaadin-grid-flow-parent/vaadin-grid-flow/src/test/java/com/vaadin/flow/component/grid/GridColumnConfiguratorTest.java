@@ -474,6 +474,17 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void userReordersColumns_configuratorCreatedLater_itemsInNewOrder() {
+        ComponentUtil.fireEvent(grid, new ColumnReorderEvent<>(grid, true,
+                List.of(emailColumn, cityColumn, nameColumn)));
+
+        configurator = new GridColumnConfigurator(grid);
+        ui.add(configurator);
+
+        assertItems("Email", "City", "Name");
+    }
+
+    @Test
     void replaceGrid_columnsOfNewGridListed() {
         var otherGrid = new Grid<String>();
         otherGrid.addColumn(item -> item).setHeader("Other");
