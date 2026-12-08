@@ -1788,6 +1788,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
     private PendingJavaScriptResult pendingSorterUpdate;
 
+    // Moving the column elements would break a drag that is in progress in the
+    // browser, so the user's order is applied to them on the next attach
+    private List<Column<T>> userColumnOrder = List.of();
+
     private static final String EMPTY_STATE_SLOT = "empty-state";
     private static final String HEADER_SUFFIX_SLOT = "header-suffix";
     private Component emptyStateComponent;
@@ -2067,6 +2071,14 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         };
         addListener(IdentifierProviderChangeEvent.class,
                 (ComponentEventListener) identifierProviderChangeListener);
+
+        ComponentEventListener<ColumnReorderEvent<T>> columnReorderListener = event -> {
+            if (event.isFromClient()) {
+                userColumnOrder = event.getColumns();
+            }
+        };
+        addListener(ColumnReorderEvent.class,
+                (ComponentEventListener) columnReorderListener);
     }
 
     private void generateUniqueKeyData(T item, ObjectNode jsonObject) {
@@ -3918,16 +3930,20 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * Gets an unmodifiable list of all {@link Column}s currently in this
      * {@link Grid}.
      * <p>
-     * <strong>Note:</strong> If column reordering is enabled with
-     * {@link #setColumnReorderingAllowed(boolean)} and the user has reordered
-     * the columns, the order of the list returned by this method might be
-     * incorrect.
+     * The columns are in the order they are shown in, also after the user has
+     * reordered them.
      *
      * @return unmodifiable list of columns
      */
     public List<Column<T>> getColumns() {
         List<Column<T>> ret = new ArrayList<>();
         getTopLevelColumns().forEach(column -> appendChildColumns(ret, column));
+        if (!userColumnOrder.isEmpty()) {
+            ret.sort(Comparator.comparingInt(column -> {
+                var index = userColumnOrder.indexOf(column);
+                return index < 0 ? Integer.MAX_VALUE : index;
+            }));
+        }
         return Collections.unmodifiableList(ret);
     }
 
@@ -4471,6 +4487,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {
+        if (!userColumnOrder.isEmpty()) {
+            var columns = getColumns();
+            userColumnOrder = List.of();
+            new GridColumnOrderHelper<>(this).setColumnOrder(columns);
+        }
         initConnector();
         updateClientSorterDirections();
         updateClientSelectionMode();
@@ -5654,6 +5675,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      */
     public void setColumnOrder(List<Column<T>> columns) {
         new GridColumnOrderHelper<>(this).setColumnOrder(columns);
+        userColumnOrder = List.of();
         updateClientSorterDirections(sortOrder);
         fireColumnReorderEvent(getColumns());
     }
