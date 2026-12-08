@@ -301,6 +301,36 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setI18n_columnOptionTexts_sentToClient() {
+        configurator.setI18n(new GridColumnConfiguratorI18n()
+                .setColumnOptions("Sarakkeen {column} asetukset")
+                .setMoveTowardsStart("Siirrä vasemmalle")
+                .setMoveTowardsEnd("Siirrä oikealle").setGrow("Levennä")
+                .setShrink("Kavenna").setAutoWidth("Sovita sisältöön")
+                .setFreezeToStart("Kiinnitä vasemmalle")
+                .setFreezeToEnd("Kiinnitä oikealle")
+                .setUnfreeze("Poista kiinnitys"));
+
+        var json = (JsonNode) configurator.getElement().getPropertyRaw("i18n");
+        Assertions.assertEquals("Sarakkeen {column} asetukset",
+                json.get("columnOptions").asString());
+        Assertions.assertEquals("Siirrä vasemmalle",
+                json.get("moveTowardsStart").asString());
+        Assertions.assertEquals("Siirrä oikealle",
+                json.get("moveTowardsEnd").asString());
+        Assertions.assertEquals("Levennä", json.get("grow").asString());
+        Assertions.assertEquals("Kavenna", json.get("shrink").asString());
+        Assertions.assertEquals("Sovita sisältöön",
+                json.get("autoWidth").asString());
+        Assertions.assertEquals("Kiinnitä vasemmalle",
+                json.get("freezeToStart").asString());
+        Assertions.assertEquals("Kiinnitä oikealle",
+                json.get("freezeToEnd").asString());
+        Assertions.assertEquals("Poista kiinnitys",
+                json.get("unfreeze").asString());
+    }
+
+    @Test
     void setI18n_null_throws() {
         Assertions.assertThrows(NullPointerException.class,
                 () -> configurator.setI18n(null));

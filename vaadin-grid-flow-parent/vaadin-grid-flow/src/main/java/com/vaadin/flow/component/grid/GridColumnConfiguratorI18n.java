@@ -38,6 +38,15 @@ public class GridColumnConfiguratorI18n implements Serializable {
     private String searchResultNone;
     private String searchResultOne;
     private String searchResultMany;
+    private String columnOptions;
+    private String moveTowardsStart;
+    private String moveTowardsEnd;
+    private String grow;
+    private String shrink;
+    private String autoWidth;
+    private String freezeToStart;
+    private String freezeToEnd;
+    private String unfreeze;
 
     /**
      * Gets the title of the configurator.
@@ -223,6 +232,208 @@ public class GridColumnConfiguratorI18n implements Serializable {
     public GridColumnConfiguratorI18n setSearchResultMany(
             String searchResultMany) {
         this.searchResultMany = searchResultMany;
+        return this;
+    }
+
+    /**
+     * Gets the accessible name of the button that opens the options of a
+     * column.
+     *
+     * @return the accessible name of the column options button
+     */
+    public String getColumnOptions() {
+        return columnOptions;
+    }
+
+    /**
+     * Sets the accessible name of the button that opens the options of a
+     * column. The text {@code {column}} is replaced with the name of the
+     * column.
+     *
+     * @param columnOptions
+     *            the accessible name of the column options button
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setColumnOptions(String columnOptions) {
+        this.columnOptions = columnOptions;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that moves a column towards the start of the
+     * grid.
+     *
+     * @return the text of the option that moves a column towards the start
+     */
+    public String getMoveTowardsStart() {
+        return moveTowardsStart;
+    }
+
+    /**
+     * Sets the text of the option that moves a column towards the start of the
+     * grid, which is to the left in left-to-right languages.
+     *
+     * @param moveTowardsStart
+     *            the text of the option that moves a column towards the start
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setMoveTowardsStart(
+            String moveTowardsStart) {
+        this.moveTowardsStart = moveTowardsStart;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that moves a column towards the end of the
+     * grid.
+     *
+     * @return the text of the option that moves a column towards the end
+     */
+    public String getMoveTowardsEnd() {
+        return moveTowardsEnd;
+    }
+
+    /**
+     * Sets the text of the option that moves a column towards the end of the
+     * grid, which is to the right in left-to-right languages.
+     *
+     * @param moveTowardsEnd
+     *            the text of the option that moves a column towards the end
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setMoveTowardsEnd(String moveTowardsEnd) {
+        this.moveTowardsEnd = moveTowardsEnd;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that makes a column wider.
+     *
+     * @return the text of the option that makes a column wider
+     */
+    public String getGrow() {
+        return grow;
+    }
+
+    /**
+     * Sets the text of the option that makes a column wider.
+     *
+     * @param grow
+     *            the text of the option that makes a column wider
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setGrow(String grow) {
+        this.grow = grow;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that makes a column narrower.
+     *
+     * @return the text of the option that makes a column narrower
+     */
+    public String getShrink() {
+        return shrink;
+    }
+
+    /**
+     * Sets the text of the option that makes a column narrower.
+     *
+     * @param shrink
+     *            the text of the option that makes a column narrower
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setShrink(String shrink) {
+        this.shrink = shrink;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that sets the width of a column to fit its
+     * content.
+     *
+     * @return the text of the option that fits a column to its content
+     */
+    public String getAutoWidth() {
+        return autoWidth;
+    }
+
+    /**
+     * Sets the text of the option that sets the width of a column to fit its
+     * content.
+     *
+     * @param autoWidth
+     *            the text of the option that fits a column to its content
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setAutoWidth(String autoWidth) {
+        this.autoWidth = autoWidth;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that freezes a column to the start of the
+     * grid.
+     *
+     * @return the text of the option that freezes a column to the start
+     */
+    public String getFreezeToStart() {
+        return freezeToStart;
+    }
+
+    /**
+     * Sets the text of the option that freezes a column to the start of the
+     * grid, which is the left side in left-to-right languages.
+     *
+     * @param freezeToStart
+     *            the text of the option that freezes a column to the start
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setFreezeToStart(String freezeToStart) {
+        this.freezeToStart = freezeToStart;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that freezes a column to the end of the grid.
+     *
+     * @return the text of the option that freezes a column to the end
+     */
+    public String getFreezeToEnd() {
+        return freezeToEnd;
+    }
+
+    /**
+     * Sets the text of the option that freezes a column to the end of the grid,
+     * which is the right side in left-to-right languages.
+     *
+     * @param freezeToEnd
+     *            the text of the option that freezes a column to the end
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setFreezeToEnd(String freezeToEnd) {
+        this.freezeToEnd = freezeToEnd;
+        return this;
+    }
+
+    /**
+     * Gets the text of the option that unfreezes a column.
+     *
+     * @return the text of the option that unfreezes a column
+     */
+    public String getUnfreeze() {
+        return unfreeze;
+    }
+
+    /**
+     * Sets the text of the option that unfreezes a column.
+     *
+     * @param unfreeze
+     *            the text of the option that unfreezes a column
+     * @return this instance for method chaining
+     */
+    public GridColumnConfiguratorI18n setUnfreeze(String unfreeze) {
+        this.unfreeze = unfreeze;
         return this;
     }
 }
