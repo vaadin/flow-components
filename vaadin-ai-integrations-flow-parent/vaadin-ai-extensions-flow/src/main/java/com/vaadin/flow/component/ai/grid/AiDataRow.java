@@ -9,6 +9,7 @@
 package com.vaadin.flow.component.ai.grid;
 
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -20,6 +21,12 @@ import java.util.Set;
  * intended to be constructed or inspected by application code. This type exists
  * to make the {@link GridAiController}'s grid type parameter explicit
  * ({@code Grid<AiDataRow>}) and to signal that row data is framework-owned.
+ * <p>
+ * Two rows are equal when they have the same columns with equal values, so a
+ * row stays the same grid item, and stays selected, when the grid fetches it
+ * again. Rows that are equal in every column are one item to the grid:
+ * selecting one of them selects all of them.
+ * </p>
  *
  * @author Vaadin Ltd
  * @see GridAiController
@@ -61,5 +68,25 @@ public final class AiDataRow implements Serializable {
      */
     Set<Map.Entry<String, Object>> entries() {
         return values.entrySet();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof AiDataRow other
+                && values.keySet().equals(other.values.keySet())
+                && values.keySet().stream().allMatch(
+                        column -> Objects.deepEquals(values.get(column),
+                                other.values.get(column)));
+    }
+
+    @Override
+    public int hashCode() {
+        var hash = 0;
+        for (var entry : values.entrySet()) {
+            // Hashes an array by its content, as Objects.deepEquals compares it
+            hash += Objects.hashCode(entry.getKey())
+                    ^ Arrays.deepHashCode(new Object[] { entry.getValue() });
+        }
+        return hash;
     }
 }
