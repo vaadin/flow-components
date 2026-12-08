@@ -73,6 +73,21 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void setTitleVisible_isTitleVisible() {
+        Assertions.assertFalse(configurator.isTitleVisible());
+
+        configurator.setTitleVisible(true);
+        Assertions.assertTrue(configurator.isTitleVisible());
+        Assertions.assertTrue(
+                configurator.getElement().getProperty("titleVisible", false));
+
+        configurator.setTitleVisible(false);
+        Assertions.assertFalse(configurator.isTitleVisible());
+        Assertions.assertFalse(
+                configurator.getElement().getProperty("titleVisible", false));
+    }
+
+    @Test
     void setSearchFieldVisible_isSearchFieldVisible() {
         Assertions.assertFalse(configurator.isSearchFieldVisible());
 

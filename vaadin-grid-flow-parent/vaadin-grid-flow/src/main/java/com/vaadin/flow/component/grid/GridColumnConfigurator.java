@@ -142,6 +142,28 @@ public class GridColumnConfigurator extends Component
     }
 
     /**
+     * Gets whether the title is shown.
+     *
+     * @return {@code true} if the title is shown, {@code false} otherwise
+     */
+    public boolean isTitleVisible() {
+        return getElement().getProperty("titleVisible", false);
+    }
+
+    /**
+     * Sets whether to show a title above the list of columns. The text of the
+     * title is set with {@link GridColumnConfiguratorI18n#setTitle(String)}.
+     * <p>
+     * By default, the title is not shown.
+     *
+     * @param titleVisible
+     *            {@code true} to show the title, {@code false} to hide it
+     */
+    public void setTitleVisible(boolean titleVisible) {
+        getElement().setProperty("titleVisible", titleVisible);
+    }
+
+    /**
      * Gets whether the field to search the list of columns is shown.
      *
      * @return {@code true} if the search field is shown, {@code false}
