@@ -20,6 +20,8 @@ import java.util.stream.Collectors;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridColumnConfigurator;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.NativeButton;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.bean.Gender;
 import com.vaadin.flow.data.bean.Person;
 import com.vaadin.flow.router.Route;
@@ -52,6 +54,13 @@ public class GridColumnConfiguratorOptionsPage extends Div {
         configurator.setColumnOptionsVisible(true);
         configurator.setResizeStep(30);
         configurator.setWidth("300px");
+        var footer = new Span("Changes apply at once");
+        footer.setId("footer");
+        configurator.addToFooter(footer);
+
+        var focusConfigurator = new NativeButton("Focus configurator",
+                event -> configurator.focus());
+        focusConfigurator.setId("focus-configurator");
 
         var reorderLog = new Div();
         reorderLog.setId("reorder-log");
@@ -74,6 +83,7 @@ public class GridColumnConfiguratorOptionsPage extends Div {
                         + ", frozenToEnd=" + column.isFrozenToEnd())
                 .collect(Collectors.joining("; "))));
 
-        add(configurator, grid, reorderLog, resizeLog, freezeLog);
+        add(configurator, grid, reorderLog, resizeLog, freezeLog,
+                focusConfigurator);
     }
 }

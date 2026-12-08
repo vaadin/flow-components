@@ -56,6 +56,11 @@ public class GridColumnConfiguratorPopoverPage extends Div {
         var popover = new Popover(configurator);
         popover.setTarget(button);
         popover.setPosition(PopoverPosition.BOTTOM_START);
+        popover.addOpenedChangeListener(event -> {
+            if (event.isOpened()) {
+                configurator.focus();
+            }
+        });
 
         add(button, grid);
     }

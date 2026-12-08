@@ -155,6 +155,31 @@ public class GridColumnConfiguratorOptionsIT extends AbstractComponentIT {
                 .equals(freezeLog.getText()));
     }
 
+    @Test
+    public void footerShownBelowList() {
+        var footer = configurator.$("span").id("footer");
+
+        Assert.assertTrue(footer.isDisplayed());
+        Assert.assertTrue(footer.getLocation().getY() > configurator
+                .getColumnCheckbox("Age").getLocation().getY());
+    }
+
+    @Test
+    public void footerKeptWhenListChanges() {
+        configurator.selectColumnOption("Email", "Move right");
+        waitUntil(driver -> !reorderLog.getText().isEmpty());
+
+        Assert.assertTrue(configurator.$("span").id("footer").isDisplayed());
+    }
+
+    @Test
+    public void focus_firstColumnCheckboxFocused() {
+        clickElementWithJs("focus-configurator");
+
+        waitUntil(driver -> configurator.getColumnCheckbox("Name").$("input")
+                .first().isFocused());
+    }
+
     private void assertHeaders(String... expected) {
         var headers = grid.getVisibleColumns().stream()
                 .map(column -> column.getHeaderCell().getText()).toList();
