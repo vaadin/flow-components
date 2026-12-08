@@ -778,8 +778,9 @@ class RequestInterceptorTest {
         Mockito.doThrow(boom).doCallRealMethod().when(ui.getSession())
                 .access(Mockito.any());
 
+        var postponed = continuation.get();
         var thrown = Assertions.assertThrows(IllegalStateException.class,
-                () -> continuation.get().proceed());
+                postponed::proceed);
 
         Assertions.assertSame(boom, thrown);
         orchestrator.prompt("second");
@@ -811,8 +812,9 @@ class RequestInterceptorTest {
                 Mockito.anyString(), Mockito.anyList())).thenThrow(boom)
                 .thenReturn(null);
 
+        var resume = queued.getFirst();
         var thrown = Assertions.assertThrows(RuntimeException.class,
-                () -> queued.getFirst().execute());
+                resume::execute);
 
         Assertions.assertSame(boom, thrown);
         orchestrator.prompt("second");
