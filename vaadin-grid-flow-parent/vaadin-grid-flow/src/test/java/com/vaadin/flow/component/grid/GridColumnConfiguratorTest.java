@@ -27,6 +27,7 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.GridColumnConfigurator.ListOrder;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
@@ -340,6 +341,22 @@ class GridColumnConfiguratorTest {
 
         grid.addColumn(item -> item).setHeader("Country");
         assertItems("Other");
+    }
+
+    @Test
+    void treeGrid_userHidesHierarchyColumn_columnHidden() {
+        var treeGrid = new TreeGrid<String>();
+        var hierarchyColumn = treeGrid.addHierarchyColumn(item -> item)
+                .setHeader("Folder");
+        treeGrid.addColumn(item -> item).setHeader("Size");
+        ui.add(treeGrid);
+        configurator.setGrid(treeGrid);
+        assertItems("Folder", "Size");
+
+        fireItemsVisibilityChange(true, "Folder");
+
+        Assertions.assertFalse(hierarchyColumn.isVisible());
+        assertItems("Folder hidden", "Size");
     }
 
     @Test
