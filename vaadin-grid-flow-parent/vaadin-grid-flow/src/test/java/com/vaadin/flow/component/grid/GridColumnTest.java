@@ -481,6 +481,24 @@ class GridColumnTest {
     }
 
     @Test
+    void setHeaderSuffix_getHeaderSuffix() {
+        Assertions.assertNull(grid.getHeaderSuffix());
+
+        var suffix = new Span("Columns");
+        grid.setHeaderSuffix(suffix);
+        Assertions.assertSame(suffix, grid.getHeaderSuffix());
+        Assertions.assertEquals("header-suffix",
+                suffix.getElement().getAttribute("slot"));
+        Assertions.assertEquals(
+                List.of(firstColumn, secondColumn, thirdColumn, fourthColumn),
+                grid.getColumns());
+
+        grid.setHeaderSuffix(null);
+        Assertions.assertNull(grid.getHeaderSuffix());
+        Assertions.assertTrue(suffix.getParent().isEmpty());
+    }
+
+    @Test
     void setFreezable_isFreezable() {
         Assertions.assertFalse(firstColumn.isFreezable());
 

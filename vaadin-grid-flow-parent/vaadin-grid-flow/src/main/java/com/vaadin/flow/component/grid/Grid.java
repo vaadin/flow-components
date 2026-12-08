@@ -1789,6 +1789,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     private PendingJavaScriptResult pendingSorterUpdate;
 
     private static final String EMPTY_STATE_SLOT = "empty-state";
+    private static final String HEADER_SUFFIX_SLOT = "header-suffix";
     private Component emptyStateComponent;
     private String emptyStateText;
 
@@ -6003,6 +6004,35 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      */
     public String getEmptyStateText() {
         return emptyStateText;
+    }
+
+    /**
+     * Sets the component to show on top of the end of the header, where it
+     * stays when the grid is scrolled. Use it, for example, for a button that
+     * opens a {@link GridColumnConfigurator}.
+     *
+     * @param headerSuffix
+     *            the component to show at the end of the header, or
+     *            {@code null} to remove it
+     * @since 25.5
+     */
+    public void setHeaderSuffix(Component headerSuffix) {
+        if (headerSuffix == null) {
+            SlotUtils.clearSlot(this, HEADER_SUFFIX_SLOT);
+        } else {
+            SlotUtils.setSlot(this, HEADER_SUFFIX_SLOT, headerSuffix);
+        }
+    }
+
+    /**
+     * Gets the component that is shown on top of the end of the header.
+     *
+     * @return the component at the end of the header, or {@code null} if none
+     *         is set
+     * @since 25.5
+     */
+    public Component getHeaderSuffix() {
+        return SlotUtils.getChildInSlot(this, HEADER_SUFFIX_SLOT);
     }
 
     private void updateEmptyStateContent() {
