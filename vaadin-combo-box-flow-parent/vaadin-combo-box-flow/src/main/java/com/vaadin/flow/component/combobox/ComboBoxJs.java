@@ -48,8 +48,9 @@ interface ComboBoxJs extends JsInvokers {
      */
     // Optional chaining is needed because on the first attach this
     // JavaScript is called before initializing the connector.
-    // Not held for the element, so that it is queued before the element's
-    // own calls, which need what it sets up. It carries no component data.
+    // Not held for the element, so that the reset is queued before the new
+    // items of the same round trip, which it would otherwise clear. It
+    // carries no component data.
     @JsExpression("$0.$connector?.reset()")
     void resetConnector(@OptionalElement Element comboBox);
 
