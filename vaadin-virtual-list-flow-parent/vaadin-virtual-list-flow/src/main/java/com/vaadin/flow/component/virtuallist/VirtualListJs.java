@@ -39,6 +39,8 @@ interface VirtualListJs extends JsInvokers {
      * @param virtualList
      *            the virtual list element
      */
+    // Not held for the element, so that it is queued before the element's
+    // own calls, which need what it sets up. It carries no component data.
     @JsExpression("if ($0) window.Vaadin.Flow.virtualListConnector.initLazy($0)")
     void initConnector(@OptionalElement Element virtualList);
 }

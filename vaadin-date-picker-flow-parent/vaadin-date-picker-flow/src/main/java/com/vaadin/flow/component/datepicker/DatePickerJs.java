@@ -39,6 +39,8 @@ interface DatePickerJs extends JsInvokers {
      * @param datePicker
      *            the date picker element
      */
+    // Not held for the element, so that it is queued before the element's
+    // own calls, which need what it sets up. It carries no component data.
     @JsExpression("window.Vaadin.Flow.datepickerConnector.initLazy($0)")
     void initConnector(@OptionalElement Element datePicker);
 }

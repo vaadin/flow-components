@@ -313,10 +313,9 @@ class GridProTest {
                         .equals(call.methodName()))
                 .toList();
         Assertions.assertEquals(1, calls.size());
-        Assertions.assertEquals(customEditor.getElement(),
-                calls.get(0).arguments().get(0));
-        Assertions.assertEquals(grid.getElement(),
-                calls.get(0).arguments().get(2));
+        Assertions.assertEquals(
+                List.of(customEditor.getElement(), "1", grid.getElement()),
+                calls.get(0).arguments());
     }
 
     @Tag("test-custom-editor")

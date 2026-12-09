@@ -179,13 +179,16 @@ class GridProEditColumnConfiguratorTest {
     @Test
     void customEditor_hiddenColumn_setsEditModeRendererWhenShown() {
         column.setVisible(false);
-        configurator.custom(new TestEditor(), (item, value) -> {
+        TestEditor editor = new TestEditor();
+        configurator.custom(editor, (item, value) -> {
         });
         ui.add(grid);
         Assertions.assertEquals(List.of(), getSetEditModeRendererParameters());
 
         column.setVisible(true);
-        Assertions.assertEquals(1, getSetEditModeRendererParameters().size());
+        Assertions.assertEquals(
+                List.of(List.of(column.getElement(), editor.getElement())),
+                getSetEditModeRendererParameters());
     }
 
     private List<List<Object>> getSetEditModeRendererParameters() {

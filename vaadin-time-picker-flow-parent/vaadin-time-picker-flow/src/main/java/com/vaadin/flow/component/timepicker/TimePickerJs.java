@@ -39,6 +39,8 @@ interface TimePickerJs extends JsInvokers {
      * @param timePicker
      *            the time picker element
      */
+    // Not held for the element, so that it is queued before the element's
+    // own calls, which need what it sets up. It carries no component data.
     @JsExpression("window.Vaadin.Flow.timepickerConnector.initLazy($0)")
     void initConnector(@OptionalElement Element timePicker);
 }

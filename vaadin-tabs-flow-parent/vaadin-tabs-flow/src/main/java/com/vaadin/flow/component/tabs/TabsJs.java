@@ -39,6 +39,8 @@ interface TabsJs extends JsInvokers {
      * @param tabs
      *            the tabs element
      */
+    // Not held for the element, so that it is queued before the element's
+    // own calls, which need what it sets up. It carries no component data.
     @JsExpression("$0.addEventListener('items-changed', function(){ this.$server.updateSelectedTab(true); });")
     void addItemsChangedListener(@OptionalElement Element tabs);
 }
