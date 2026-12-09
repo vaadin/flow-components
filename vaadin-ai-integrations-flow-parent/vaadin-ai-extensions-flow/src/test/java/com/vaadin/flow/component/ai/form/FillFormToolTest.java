@@ -26,6 +26,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -35,9 +38,11 @@ import org.mockito.Mockito;
 import org.slf4j.event.Level;
 
 import com.github.valfirst.slf4jtest.TestLoggerFactory;
+import com.vaadin.flow.component.AbstractField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.HasValue;
+import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.ai.AiTurnEvents;
 import com.vaadin.flow.component.ai.form.FormTestFields.BigDecField;
@@ -56,6 +61,7 @@ import com.vaadin.flow.component.ai.form.FormTestFields.MultiSelectField;
 import com.vaadin.flow.component.ai.form.FormTestFields.ShortField;
 import com.vaadin.flow.component.ai.form.FormTestFields.SingleSelectField;
 import com.vaadin.flow.component.ai.form.FormTestFields.TestField;
+import com.vaadin.flow.component.ai.form.FormTestFields.ThrowingField;
 import com.vaadin.flow.component.ai.form.FormTestFields.TimeField;
 import com.vaadin.flow.component.ai.form.FormTestFields.UuidField;
 import com.vaadin.flow.component.ai.form.FormTestFields.ValidatedField;
@@ -1058,6 +1064,24 @@ class FillFormToolTest {
     }
 
     @Test
+    void fillForm_bindingValidatorRejectionNotifiesStatusListenerOnce() {
+        // The write runs the binder's validation; reading the error for the
+        // response must not notify the application a second time
+        var field = new LabeledStringField();
+        var binder = new Binder<>(TestBean.class);
+        binder.forField(field).withValidator(v -> v != null && v.length() >= 3,
+                "Name must be at least 3 characters").bind("name");
+        var controller = controllerForBound(binder, field);
+        var statusChanges = new AtomicInteger();
+        binder.addStatusChangeListener(
+                event -> statusChanges.incrementAndGet());
+
+        fillFormResult(controller, payload(field, "\"X\""));
+
+        Assertions.assertEquals(1, statusChanges.get());
+    }
+
+    @Test
     void fillForm_bindingValidatorPassDoesNotEmitRejected() {
         var field = new LabeledStringField();
         var binder = new Binder<>(TestBean.class);
@@ -1352,6 +1376,40 @@ class FillFormToolTest {
                 rejectionReason(result, idOf(field)),
                 "Validator must receive a ValueContext carrying the field "
                         + "as its Component; got: " + result);
+    }
+
+    @Test
+    void firstError_nullDefaultValidator_returnsEmptyWithoutWarning() {
+        var logger = TestLoggerFactory.getTestLogger(FormFieldValidation.class);
+        logger.clearAll();
+        var field = new ValidatedField();
+        field.setDefaultValidator(null);
+
+        Assertions.assertTrue(
+                FormFieldValidation.firstError(field, null).isEmpty());
+        Assertions.assertTrue(
+                logger.getLoggingEvents().stream()
+                        .noneMatch(e -> e.getLevel() == Level.WARN),
+                "Log: " + logger.getLoggingEvents());
+    }
+
+    @Test
+    void firstError_throwingDefaultValidator_logsWarningWithCause() {
+        var logger = TestLoggerFactory.getTestLogger(FormFieldValidation.class);
+        logger.clearAll();
+        var failure = new IllegalStateException("validator failed");
+        var field = new ValidatedField();
+        field.setDefaultValidator((value, ctx) -> {
+            throw failure;
+        });
+
+        Assertions.assertTrue(
+                FormFieldValidation.firstError(field, null).isEmpty());
+        Assertions.assertTrue(
+                logger.getLoggingEvents().stream()
+                        .anyMatch(e -> e.getLevel() == Level.WARN
+                                && e.getThrowable().orElse(null) == failure),
+                "Log: " + logger.getLoggingEvents());
     }
 
     @Test
@@ -2212,6 +2270,80 @@ class FillFormToolTest {
 
     @Test
     @Timeout(30)
+    void fillForm_queuedFillThatThrowsAnswersWithGenericErrorAndLogsCause()
+            throws Exception {
+        // The tool call waits for the queued fill, so a fill that throws
+        // must still answer it. The cause goes to the log, not to the LLM.
+        var logger = TestLoggerFactory.getTestLogger(FormAiController.class);
+        logger.clearAll();
+        var field = new FailingField();
+        var controller = controllerFor(field);
+        var queued = queueAccessCommands();
+        var arguments = payload(field, "\"Ana Torres\"");
+        field.failing = true;
+
+        var toolResult = CompletableFuture
+                .supplyAsync(() -> fillFormPayload(controller, arguments));
+        awaitQueuedCommand(queued).execute();
+
+        Assertions.assertEquals("Error: fill failed.",
+                toolResult.get(5, TimeUnit.SECONDS));
+        // Logged on the calling thread
+        var events = logger.getAllLoggingEvents();
+        Assertions.assertTrue(
+                events.stream().anyMatch(e -> e.getLevel() == Level.WARN
+                        && e.getThrowable().orElse(null) == field.failure),
+                "The cause must be logged; got: " + events);
+    }
+
+    @Test
+    @Timeout(30)
+    void fillForm_interruptedWhileWaitingForTheQueuedFillKeepsTheInterrupt()
+            throws Exception {
+        // The calling thread gets its interrupt status back, so that its
+        // own code still sees the interrupt.
+        var field = new TestField();
+        var controller = controllerFor(field);
+        queueAccessCommands();
+        var arguments = payload(field, "\"Ana Torres\"");
+        var result = new AtomicReference<String>();
+        var keptInterrupt = new AtomicBoolean();
+
+        var caller = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            result.set(fillFormPayload(controller, arguments));
+            keptInterrupt.set(Thread.currentThread().isInterrupted());
+        });
+        caller.start();
+        caller.join(TimeUnit.SECONDS.toMillis(10));
+
+        Assertions.assertNotNull(result.get(), "The tool call must answer");
+        Assertions.assertEquals("", field.getValue(),
+                "An interrupted fill must not write the field");
+        Assertions.assertTrue(keptInterrupt.get(),
+                "The caller must keep its interrupt status");
+    }
+
+    @Test
+    void fillForm_responseKeepsFieldWhoseStateFailsToBuild() {
+        var field = new TestField();
+        var bad = new ThrowingField();
+        var controller = newController(field, bad);
+        // The pre-turn snapshot would read the failing value
+        controller.setFieldMarkerEnabled(false);
+        controller.onRequest(requestEvent());
+
+        var result = fillFormResult(controller, payload(field, "\"Acme\""));
+
+        var entry = fieldEntry(result, idOf(bad));
+        Assertions.assertNotNull(entry,
+                "The field must still be listed, got: " + result);
+        Assertions.assertFalse(entry.path("error").isMissingNode(),
+                "The entry must carry an error marker, got: " + entry);
+    }
+
+    @Test
+    @Timeout(30)
     void fillForm_onALockHoldingThreadBindsTheThreadLocalsForTheWrite()
             throws Exception {
         // Holding the session lock does not imply the Vaadin thread locals
@@ -2399,6 +2531,35 @@ class FillFormToolTest {
         @Override
         public void setValue(String value) {
             throw new RuntimeException("internal-detail-from-setvalue");
+        }
+
+        @Override
+        protected void setPresentationValue(String value) {
+            // not exercised
+        }
+    }
+
+    /**
+     * Field whose state reads fail once told to, standing in for a field that
+     * breaks while a fill runs.
+     */
+    @Tag("failing-field")
+    private static class FailingField
+            extends AbstractField<FailingField, String> {
+        final IllegalStateException failure = new IllegalStateException(
+                "field state lost");
+        boolean failing;
+
+        FailingField() {
+            super("");
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            if (failing) {
+                throw failure;
+            }
+            return super.isReadOnly();
         }
 
         @Override

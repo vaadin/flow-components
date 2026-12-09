@@ -29,7 +29,6 @@ import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.server.ContentSecurityPolicyMode;
 import com.vaadin.flow.server.ContentSecurityPolicyViolationException;
-import com.vaadin.flow.server.VaadinService;
 import com.vaadin.tests.MockUIExtension;
 
 /**
@@ -84,16 +83,6 @@ class MockUIExtensionContentSecurityPolicyModeTest {
                 TestJs.class);
         Assertions.assertEquals(1, calls.size());
         Assertions.assertEquals("setFoo", calls.get(0).methodName());
-    }
-
-    @Test
-    void setContentSecurityPolicyMode_tearDown_clearsCurrentService() {
-        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
-        Assertions.assertSame(ui.getService(), VaadinService.getCurrent());
-
-        ui.tearDown();
-
-        Assertions.assertNull(VaadinService.getCurrent());
     }
 
     @Tag("test-component")

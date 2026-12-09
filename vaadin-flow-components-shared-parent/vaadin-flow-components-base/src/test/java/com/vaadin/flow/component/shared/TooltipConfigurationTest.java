@@ -18,14 +18,12 @@ package com.vaadin.flow.component.shared;
 import java.util.List;
 import java.util.function.IntConsumer;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.js.JsCall;
-import com.vaadin.flow.server.VaadinService;
 import com.vaadin.tests.MockUIExtension;
 
 class TooltipConfigurationTest {
@@ -35,15 +33,7 @@ class TooltipConfigurationTest {
 
     @BeforeEach
     void setup() {
-        // TooltipConfiguration registers a UI init listener on the current
-        // service
-        VaadinService.setCurrent(ui.getService());
         ui.fakeClientCommunication();
-    }
-
-    @AfterEach
-    void tearDown() {
-        VaadinService.setCurrent(null);
     }
 
     @Test

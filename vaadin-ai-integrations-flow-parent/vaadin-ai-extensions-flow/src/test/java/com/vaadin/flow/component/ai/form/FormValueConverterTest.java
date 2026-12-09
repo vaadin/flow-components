@@ -20,7 +20,9 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.slf4j.event.Level;
 
+import com.github.valfirst.slf4jtest.TestLoggerFactory;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.ai.form.FormAiTools.FormFieldDescriptor;
 import com.vaadin.flow.component.ai.form.FormTestFields.BigDecField;
@@ -31,6 +33,7 @@ import com.vaadin.flow.component.ai.form.FormTestFields.DoubleField;
 import com.vaadin.flow.component.ai.form.FormTestFields.IntField;
 import com.vaadin.flow.component.ai.form.FormTestFields.MultiSelectField;
 import com.vaadin.flow.component.ai.form.FormTestFields.Project;
+import com.vaadin.flow.component.ai.form.FormTestFields.ShortField;
 import com.vaadin.flow.component.ai.form.FormTestFields.SingleSelectField;
 import com.vaadin.flow.component.ai.form.FormTestFields.TestField;
 import com.vaadin.flow.component.ai.form.FormTestFields.TimeField;
@@ -102,6 +105,31 @@ class FormValueConverterTest {
 
         Assertions.assertEquals(42,
                 FormValueConverter.convert(field, json("42")));
+    }
+
+    @Test
+    void convert_integerOutOfRangeRejectedWithReason() {
+        var field = wrap(new ShortField(), FormFieldType.INTEGER);
+
+        var json = json("40000");
+        var ex = Assertions.assertThrows(RejectedValueException.class,
+                () -> FormValueConverter.convert(field, json));
+        // The message is the reason the LLM gets for the rejection
+        Assertions.assertFalse(
+                ex.getMessage() == null || ex.getMessage().isBlank());
+    }
+
+    @Test
+    void renderItem_fieldWithoutLabelGenerator_rendersItemWithoutWarning() {
+        var logger = TestLoggerFactory.getTestLogger(FormValueConverter.class);
+        logger.clearAll();
+
+        Assertions.assertEquals("42",
+                FormValueConverter.renderItem(new TestField(), 42));
+        Assertions.assertTrue(
+                logger.getLoggingEvents().stream()
+                        .noneMatch(e -> e.getLevel() == Level.WARN),
+                "Log: " + logger.getLoggingEvents());
     }
 
     @Test
@@ -455,6 +483,15 @@ class FormValueConverterTest {
         var result = FormValueConverter.convert(field, json("[]"));
 
         Assertions.assertEquals(Set.of(), result);
+    }
+
+    @Test
+    void convert_multiSelectEmptyArrayClearsFieldWithoutOptions() {
+        var field = wrap(new MultiSelectField<String>(),
+                FormFieldType.MULTI_SELECT);
+
+        Assertions.assertEquals(Set.of(),
+                FormValueConverter.convert(field, json("[]")));
     }
 
     @Test
