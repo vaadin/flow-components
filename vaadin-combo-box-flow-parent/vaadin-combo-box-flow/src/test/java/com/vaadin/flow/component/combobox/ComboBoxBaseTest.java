@@ -17,6 +17,7 @@ package com.vaadin.flow.component.combobox;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
@@ -30,6 +31,8 @@ import com.vaadin.flow.component.HasAriaLabel;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.HasPlaceholder;
 import com.vaadin.flow.component.combobox.dataview.ComboBoxListDataView;
+import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
+import com.vaadin.flow.component.internal.UIInternals.JavaScriptInvocation;
 import com.vaadin.flow.component.shared.HasAllowedCharPattern;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.data.provider.AbstractDataProvider;
@@ -439,5 +442,30 @@ abstract class ComboBoxBaseTest {
         Assertions.assertNull(
                 comboBox.getElement().getProperty("accessibleDescriptionRef"));
         Assertions.assertTrue(comboBox.getAriaDescribedBy().isEmpty());
+    }
+
+    @Test
+    void setItems_attached_connectorResetBeforeTheNewItems() {
+        ComboBoxBase<?, String, ?> comboBox = createComboBox(String.class);
+        ui.add(comboBox);
+        comboBox.setItems("a", "b");
+        comboBox.setOpened(true);
+        ui.dumpPendingJavaScriptInvocations();
+
+        comboBox.setItems("c", "d");
+
+        // Calls of the connector functions are labelled with the function
+        List<String> calls = ui.dumpPendingJavaScriptInvocations().stream()
+                .map(PendingJavaScriptInvocation::getInvocation)
+                .map(JavaScriptInvocation::getJsCall)
+                .map(call -> call.definitionType() == ComboBoxJs.class
+                        ? call.methodName()
+                        : String.valueOf(call.arguments().get(0)))
+                .toList();
+        int reset = calls.indexOf("resetConnector");
+        int set = calls.indexOf("$connector.set");
+        Assertions.assertTrue(reset >= 0 && set > reset,
+                "the connector should be reset before it gets the new items, otherwise the reset clears them: "
+                        + calls);
     }
 }
