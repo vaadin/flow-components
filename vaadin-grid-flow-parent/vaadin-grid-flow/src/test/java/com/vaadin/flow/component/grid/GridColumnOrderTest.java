@@ -261,6 +261,20 @@ class GridColumnOrderTest {
     }
 
     @Test
+    void clientColumnReorderEvent_joinHeaderCells_attach_orderKeptInGroups() {
+        grid.appendHeaderRow();
+        fireClientColumnReorderEvent(firstColumn, thirdColumn, secondColumn,
+                fourthColumn);
+
+        grid.prependHeaderRow().join(firstColumn, secondColumn);
+        ui.add(grid);
+
+        assertEquals(
+                List.of(firstColumn, secondColumn, thirdColumn, fourthColumn),
+                grid.getColumns());
+    }
+
+    @Test
     void clientColumnReorderEvent_columnElementsNotMoved() {
         fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
                 thirdColumn);

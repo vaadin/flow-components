@@ -3937,14 +3937,37 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      */
     public List<Column<T>> getColumns() {
         List<Column<T>> ret = new ArrayList<>();
-        getTopLevelColumns().forEach(column -> appendChildColumns(ret, column));
-        if (!userColumnOrder.isEmpty()) {
-            ret.sort(Comparator.comparingInt(column -> {
-                var index = userColumnOrder.indexOf(column);
-                return index < 0 ? Integer.MAX_VALUE : index;
-            }));
-        }
+        appendColumnsInUserOrder(ret, getTopLevelColumns());
         return Collections.unmodifiableList(ret);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void appendColumnsInUserOrder(List<Column<T>> list,
+            List<? extends ColumnBase<?>> siblings) {
+        // Only siblings change places, so the order stays valid when header
+        // cells were joined after the user's reorder
+        siblings.stream()
+                .sorted(Comparator.comparingInt(this::getUserOrderIndex))
+                .forEach(column -> {
+                    if (column instanceof Column) {
+                        list.add((Column<T>) column);
+                    } else if (column instanceof ColumnGroup group) {
+                        appendColumnsInUserOrder(list, group.getChildColumns());
+                    }
+                });
+    }
+
+    private int getUserOrderIndex(ColumnBase<?> column) {
+        if (column instanceof Column) {
+            var index = userColumnOrder.indexOf(column);
+            return index < 0 ? Integer.MAX_VALUE : index;
+        }
+        if (column instanceof ColumnGroup group) {
+            return group.getBottomChildColumns().stream()
+                    .mapToInt(this::getUserOrderIndex).min()
+                    .orElse(Integer.MAX_VALUE);
+        }
+        return Integer.MAX_VALUE;
     }
 
     /**
@@ -4341,23 +4364,6 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      */
     public List<GridContextMenu<T>> getContextMenus() {
         return GridContextMenu.getContextMenus(this);
-    }
-
-    private List<Column<T>> fetchChildColumns(ColumnGroup columnGroup) {
-        List<Column<T>> ret = new ArrayList<>();
-        columnGroup.getChildColumns()
-                .forEach(column -> appendChildColumns(ret, column));
-        return ret;
-    }
-
-    @SuppressWarnings("unchecked")
-    private void appendChildColumns(List<Column<T>> list,
-            ColumnBase<?> column) {
-        if (column instanceof Column) {
-            list.add((Column<T>) column);
-        } else if (column instanceof ColumnGroup) {
-            list.addAll(fetchChildColumns((ColumnGroup) column));
-        }
     }
 
     @ClientCallable
