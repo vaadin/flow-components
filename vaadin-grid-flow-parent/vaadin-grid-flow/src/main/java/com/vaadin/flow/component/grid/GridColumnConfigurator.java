@@ -125,9 +125,15 @@ public class GridColumnConfigurator extends Component
                         this::onItemsVisibilityChange)
                 .addEventDataPath(EVENT_KEYS).addEventDataPath(EVENT_HIDDEN)
                 .synchronizeProperty(ITEMS_PROPERTY);
-        itemsUpdate.schedule();
-        // Flow creates a new element for the configurator on each attach
-        addAttachListener(event -> targetUpdate.schedule());
+        // The grid is only listened to while attached, so that it does not
+        // keep a configurator that is no longer used
+        addAttachListener(event -> {
+            listenToGrid();
+            itemsUpdate.schedule();
+            // Flow creates a new element for the configurator on each attach
+            targetUpdate.schedule();
+        });
+        addDetachListener(event -> stopListeningToGrid());
     }
 
     /**
@@ -159,12 +165,17 @@ public class GridColumnConfigurator extends Component
      *            the grid, or {@code null} to list no columns
      */
     public void setGrid(Grid<?> grid) {
-        if (gridRegistration != null) {
-            gridRegistration.remove();
-            gridRegistration = null;
-        }
+        stopListeningToGrid();
         this.grid = grid;
-        if (grid != null) {
+        if (isAttached()) {
+            listenToGrid();
+        }
+        itemsUpdate.schedule();
+        targetUpdate.schedule();
+    }
+
+    private void listenToGrid() {
+        if (grid != null && gridRegistration == null) {
             gridRegistration = Registration.combine(
                     grid.addColumnsChangeListener(itemsUpdate::schedule),
                     grid.addColumnReorderListener(
@@ -172,8 +183,13 @@ public class GridColumnConfigurator extends Component
                     grid.addAttachListener(event -> targetUpdate.schedule()),
                     grid.addDetachListener(event -> targetUpdate.schedule()));
         }
-        itemsUpdate.schedule();
-        targetUpdate.schedule();
+    }
+
+    private void stopListeningToGrid() {
+        if (gridRegistration != null) {
+            gridRegistration.remove();
+            gridRegistration = null;
+        }
     }
 
     /**

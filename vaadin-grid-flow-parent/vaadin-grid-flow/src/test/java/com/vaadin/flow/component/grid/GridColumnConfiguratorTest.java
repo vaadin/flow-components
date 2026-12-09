@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.grid.Grid.Column;
 import com.vaadin.flow.component.grid.GridColumnConfigurator.ListOrder;
@@ -32,6 +33,7 @@ import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
+import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.MockUIExtension;
 
@@ -485,6 +487,48 @@ class GridColumnConfiguratorTest {
     }
 
     @Test
+    void notAttached_gridNotListenedTo() {
+        var listenedGrid = new ListenerCountingGrid();
+
+        new GridColumnConfigurator(listenedGrid);
+
+        Assertions.assertEquals(0, listenedGrid.reorderListeners);
+    }
+
+    @Test
+    void detach_gridNoLongerListenedTo() {
+        var listenedGrid = new ListenerCountingGrid();
+        configurator.setGrid(listenedGrid);
+        Assertions.assertEquals(1, listenedGrid.reorderListeners);
+
+        ui.remove(configurator);
+
+        Assertions.assertEquals(0, listenedGrid.reorderListeners);
+    }
+
+    @Test
+    void replaceGrid_oldGridNoLongerListenedTo() {
+        var listenedGrid = new ListenerCountingGrid();
+        configurator.setGrid(listenedGrid);
+
+        configurator.setGrid(grid);
+
+        Assertions.assertEquals(0, listenedGrid.reorderListeners);
+    }
+
+    @Test
+    void columnsChangedWhileDetached_attach_itemsUpdated() {
+        assertItems("Name", "Email", "City");
+        ui.remove(configurator);
+
+        grid.addColumn(item -> item).setHeader("Phone");
+        cityColumn.setVisible(false);
+        ui.add(configurator);
+
+        assertItems("Name", "Email", "City hidden", "Phone");
+    }
+
+    @Test
     void replaceGrid_columnsOfNewGridListed() {
         var otherGrid = new Grid<String>();
         otherGrid.addColumn(item -> item).setHeader("Other");
@@ -737,6 +781,21 @@ class GridColumnConfiguratorTest {
             if (item.has("children")) {
                 describeItems(item.get("children"), indent + "  ", result);
             }
+        }
+    }
+
+    private static class ListenerCountingGrid extends Grid<String> {
+        private int reorderListeners;
+
+        @Override
+        public Registration addColumnReorderListener(
+                ComponentEventListener<ColumnReorderEvent<String>> listener) {
+            var registration = super.addColumnReorderListener(listener);
+            reorderListeners++;
+            return () -> {
+                registration.remove();
+                reorderListeners--;
+            };
         }
     }
 
