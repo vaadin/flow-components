@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
+import com.vaadin.flow.component.internal.UIInternals.JavaScriptInvocation;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.tests.MockUIExtension;
 
@@ -62,8 +63,7 @@ class GridConnectorSetupTest {
     private List<String> dumpGridJsCalls() {
         return ui.dumpPendingJavaScriptInvocations().stream()
                 .map(PendingJavaScriptInvocation::getInvocation)
-                .map(invocation -> invocation.getJsCall())
-                .filter(Objects::nonNull)
+                .map(JavaScriptInvocation::getJsCall).filter(Objects::nonNull)
                 .filter(call -> call.definitionType() == GridJs.class)
                 .map(JsCall::methodName).toList();
     }
