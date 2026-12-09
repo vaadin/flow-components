@@ -19,6 +19,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link TimePicker} runs in the browser, for
@@ -39,5 +40,5 @@ interface TimePickerJs extends JsInvokers {
      *            the time picker element
      */
     @JsExpression("window.Vaadin.Flow.timepickerConnector.initLazy($0)")
-    void initConnector(Element timePicker);
+    void initConnector(@OptionalElement Element timePicker);
 }

@@ -22,6 +22,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 import tools.jackson.databind.node.ArrayNode;
 
@@ -49,7 +50,7 @@ interface GridJs extends JsInvokers {
      *            the grid element
      */
     @JsExpression("if ($0) window.Vaadin.Flow.gridConnector.initLazy($0)")
-    void initConnector(Element grid);
+    void initConnector(@OptionalElement Element grid);
 
     /**
      * Sets the internal id of a column on its client-side element, looked up by

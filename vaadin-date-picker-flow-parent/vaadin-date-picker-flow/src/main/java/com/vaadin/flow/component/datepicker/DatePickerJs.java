@@ -19,6 +19,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link DatePicker} runs in the browser, for
@@ -39,5 +40,5 @@ interface DatePickerJs extends JsInvokers {
      *            the date picker element
      */
     @JsExpression("window.Vaadin.Flow.datepickerConnector.initLazy($0)")
-    void initConnector(Element datePicker);
+    void initConnector(@OptionalElement Element datePicker);
 }

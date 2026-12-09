@@ -19,6 +19,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link VirtualList} runs in the browser, for
@@ -39,5 +40,5 @@ interface VirtualListJs extends JsInvokers {
      *            the virtual list element
      */
     @JsExpression("if ($0) window.Vaadin.Flow.virtualListConnector.initLazy($0)")
-    void initConnector(Element virtualList);
+    void initConnector(@OptionalElement Element virtualList);
 }

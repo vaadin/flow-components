@@ -19,6 +19,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link Tabs} runs in the browser, for
@@ -39,5 +40,5 @@ interface TabsJs extends JsInvokers {
      *            the tabs element
      */
     @JsExpression("$0.addEventListener('items-changed', function(){ this.$server.updateSelectedTab(true); });")
-    void addItemsChangedListener(Element tabs);
+    void addItemsChangedListener(@OptionalElement Element tabs);
 }
