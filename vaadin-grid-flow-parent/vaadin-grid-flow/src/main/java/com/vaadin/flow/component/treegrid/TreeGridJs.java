@@ -19,6 +19,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link TreeGrid} runs in the browser, in addition to the
@@ -38,6 +39,8 @@ interface TreeGridJs extends JsInvokers {
      * @param treeGrid
      *            the tree grid element
      */
+    // Not held for the element, so that it is queued before the element's
+    // own calls, which need what it sets up. It carries no component data.
     @JsExpression("if ($0) window.Vaadin.Flow.treeGridConnector.initLazy($0)")
-    void initConnector(Element treeGrid);
+    void initConnector(@OptionalElement Element treeGrid);
 }

@@ -163,8 +163,36 @@ class GridProEditColumnConfiguratorTest {
                 invocations.get(0));
     }
 
+    @Test
+    void customEditor_hiddenEditor_setsEditModeRenderer() {
+        TestEditor editor = new TestEditor();
+        editor.setVisible(false);
+        configurator.custom(editor, (item, value) -> {
+        });
+        ui.add(grid);
+
+        Assertions.assertEquals(
+                List.of(List.of(column.getElement(), editor.getElement())),
+                getSetEditModeRendererParameters());
+    }
+
+    @Test
+    void customEditor_hiddenColumn_setsEditModeRendererWhenShown() {
+        column.setVisible(false);
+        TestEditor editor = new TestEditor();
+        configurator.custom(editor, (item, value) -> {
+        });
+        ui.add(grid);
+        Assertions.assertEquals(List.of(), getSetEditModeRendererParameters());
+
+        column.setVisible(true);
+        Assertions.assertEquals(
+                List.of(List.of(column.getElement(), editor.getElement())),
+                getSetEditModeRendererParameters());
+    }
+
     private List<List<Object>> getSetEditModeRendererParameters() {
-        return ui.dumpJsCalls(ui.getUI().getElement(), GridProJs.class).stream()
+        return ui.dumpJsCalls(column.getElement(), GridProJs.class).stream()
                 .filter(call -> "setEditModeRenderer".equals(call.methodName()))
                 .map(JsCall::arguments).toList();
     }
