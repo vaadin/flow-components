@@ -63,6 +63,8 @@ public class SheetFilterTableIT extends AbstractSpreadsheetIT {
         clickItem("Delete row 4");
 
         assertSelectAll(cell, 3);
+        Assert.assertEquals(List.of("Cell 1:0", "Cell 3:0", "Cell 4:0"),
+                getFilterPopup().getOptions());
     }
 
     @Test

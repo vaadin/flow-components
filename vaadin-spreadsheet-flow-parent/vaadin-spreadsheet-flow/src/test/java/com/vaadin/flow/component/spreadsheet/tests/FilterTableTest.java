@@ -9,11 +9,18 @@
 package com.vaadin.flow.component.spreadsheet.tests;
 
 import java.util.List;
+import java.util.Set;
 
+import org.apache.poi.ss.SpreadsheetVersion;
+import org.apache.poi.ss.util.AreaReference;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFTable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -23,6 +30,7 @@ import com.vaadin.flow.component.spreadsheet.ItemFilter;
 import com.vaadin.flow.component.spreadsheet.PopupButton;
 import com.vaadin.flow.component.spreadsheet.Spreadsheet;
 import com.vaadin.flow.component.spreadsheet.SpreadsheetFilterTable;
+import com.vaadin.flow.component.spreadsheet.command.RowInsertOrDeleteCommand;
 
 class FilterTableTest {
 
@@ -86,6 +94,207 @@ class FilterTableTest {
         spreadsheet.refreshAllCellValues();
         getPopupButton(1).openPopup();
 
+        Assertions.assertEquals("(Select all 4 items)",
+                getSelectAllCheckbox(1).getLabel());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 2, 3, 5 })
+    void deleteDataRow_openPopup_rangeAndItemCountShrink(int row) {
+        getPopupButton(1).openPopup();
+        var command = new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(row, row, 0, 0));
+
+        command.deleteRow();
+
+        Assertions.assertEquals("B2:F5",
+                table.getFullTableRegion().formatAsString());
+        Assertions.assertEquals("B3:F5",
+                table.getFilteringRegion().formatAsString());
+        Assertions.assertEquals("(Select all 3 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertEquals(3,
+                getFilterCheckboxGroup(1).getListDataView().getItemCount());
+        Assertions
+                .assertFalse(getFilterCheckboxGroup(1).getValue().contains(""));
+
+        command.execute();
+
+        Assertions.assertEquals("B2:F6",
+                table.getFullTableRegion().formatAsString());
+        Assertions.assertEquals("B3:F6",
+                table.getFilteringRegion().formatAsString());
+        Assertions.assertEquals("(Select all 4 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertEquals(Set.of("3", "4", "5", "6"),
+                getFilterCheckboxGroup(1).getValue());
+
+        command.execute();
+
+        Assertions.assertEquals("(Select all 3 items)",
+                getSelectAllCheckbox(1).getLabel());
+    }
+
+    @Test
+    void deleteDataRow_blankOptionRetained() {
+        spreadsheet.getCell(2, 1).setBlank();
+        spreadsheet.refreshAllCellValues();
+        getPopupButton(1).openPopup();
+
+        new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(3, 3, 0, 0)).deleteRow();
+
+        Assertions.assertEquals("(Select all 3 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertEquals(Set.of("", "5", "6"),
+                getFilterCheckboxGroup(1).getValue());
+    }
+
+    @Test
+    void deleteDataRow_activeFilter_followsShiftedRow() {
+        getFilterCheckboxGroup(1).deselect("5");
+
+        var command = new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(3, 3, 0, 0));
+        command.deleteRow();
+
+        Assertions.assertEquals(Set.of(3), getItemFilter(1).getFilteredRows());
+        Assertions.assertEquals(Set.of("3", "6"),
+                getFilterCheckboxGroup(1).getValue());
+        Assertions.assertTrue(spreadsheet.isRowHidden(3));
+        Assertions.assertEquals("(Select all 3 items)",
+                getSelectAllCheckbox(1).getLabel());
+
+        command.execute();
+
+        Assertions.assertEquals(Set.of(4), getItemFilter(1).getFilteredRows());
+        Assertions.assertEquals(Set.of("3", "4", "6"),
+                getFilterCheckboxGroup(1).getValue());
+        Assertions.assertTrue(spreadsheet.isRowHidden(4));
+    }
+
+    @Test
+    void deleteAllDataRows_reloadFilters_undoRestoresLastOption() {
+        RowInsertOrDeleteCommand command = null;
+        for (int row = 5; row >= 2; row--) {
+            command = new RowInsertOrDeleteCommand(spreadsheet,
+                    new CellRangeAddress(row, row, 0, 0));
+            command.deleteRow();
+        }
+
+        Assertions.assertEquals("B2:F2",
+                table.getFullTableRegion().formatAsString());
+        Assertions.assertEquals("(Select all 0 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertFalse(getSelectAllCheckbox(1).isVisible());
+        Assertions.assertEquals(0,
+                getFilterCheckboxGroup(1).getListDataView().getItemCount());
+
+        table.clear();
+        table.reload();
+
+        Assertions.assertFalse(getSelectAllCheckbox(1).isVisible());
+        Assertions.assertEquals(0,
+                getFilterCheckboxGroup(1).getListDataView().getItemCount());
+
+        command.execute();
+
+        Assertions.assertTrue(getSelectAllCheckbox(1).isVisible());
+        Assertions.assertEquals("(Select all 1 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertEquals(Set.of("3"),
+                getFilterCheckboxGroup(1).getValue());
+    }
+
+    @Test
+    void deleteFilteredRow_undo_restoresFilter() {
+        getFilterCheckboxGroup(1).deselect("4");
+        var command = new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(3, 3, 0, 0));
+
+        command.deleteRow();
+
+        Assertions.assertTrue(getItemFilter(1).getFilteredRows().isEmpty());
+        Assertions.assertFalse(getPopupButton(1).isActive());
+
+        command.execute();
+
+        Assertions.assertEquals(Set.of(3), getItemFilter(1).getFilteredRows());
+        Assertions.assertEquals(Set.of("3", "5", "6"),
+                getFilterCheckboxGroup(1).getValue());
+        Assertions.assertTrue(spreadsheet.isRowHidden(3));
+        Assertions.assertTrue(getPopupButton(1).isActive());
+    }
+
+    @Test
+    void insertDataRow_undo_restoresRangeAndFilter() {
+        getFilterCheckboxGroup(1).deselect("5");
+        var command = new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(3, 3, 0, 0));
+
+        command.insertNewRow();
+
+        Assertions.assertEquals("B2:F7",
+                table.getFullTableRegion().formatAsString());
+        Assertions.assertEquals("(Select all 5 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertEquals(Set.of(5), getItemFilter(1).getFilteredRows());
+
+        command.execute();
+
+        Assertions.assertEquals("B2:F6",
+                table.getFullTableRegion().formatAsString());
+        Assertions.assertEquals("(Select all 4 items)",
+                getSelectAllCheckbox(1).getLabel());
+        Assertions.assertEquals(Set.of(4), getItemFilter(1).getFilteredRows());
+        Assertions.assertTrue(spreadsheet.isRowHidden(4));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void deleteDataRow_backingTableReferenceShrinks_undoRestoresReference(
+            boolean useXssfTable) {
+        var range = table.getFullTableRegion().copy();
+        spreadsheet.deleteTable(table);
+        var sheet = (XSSFSheet) spreadsheet.getActiveSheet();
+        XSSFTable xssfTable = null;
+        if (useXssfTable) {
+            xssfTable = sheet.createTable(new AreaReference(
+                    range.formatAsString(), SpreadsheetVersion.EXCEL2007));
+        } else {
+            sheet.setAutoFilter(range);
+        }
+        var autoFilter = useXssfTable ? null
+                : sheet.getCTWorksheet().getAutoFilter();
+        table = new SpreadsheetFilterTable(spreadsheet, sheet, range,
+                autoFilter, xssfTable);
+        spreadsheet.registerTable(table);
+        var command = new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(3, 3, 0, 0));
+
+        command.deleteRow();
+
+        Assertions.assertEquals("B2:F5",
+                useXssfTable ? xssfTable.getCTTable().getRef()
+                        : autoFilter.getRef());
+        if (useXssfTable) {
+            Assertions.assertEquals(4, xssfTable.getEndRowIndex());
+        }
+
+        command.execute();
+
+        Assertions.assertEquals("B2:F6",
+                useXssfTable ? xssfTable.getCTTable().getRef()
+                        : autoFilter.getRef());
+    }
+
+    @Test
+    void deleteRowBelowTable_rangeAndItemCountUnchanged() {
+        new RowInsertOrDeleteCommand(spreadsheet,
+                new CellRangeAddress(6, 6, 0, 0)).deleteRow();
+
+        Assertions.assertEquals("B2:F6",
+                table.getFullTableRegion().formatAsString());
         Assertions.assertEquals("(Select all 4 items)",
                 getSelectAllCheckbox(1).getLabel());
     }

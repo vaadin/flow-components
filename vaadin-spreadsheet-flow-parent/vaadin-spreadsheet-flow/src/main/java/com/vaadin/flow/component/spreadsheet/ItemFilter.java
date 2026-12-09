@@ -26,6 +26,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.spreadsheet.PopupButton.PopupOpenEvent;
 import com.vaadin.flow.component.spreadsheet.PopupButton.PopupOpenListener;
 import com.vaadin.flow.data.provider.ListDataProvider;
+import com.vaadin.flow.function.SerializableRunnable;
 
 /**
  * A simple filter for spreadsheet filtering table, filtering cell values with
@@ -222,6 +223,36 @@ public class ItemFilter extends Div implements SpreadsheetFilter {
         filterCheckbox.setItems(filterOptionsProvider);
         filterCheckbox.setValue(visibleValues);
         cancelValueChangeUpdate = false;
+    }
+
+    /**
+     * Updates the filter range and filtered row indices after data rows are
+     * inserted or deleted. Call {@link #updateOptions()} after updating all
+     * filters in the table.
+     *
+     * @param row
+     *            the first inserted or deleted data row, 0-based
+     * @param delta
+     *            the change in the number of data rows
+     * @return an action that restores the previous range and filtered rows
+     */
+    SerializableRunnable onRowCountChanged(int row, int delta) {
+        int previousLastRow = filterRange.getLastRow();
+        Set<Integer> previousFilteredRows = new HashSet<>(filteredRows);
+        filterRange.setLastRow(filterRange.getLastRow() + delta);
+        Set<Integer> updatedRows = new HashSet<>();
+        for (int filteredRow : filteredRows) {
+            if (filteredRow < row) {
+                updatedRows.add(filteredRow);
+            } else if (delta > 0 || filteredRow >= row - delta) {
+                updatedRows.add(filteredRow + delta);
+            }
+        }
+        filteredRows = updatedRows;
+        return () -> {
+            filterRange.setLastRow(previousLastRow);
+            filteredRows = new HashSet<>(previousFilteredRows);
+        };
     }
 
     /**

@@ -26,6 +26,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.function.SerializableRunnable;
 
 /**
  * Represents a "table" inside a spreadsheet, that has filters (
@@ -167,13 +168,7 @@ public class SpreadsheetFilterTable extends SpreadsheetTable {
 
         // Refresh option lists after all filters cleared, so each ItemFilter
         // sees the now-empty filteredRows of its siblings.
-        for (var filters : popupButtonToFiltersMap.values()) {
-            for (var filter : filters) {
-                if (filter instanceof ItemFilter itemFilter) {
-                    itemFilter.updateOptions();
-                }
-            }
-        }
+        refreshFilterOptions();
 
         getSpreadsheet().setRowsHidden(IntStream
                 .range(filteringRegion.getFirstRow(),
@@ -214,8 +209,11 @@ public class SpreadsheetFilterTable extends SpreadsheetTable {
         int lastRow = filteringRegion.getLastRow();
         for (PopupButton popupButton : getPopupButtons()) {
             int column = popupButton.getColumn();
-            ItemFilter itemFilter = new ItemFilter(
-                    new CellRangeAddress(firstRow, lastRow, column, column),
+            // A header-only table has an empty filtering range.
+            CellRangeAddress columnRange = new CellRangeAddress(firstRow,
+                    Math.max(firstRow, lastRow), column, column);
+            columnRange.setLastRow(lastRow);
+            ItemFilter itemFilter = new ItemFilter(columnRange,
                     getSpreadsheet(), popupButton, this);
             addComponentToPopup(popupButton, itemFilter);
             registerFilter(popupButton, itemFilter);
@@ -256,11 +254,76 @@ public class SpreadsheetFilterTable extends SpreadsheetTable {
 
     /**
      * Gets the filtering region, {@link CellRangeAddress} for this table.
+     * <p>
+     * If the range is empty, its last row precedes its first row.
      *
      * @return The filtering region
      */
     public CellRangeAddress getFilteringRegion() {
         return filteringRegion;
+    }
+
+    /*
+     * Resize the filtering range and shift each item filter's hidden-row
+     * indices before refreshing options. Each filter also reads rows hidden
+     * by its siblings, so all indices must be updated first. Refreshing then
+     * keeps an open popup's options and "select all" count in sync.
+     *
+     * Save restoration actions for undo, including the previous ranges and
+     * filtered rows. If filters have been recreated before undo, apply the
+     * inverse row change to those new filters instead of restoring old ones.
+     */
+    @Override
+    public SerializableRunnable onRowCountChanged(int row, int delta) {
+        SerializableRunnable restoreTable = super.onRowCountChanged(row, delta);
+        int previousLastRow = filteringRegion.getLastRow();
+        Map<ItemFilter, SerializableRunnable> restoreFilters = new HashMap<>();
+        filteringRegion.setLastRow(filteringRegion.getLastRow() + delta);
+        for (var filters : popupButtonToFiltersMap.values()) {
+            for (var filter : filters) {
+                if (filter instanceof ItemFilter itemFilter) {
+                    restoreFilters.put(itemFilter,
+                            itemFilter.onRowCountChanged(row, delta));
+                }
+            }
+        }
+        refreshFilterOptions();
+        onFiltersUpdated();
+        return () -> {
+            restoreTable.run();
+            filteringRegion.setLastRow(previousLastRow);
+            for (var filters : popupButtonToFiltersMap.values()) {
+                for (var filter : filters) {
+                    if (filter instanceof ItemFilter itemFilter) {
+                        var restore = restoreFilters.get(itemFilter);
+                        if (restore != null) {
+                            restore.run();
+                        } else {
+                            // Filters may have been recreated since the change.
+                            itemFilter.onRowCountChanged(row, -delta);
+                        }
+                    }
+                }
+            }
+            refreshFilterOptions();
+            onFiltersUpdated();
+        };
+    }
+
+    /**
+     * Refreshes all default item filters' options, selections and "select all"
+     * counts from the current cell values and sibling filters' hidden rows.
+     * Call this after updating every filter's row indices or clearing every
+     * filter, so each option list reflects the same filtering state.
+     */
+    private void refreshFilterOptions() {
+        for (var filters : popupButtonToFiltersMap.values()) {
+            for (var filter : filters) {
+                if (filter instanceof ItemFilter itemFilter) {
+                    itemFilter.updateOptions();
+                }
+            }
+        }
     }
 
     /**
