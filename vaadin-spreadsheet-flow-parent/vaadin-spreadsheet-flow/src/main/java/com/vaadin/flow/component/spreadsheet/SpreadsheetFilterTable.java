@@ -265,9 +265,9 @@ public class SpreadsheetFilterTable extends SpreadsheetTable {
 
     /*
      * Resize the filtering range and shift each item filter's hidden-row
-     * indices before refreshing options. Each filter also reads rows hidden
-     * by its siblings, so all indices must be updated first. Refreshing then
-     * keeps an open popup's options and "select all" count in sync.
+     * indices before refreshing options. Each filter also reads rows hidden by
+     * its siblings, so all indices must be updated first. Refreshing then keeps
+     * an open popup's options and "select all" count in sync.
      *
      * Save restoration actions for undo, including the previous ranges and
      * filtered rows. If filters have been recreated before undo, apply the
