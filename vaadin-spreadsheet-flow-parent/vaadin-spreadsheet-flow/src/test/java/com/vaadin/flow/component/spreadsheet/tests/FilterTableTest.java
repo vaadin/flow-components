@@ -77,7 +77,7 @@ class FilterTableTest {
 
     @Test
     void init_selectAllLabelIncludesItemCount() {
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
     }
 
@@ -87,14 +87,14 @@ class FilterTableTest {
         spreadsheet.refreshAllCellValues();
         getPopupButton(1).openPopup();
 
-        Assertions.assertEquals("(Select all 3 items)",
+        Assertions.assertEquals("(Select all 3)",
                 getSelectAllCheckbox(1).getLabel());
 
         spreadsheet.getCell(2, 1).setCellValue(3);
         spreadsheet.refreshAllCellValues();
         getPopupButton(1).openPopup();
 
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
     }
 
@@ -111,7 +111,7 @@ class FilterTableTest {
                 table.getFullTableRegion().formatAsString());
         Assertions.assertEquals("B3:F5",
                 table.getFilteringRegion().formatAsString());
-        Assertions.assertEquals("(Select all 3 items)",
+        Assertions.assertEquals("(Select all 3)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertEquals(3,
                 getFilterCheckboxGroup(1).getListDataView().getItemCount());
@@ -124,14 +124,14 @@ class FilterTableTest {
                 table.getFullTableRegion().formatAsString());
         Assertions.assertEquals("B3:F6",
                 table.getFilteringRegion().formatAsString());
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertEquals(Set.of("3", "4", "5", "6"),
                 getFilterCheckboxGroup(1).getValue());
 
         command.execute();
 
-        Assertions.assertEquals("(Select all 3 items)",
+        Assertions.assertEquals("(Select all 3)",
                 getSelectAllCheckbox(1).getLabel());
     }
 
@@ -144,7 +144,7 @@ class FilterTableTest {
         new RowInsertOrDeleteCommand(spreadsheet,
                 new CellRangeAddress(3, 3, 0, 0)).deleteRow();
 
-        Assertions.assertEquals("(Select all 3 items)",
+        Assertions.assertEquals("(Select all 3)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertEquals(Set.of("", "5", "6"),
                 getFilterCheckboxGroup(1).getValue());
@@ -162,7 +162,7 @@ class FilterTableTest {
         Assertions.assertEquals(Set.of("3", "6"),
                 getFilterCheckboxGroup(1).getValue());
         Assertions.assertTrue(spreadsheet.isRowHidden(3));
-        Assertions.assertEquals("(Select all 3 items)",
+        Assertions.assertEquals("(Select all 3)",
                 getSelectAllCheckbox(1).getLabel());
 
         command.execute();
@@ -184,7 +184,7 @@ class FilterTableTest {
 
         Assertions.assertEquals("B2:F2",
                 table.getFullTableRegion().formatAsString());
-        Assertions.assertEquals("(Select all 0 items)",
+        Assertions.assertEquals("(Select all 0)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertFalse(getSelectAllCheckbox(1).isVisible());
         Assertions.assertEquals(0,
@@ -200,7 +200,7 @@ class FilterTableTest {
         command.execute();
 
         Assertions.assertTrue(getSelectAllCheckbox(1).isVisible());
-        Assertions.assertEquals("(Select all 1 items)",
+        Assertions.assertEquals("(Select all 1)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertEquals(Set.of("3"),
                 getFilterCheckboxGroup(1).getValue());
@@ -236,7 +236,7 @@ class FilterTableTest {
 
         Assertions.assertEquals("B2:F7",
                 table.getFullTableRegion().formatAsString());
-        Assertions.assertEquals("(Select all 5 items)",
+        Assertions.assertEquals("(Select all 5)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertEquals(Set.of(5), getItemFilter(1).getFilteredRows());
 
@@ -244,7 +244,7 @@ class FilterTableTest {
 
         Assertions.assertEquals("B2:F6",
                 table.getFullTableRegion().formatAsString());
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
         Assertions.assertEquals(Set.of(4), getItemFilter(1).getFilteredRows());
         Assertions.assertTrue(spreadsheet.isRowHidden(4));
@@ -295,7 +295,7 @@ class FilterTableTest {
 
         Assertions.assertEquals("B2:F6",
                 table.getFullTableRegion().formatAsString());
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
     }
 
@@ -410,7 +410,7 @@ class FilterTableTest {
         Assertions.assertTrue(getFilterCheckboxGroup(1).getValue().isEmpty());
         Assertions.assertEquals(4, getItemFilter(1).getFilteredRows().size());
         Assertions.assertTrue(spreadsheet.isRowHidden(2));
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
     }
 
@@ -433,7 +433,7 @@ class FilterTableTest {
         getPopupButton(1).openPopup();
 
         Assertions.assertFalse(getSelectAllCheckbox(1).isVisible());
-        Assertions.assertEquals("(Select all 0 items)",
+        Assertions.assertEquals("(Select all 0)",
                 getSelectAllCheckbox(1).getLabel());
     }
 
@@ -445,13 +445,13 @@ class FilterTableTest {
         getPopupButton(1).openPopup();
 
         Assertions.assertTrue(getSelectAllCheckbox(1).isVisible());
-        Assertions.assertEquals("(Select all 3 items)",
+        Assertions.assertEquals("(Select all 3)",
                 getSelectAllCheckbox(1).getLabel());
 
         getFilterCheckboxGroup(2).select("4");
         getPopupButton(1).openPopup();
 
-        Assertions.assertEquals("(Select all 4 items)",
+        Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
     }
 

@@ -201,7 +201,7 @@ public class ItemFilter extends Div implements SpreadsheetFilter {
             Collections.sort(filterOptions, byString);
         }
 
-        allItems.setLabel("(Select all " + allCellValues.size() + " items)");
+        allItems.setLabel("(Select all " + allCellValues.size() + ")");
 
         // Hide "Select All" when there are no values to control, i.e. all of
         // this column's values are hidden by other columns' filters.

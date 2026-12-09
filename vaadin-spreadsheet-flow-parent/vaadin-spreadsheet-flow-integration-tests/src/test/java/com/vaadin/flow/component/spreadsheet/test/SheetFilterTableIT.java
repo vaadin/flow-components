@@ -118,7 +118,7 @@ public class SheetFilterTableIT extends AbstractSpreadsheetIT {
 
     private void assertSelectAll(SheetCellElement cell, int itemCount) {
         cell.popupButtonClick();
-        Assert.assertTrue(hasOption("(Select all " + itemCount + " items)"));
+        Assert.assertTrue(hasOption("(Select all " + itemCount + ")"));
     }
 
     private CheckboxGroupElement getFilterPopup() {
