@@ -8,6 +8,9 @@
  */
 package com.vaadin.flow.component.spreadsheet.tests;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
@@ -79,6 +82,19 @@ class FilterTableTest {
     void init_selectAllLabelIncludesItemCount() {
         Assertions.assertEquals("(Select all 4)",
                 getSelectAllCheckbox(1).getLabel());
+    }
+
+    @Test
+    void init_headerOnlyTable_hasNoFilterOptions() {
+        spreadsheet.deleteTable(table);
+        table = new SpreadsheetFilterTable(spreadsheet,
+                new CellRangeAddress(1, 1, 1, 5));
+
+        Assertions.assertEquals(2, table.getFilteringRegion().getFirstRow());
+        Assertions.assertEquals(1, table.getFilteringRegion().getLastRow());
+        Assertions.assertFalse(getSelectAllCheckbox(1).isVisible());
+        Assertions.assertEquals(0,
+                getFilterCheckboxGroup(1).getListDataView().getItemCount());
     }
 
     @Test
@@ -286,6 +302,49 @@ class FilterTableTest {
         Assertions.assertEquals("B2:F6",
                 useXssfTable ? xssfTable.getCTTable().getRef()
                         : autoFilter.getRef());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void deleteAllDataRows_saveAndReload_tableHasNoFilterOptions(
+            boolean useXssfTable) throws IOException {
+        var range = table.getFullTableRegion().copy();
+        spreadsheet.deleteTable(table);
+        var sheet = (XSSFSheet) spreadsheet.getActiveSheet();
+        XSSFTable xssfTable = null;
+        if (useXssfTable) {
+            xssfTable = sheet.createTable(new AreaReference(
+                    range.formatAsString(), SpreadsheetVersion.EXCEL2007));
+            xssfTable.getCTTable().addNewAutoFilter()
+                    .setRef(range.formatAsString());
+        } else {
+            sheet.setAutoFilter(range);
+        }
+        var autoFilter = useXssfTable ? null
+                : sheet.getCTWorksheet().getAutoFilter();
+        table = new SpreadsheetFilterTable(spreadsheet, sheet, range,
+                autoFilter, xssfTable);
+        spreadsheet.registerTable(table);
+        for (int row = 5; row >= 2; row--) {
+            new RowInsertOrDeleteCommand(spreadsheet,
+                    new CellRangeAddress(row, row, 0, 0)).deleteRow();
+        }
+
+        var output = new ByteArrayOutputStream();
+        spreadsheet.write(output);
+        spreadsheet = new Spreadsheet(
+                new ByteArrayInputStream(output.toByteArray()));
+        Assertions.assertEquals(1, spreadsheet.getTables().size());
+        table = (SpreadsheetFilterTable) spreadsheet.getTables().iterator()
+                .next();
+
+        Assertions.assertEquals("B2:F2",
+                table.getFullTableRegion().formatAsString());
+        Assertions.assertEquals(2, table.getFilteringRegion().getFirstRow());
+        Assertions.assertEquals(1, table.getFilteringRegion().getLastRow());
+        Assertions.assertFalse(getSelectAllCheckbox(1).isVisible());
+        Assertions.assertEquals(0,
+                getFilterCheckboxGroup(1).getListDataView().getItemCount());
     }
 
     @Test

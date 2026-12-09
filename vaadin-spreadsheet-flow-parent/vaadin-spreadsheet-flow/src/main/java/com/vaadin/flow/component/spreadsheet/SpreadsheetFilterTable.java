@@ -106,10 +106,10 @@ public class SpreadsheetFilterTable extends SpreadsheetTable {
 
         popupButtonToFiltersMap = new HashMap<>();
         popupButtonToClearButtonMap = new HashMap<>();
-        filteringRegion = new CellRangeAddress(
-                fullTableRegion.getFirstRow() + 1, fullTableRegion.getLastRow(),
-                fullTableRegion.getFirstColumn(),
-                fullTableRegion.getLastColumn());
+        filteringRegion = fullTableRegion.copy();
+        
+        // A header-only table has an empty filtering range.
+        filteringRegion.setFirstRow(fullTableRegion.getFirstRow() + 1);
 
         if (isTableSheetCurrentlyActive()) {
             initFilters();
