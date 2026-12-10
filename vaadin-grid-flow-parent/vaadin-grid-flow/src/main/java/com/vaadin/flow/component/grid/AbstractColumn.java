@@ -88,11 +88,13 @@ abstract class AbstractColumn<T extends AbstractColumn<T>> extends Component
         // explicitly set the header empty if the header component is initially
         // hidden.
         if (headerComponent != null && !headerComponent.isVisible()) {
-            grid.getElement().executeJs(GridJs.class).setHeaderRenderer(
-                    getElement(), "", showSorter, sorterPath);
+            Grid.callConnector(grid.getElement(),
+                    connector -> connector.setHeaderRenderer(grid.getElement(),
+                            getElement(), "", showSorter, sorterPath));
         }
-        grid.getElement().executeJs(GridJs.class).setHeaderRenderer(
-                getElement(), headerContent, showSorter, sorterPath);
+        Grid.callConnector(grid.getElement(),
+                connector -> connector.setHeaderRenderer(grid.getElement(),
+                        getElement(), headerContent, showSorter, sorterPath));
     }
 
     private void renderFooter() {
@@ -100,8 +102,9 @@ abstract class AbstractColumn<T extends AbstractColumn<T>> extends Component
                 ? footerComponent.getElement()
                 : footerText;
 
-        grid.getElement().executeJs(GridJs.class)
-                .setFooterRenderer(getElement(), footerContent);
+        Grid.callConnector(grid.getElement(),
+                connector -> connector.setFooterRenderer(grid.getElement(),
+                        getElement(), footerContent));
     }
 
     /**

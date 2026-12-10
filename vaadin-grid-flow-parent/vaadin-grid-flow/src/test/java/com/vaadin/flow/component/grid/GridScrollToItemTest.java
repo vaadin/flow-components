@@ -17,7 +17,9 @@ package com.vaadin.flow.component.grid;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.Range;
-import com.vaadin.flow.js.JsCall;
 import com.vaadin.tests.MockUIExtension;
 
 import net.jcip.annotations.NotThreadSafe;
@@ -126,21 +128,30 @@ class GridScrollToItemTest {
         var expectedItemKey = grid.getDataCommunicator().getKeyMapper()
                 .key(expectedItem);
 
-        var expectedCall = List.of("$connector.scrollToItem", expectedItemKey,
-                expectedIndex);
+        var expectedCall = List.<Object> of("scrollToItem", expectedItemKey,
+                JacksonUtils.createArrayNode().add(expectedIndex));
         Assertions.assertEquals(List.of(expectedCall),
                 getJavaScriptScrollCalls());
     }
 
     /**
-     * Scrolling to an item or an index is a call of a function named after it.
+     * Scrolling to an index calls the function of the element, and scrolling to
+     * an item calls the function of the connector module.
      *
      * @return the scroll calls, each as the function name followed by the
-     *         arguments of the function
+     *         arguments of the function, without the grid element
      */
     private List<List<Object>> getJavaScriptScrollCalls() {
-        return ui.dumpJsCalls(grid.getElement(), Element.CallFunctionJs.class)
-                .stream().map(JsCall::flattenArguments)
+        return ui.dumpPendingJavaScriptInvocations().stream().filter(
+                pending -> pending.getOwner() == grid.getElement().getNode())
+                .map(pending -> pending.getInvocation().getJsCall())
+                .filter(Objects::nonNull)
+                .map(call -> call
+                        .definitionType() == Element.CallFunctionJs.class
+                                ? call.flattenArguments()
+                                : Stream.concat(Stream.of(call.methodName()),
+                                        call.arguments().stream().skip(1))
+                                        .toList())
                 .filter(call -> ((String) call.get(0)).contains("scroll"))
                 .toList();
     }

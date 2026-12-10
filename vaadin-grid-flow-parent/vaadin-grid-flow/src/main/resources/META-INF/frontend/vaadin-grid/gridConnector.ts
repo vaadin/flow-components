@@ -745,9 +745,79 @@ export class GridConnector {
   }
 }
 
-function initLazy(grid: FlowGrid) {
-  // Init the connector only once for the grid
-  grid.$connector ??= new GridConnector(grid);
+/** Installs the grid connector, `$connector`, unless the grid has one. */
+export function initLazy(grid: FlowGrid | null): void {
+  // The grid is null when it was no longer attached when the call was sent
+  if (grid) {
+    grid.$connector ??= new GridConnector(grid);
+  }
+}
+
+// The functions that the server calls on the connector of a grid
+
+export function reset(grid: FlowGrid): void {
+  grid.$connector?.reset();
+}
+
+export function setSelectionMode(grid: FlowGrid, mode: SelectionMode): void {
+  grid.$connector?.setSelectionMode(mode);
+}
+
+export function setSorterDirections(
+  grid: FlowGrid,
+  directions: { column: string; direction: GridSorterDirection }[]
+): void {
+  grid.$connector?.setSorterDirections(directions);
+}
+
+export function updateSize(grid: FlowGrid, size: number): void {
+  grid.$connector.updateSize(size);
+}
+
+export function set(grid: FlowGrid, startIndex: number, items: Item[]): void {
+  grid.$connector.set(startIndex, items);
+}
+
+export function clear(grid: FlowGrid, index: number, length: number): void {
+  grid.$connector.clear(index, length);
+}
+
+export function confirm(grid: FlowGrid, id: number): void {
+  grid.$connector.confirm(id);
+}
+
+export function updateFlatData(grid: FlowGrid, updatedItems: Item[]): void {
+  grid.$connector.updateFlatData(updatedItems);
+}
+
+export function updateUniqueItemIdPath(grid: FlowGrid, path: string): void {
+  grid.$connector.updateUniqueItemIdPath(path);
+}
+
+export function doSelection(grid: FlowGrid, items: (Item | null)[], userOriginated?: boolean): void {
+  grid.$connector.doSelection(items, userOriginated);
+}
+
+export function doDeselection(grid: FlowGrid, items: Item[], userOriginated?: boolean): void {
+  grid.$connector.doDeselection(items, userOriginated);
+}
+
+export function setHeaderRenderer(
+  grid: FlowGrid,
+  column: GridColumn<Item>,
+  content: Node | string | null,
+  showSorter: boolean,
+  sorterPath: string | null
+): void {
+  grid.$connector.setHeaderRenderer(column, { content, showSorter, sorterPath: sorterPath ?? undefined });
+}
+
+export function setFooterRenderer(grid: FlowGrid, column: GridColumn<Item>, content: Node | string | null): void {
+  grid.$connector.setFooterRenderer(column, { content });
+}
+
+export function scrollToItem(grid: FlowGrid, itemKey: string, indexes: number[]): void {
+  grid.$connector.scrollToItem(itemKey, ...indexes);
 }
 
 window.Vaadin.Flow.gridConnector = { initLazy };

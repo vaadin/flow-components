@@ -15,44 +15,21 @@
  */
 package com.vaadin.flow.component.grid;
 
-import java.io.Serializable;
-
-import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
-import com.vaadin.flow.js.OptionalElement;
-
-import tools.jackson.databind.node.ArrayNode;
 
 /**
  * The JavaScript that {@link Grid} and its columns run in the browser, for
  * {@link Element#executeJs(Class)}. Unless stated otherwise, the methods are
- * called on the grid element.
- * <p>
- * Most methods call the grid connector, <code>this.$connector</code>, which
- * {@link #initConnector(Element)} installs. The methods that can run before the
- * connector is installed skip the call in that case.
+ * called on the grid element. The calls to the grid connector are in
+ * {@link GridConnectorJs}.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
 interface GridJs extends JsInvokers {
-
-    /**
-     * Installs the grid connector, <code>$connector</code>, on the grid
-     * element, if the element exists on the client. Called on the page rather
-     * than on the grid element, with
-     * {@link com.vaadin.flow.component.page.Page#executeJs(Class)}.
-     *
-     * @param grid
-     *            the grid element
-     */
-    // Not held for the element, so that it is queued before the element's
-    // own calls, which need what it sets up. It carries no component data.
-    @JsExpression("if ($0) window.Vaadin.Flow.gridConnector.initLazy($0)")
-    void initConnector(@OptionalElement Element grid);
 
     /**
      * Sets the internal id of a column on its client-side element, looked up by
@@ -69,64 +46,10 @@ interface GridJs extends JsInvokers {
     void setColumnFlowId(String appId, int nodeId, String columnId);
 
     /**
-     * Resets the data of the grid connector, if it is initialized.
-     */
-    @JsExpression("this.$connector?.reset()")
-    void resetConnector();
-
-    /**
-     * Sets the selection mode of the grid connector, if it is initialized.
-     *
-     * @param selectionMode
-     *            the name of the selection mode
-     */
-    @JsExpression("this.$connector?.setSelectionMode($0)")
-    void setSelectionMode(String selectionMode);
-
-    /**
-     * Sets the sort directions shown by the sorters of the grid, if the grid
-     * connector is initialized.
-     *
-     * @param directions
-     *            the sort directions, as objects with the column id and the
-     *            direction
-     * @return the pending result of the call
-     */
-    @JsExpression("this.$connector?.setSorterDirections($0)")
-    PendingJavaScriptResult setSorterDirections(ArrayNode directions);
-
-    /**
      * Scrolls to the last row of the grid.
      */
     @JsExpression("this.scrollToIndex(this._flatSize)")
     void scrollToEnd();
-
-    /**
-     * Sets the header content of a column.
-     *
-     * @param column
-     *            the column element
-     * @param content
-     *            the element of the header component, or the header text
-     * @param showSorter
-     *            whether to show a sorter in the header
-     * @param sorterPath
-     *            the path of the sorter, or {@code null} if no sorter is shown
-     */
-    @JsExpression("this.$connector.setHeaderRenderer($0, { content: $1, showSorter: $2, sorterPath: $3 });")
-    void setHeaderRenderer(Element column, Serializable content,
-            boolean showSorter, String sorterPath);
-
-    /**
-     * Sets the footer content of a column.
-     *
-     * @param column
-     *            the column element
-     * @param content
-     *            the element of the footer component, or the footer text
-     */
-    @JsExpression("this.$connector.setFooterRenderer($0, { content: $1 })")
-    void setFooterRenderer(Element column, Serializable content);
 
     /**
      * Assigns a tooltip text generator that returns the column-specific or the

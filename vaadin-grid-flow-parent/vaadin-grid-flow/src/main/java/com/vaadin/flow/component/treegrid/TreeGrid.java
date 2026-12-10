@@ -55,9 +55,11 @@ import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.dom.DisabledUpdateMode;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.SerializableComparator;
+import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.js.JsSnippets;
 import com.vaadin.flow.shared.Registration;
 
@@ -113,11 +115,20 @@ public class TreeGrid<T> extends Grid<T>
 
     @Override
     protected void initConnector() {
-        // Using Page.executeJs to ensure this runs before any other
-        // executeJs calls scheduled on the component that require the
-        // connector.
-        getUIOrThrow().getPage().executeJs(TreeGridJs.class)
-                .initConnector(getElement());
+        getUIOrThrow().getPage().executeModuleJs(TreeGridConnectorJs.class)
+                .initLazy(getElement());
+    }
+
+    /**
+     * Calls the tree grid connector module. The call is owned by the tree grid
+     * element, so it is held like a call made on the element, and waits until
+     * the tree grid is attached.
+     */
+    static void callConnector(Element treeGrid,
+            SerializableConsumer<TreeGridConnectorJs> call) {
+        // A page is needed to make the call, even though the tree grid owns it
+        treeGrid.getNode().runWhenAttached(ui -> call.accept(
+                ui.getPage().executeModuleJs(TreeGridConnectorJs.class)));
     }
 
     /**
@@ -1182,10 +1193,11 @@ public class TreeGrid<T> extends Grid<T>
         var itemKey = dataCommunicator.getKeyMapper().key(item);
         var itemIndexPath = dataCommunicator.resolveItem(item);
 
-        Object[] arguments = Stream.concat(Stream.of(itemKey),
-                Arrays.stream(itemIndexPath).boxed()).toArray();
-        scheduleScrollExecution(() -> getElement()
-                .callJsFunction("$connector.scrollToItem", arguments));
+        var indexPath = JacksonUtils.createArrayNode();
+        Arrays.stream(itemIndexPath).forEach(indexPath::add);
+        scheduleScrollExecution(
+                () -> callConnector(getElement(), connector -> connector
+                        .scrollToItem(getElement(), itemKey, indexPath)));
     }
 
     @Override

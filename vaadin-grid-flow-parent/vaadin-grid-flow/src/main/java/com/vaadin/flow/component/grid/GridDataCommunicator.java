@@ -27,8 +27,9 @@ class GridDataCommunicator<T> extends DataCommunicator<T> {
     public GridDataCommunicator(Element element,
             CompositeDataGenerator<T> dataGenerator,
             ArrayUpdater arrayUpdater) {
-        super(dataGenerator, arrayUpdater, data -> element
-                .callJsFunction("$connector.updateFlatData", data),
+        super(dataGenerator, arrayUpdater,
+                data -> Grid.callConnector(element,
+                        connector -> connector.updateFlatData(element, data)),
                 element.getNode());
     }
 

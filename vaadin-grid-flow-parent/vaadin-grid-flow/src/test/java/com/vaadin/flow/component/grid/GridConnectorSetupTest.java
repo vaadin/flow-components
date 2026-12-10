@@ -34,12 +34,12 @@ class GridConnectorSetupTest {
     @Test
     void attach_connectorSetUpBeforeTheGridCallsMadeEarlier() {
         Grid<String> grid = new Grid<>();
-        grid.getElement().executeJs(GridJs.class).setSelectionMode("MULTI");
+        Grid.callConnector(grid.getElement(), connector -> connector
+                .setSelectionMode(grid.getElement(), "MULTI"));
         ui.add(grid);
 
         List<String> calls = dumpGridJsCalls();
-        Assertions.assertEquals("initConnector", calls.get(0),
-                calls.toString());
+        Assertions.assertEquals("initLazy", calls.get(0), calls.toString());
         Assertions.assertTrue(calls.contains("setSelectionMode"),
                 calls.toString());
     }
@@ -49,10 +49,11 @@ class GridConnectorSetupTest {
         Grid<String> grid = new Grid<>();
         grid.setVisible(false);
         // Scheduled before attach, and needs the connector
-        grid.getElement().executeJs(GridJs.class).setSelectionMode("MULTI");
+        Grid.callConnector(grid.getElement(), connector -> connector
+                .setSelectionMode(grid.getElement(), "MULTI"));
         ui.add(grid);
 
-        Assertions.assertEquals(List.of("initConnector"), dumpGridJsCalls(),
+        Assertions.assertEquals(List.of("initLazy"), dumpGridJsCalls(),
                 "the setup call should be sent while the grid is hidden, and the grid's own calls held");
 
         grid.setVisible(true);
@@ -64,7 +65,7 @@ class GridConnectorSetupTest {
         return ui.dumpPendingJavaScriptInvocations().stream()
                 .map(PendingJavaScriptInvocation::getInvocation)
                 .map(JavaScriptInvocation::getJsCall).filter(Objects::nonNull)
-                .filter(call -> call.definitionType() == GridJs.class)
+                .filter(call -> call.definitionType() == GridConnectorJs.class)
                 .map(JsCall::methodName).toList();
     }
 }

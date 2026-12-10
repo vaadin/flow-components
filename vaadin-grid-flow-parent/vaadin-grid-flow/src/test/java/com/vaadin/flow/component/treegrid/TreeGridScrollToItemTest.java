@@ -15,10 +15,10 @@
  */
 package com.vaadin.flow.component.treegrid;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -36,7 +36,7 @@ import com.vaadin.flow.data.provider.hierarchy.HierarchicalQuery;
 import com.vaadin.flow.data.provider.hierarchy.TreeData;
 import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
 import com.vaadin.flow.dom.Element;
-import com.vaadin.flow.js.JsCall;
+import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.tests.MockUIExtension;
 
 import net.jcip.annotations.NotThreadSafe;
@@ -285,29 +285,37 @@ class TreeGridScrollToItemTest {
     }
 
     private void assertSingleJavaScriptScrollToItemInvocation(
-            HierarchicalTestBean expectedItem, int[] expectedPath) {
+            HierarchicalTestBean expectedItem, int[] expectedIndexPath) {
         var expectedItemKey = treeGrid.getDataCommunicator().getKeyMapper()
                 .key(expectedItem);
 
-        var expectedCall = new ArrayList<Object>();
-        expectedCall.add("$connector.scrollToItem");
-        expectedCall.add(expectedItemKey);
-        Arrays.stream(expectedPath).forEach(expectedCall::add);
+        var expectedPath = JacksonUtils.createArrayNode();
+        Arrays.stream(expectedIndexPath).forEach(expectedPath::add);
+        var expectedCall = List.<Object> of("scrollToItem", expectedItemKey,
+                expectedPath);
         Assertions.assertEquals(List.of(expectedCall),
                 getJavaScriptScrollCalls());
     }
 
     /**
-     * Scrolling is a call of a function named after it.
+     * Scrolling to an index calls the function of the element, and scrolling to
+     * an item calls the function of the connector module.
      *
      * @return the scroll calls, each as the function name followed by the
-     *         arguments of the function
+     *         arguments of the function, without the tree grid element
      */
     private List<List<Object>> getJavaScriptScrollCalls() {
-        return ui
-                .dumpJsCalls(treeGrid.getElement(),
-                        Element.CallFunctionJs.class)
-                .stream().map(JsCall::flattenArguments)
+        return ui.dumpPendingJavaScriptInvocations().stream()
+                .filter(pending -> pending.getOwner() == treeGrid.getElement()
+                        .getNode())
+                .map(pending -> pending.getInvocation().getJsCall())
+                .filter(Objects::nonNull)
+                .map(call -> call
+                        .definitionType() == Element.CallFunctionJs.class
+                                ? call.flattenArguments()
+                                : Stream.concat(Stream.of(call.methodName()),
+                                        call.arguments().stream().skip(1))
+                                        .toList())
                 .filter(call -> ((String) call.get(0)).contains("scroll"))
                 .toList();
     }

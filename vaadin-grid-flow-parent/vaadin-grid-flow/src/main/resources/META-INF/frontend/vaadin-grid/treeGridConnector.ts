@@ -1,4 +1,4 @@
-import './gridConnector.ts';
+import { initLazy as initGridConnector } from './gridConnector.ts';
 import type { FlowTreeGrid } from './vaadin-grid-types.js';
 
 /**
@@ -26,12 +26,17 @@ import type { FlowTreeGrid } from './vaadin-grid-types.js';
  * parameter of $server.setViewportRangeByIndexPath, which defines how many items to
  * include above and below the target item in the range.
  */
-function initLazy(grid: FlowTreeGrid) {
-  if (grid.$connector) {
+// The grid functions that the server calls for a tree grid
+export { reset, scrollToItem } from './gridConnector.ts';
+
+/** Installs the tree grid connector, unless the tree grid has one. */
+export function initLazy(grid: FlowTreeGrid | null): void {
+  // The tree grid is null when it was no longer attached when the call was sent
+  if (!grid || grid.$connector) {
     return;
   }
 
-  window.Vaadin.Flow.gridConnector.initLazy(grid);
+  initGridConnector(grid);
 
   grid._dataProviderController._shouldLoadCachePage = function (cache, page) {
     // `$server.setViewportRangeByIndexPath` sends a preloaded viewport range based on

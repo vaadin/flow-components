@@ -278,24 +278,28 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             // there are no events for it, but we
             // need to sync it otherwise server will overwrite client value with
             // the old server one
-            enqueue("$connector.updateSize", size);
+            enqueueConnectorCall(
+                    connector -> connector.updateSize(getElement(), size));
             getElement().setProperty("size", size);
         }
 
         @Override
         public void set(int start, List<JsonNode> items) {
-            enqueue("$connector.set", start,
-                    items.stream().collect(JacksonUtils.asArray()));
+            var array = items.stream().collect(JacksonUtils.asArray());
+            enqueueConnectorCall(
+                    connector -> connector.set(getElement(), start, array));
         }
 
         @Override
         public void clear(int start, int length) {
-            enqueue("$connector.clear", start, length);
+            enqueueConnectorCall(
+                    connector -> connector.clear(getElement(), start, length));
         }
 
         @Override
         public void commit(int updateId) {
-            enqueue("$connector.confirm", updateId);
+            enqueueConnectorCall(
+                    connector -> connector.confirm(getElement(), updateId));
             commit();
         }
 
@@ -306,6 +310,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         public void enqueue(String name, Serializable... arguments) {
             queue.add(() -> getElement().callJsFunction(name, arguments));
+        }
+
+        private void enqueueConnectorCall(
+                SerializableConsumer<GridConnectorJs> call) {
+            queue.add(() -> callConnector(getElement(), call));
         }
 
         protected Element getElement() {
@@ -1921,11 +1930,20 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     protected void initConnector() {
-        // Using Page.executeJs to ensure this runs before any other
-        // executeJs calls scheduled on the component that require the
-        // connector.
-        getUIOrThrow().getPage().executeJs(GridJs.class)
-                .initConnector(getElement());
+        getUIOrThrow().getPage().executeModuleJs(GridConnectorJs.class)
+                .initLazy(getElement());
+    }
+
+    /**
+     * Calls the grid connector module. The call is owned by the grid element,
+     * so it is held like a call made on the element, and waits until the grid
+     * is attached.
+     */
+    static void callConnector(Element grid,
+            SerializableConsumer<GridConnectorJs> call) {
+        // A page is needed to make the call, even though the grid owns it
+        grid.getNode().runWhenAttached(ui -> call
+                .accept(ui.getPage().executeModuleJs(GridConnectorJs.class)));
     }
 
     /**
@@ -3264,7 +3282,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                             + pageSize);
         }
         getElement().setProperty("pageSize", pageSize);
-        getElement().executeJs(GridJs.class).resetConnector();
+        callConnector(getElement(), connector -> connector.reset(getElement()));
         getDataCommunicator().setPageSize(pageSize);
         setViewportRange(0, pageSize);
         getDataCommunicator().reset();
@@ -3324,8 +3342,9 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     private void updateClientSelectionMode() {
-        getElement().executeJs(GridJs.class)
-                .setSelectionMode(selectionMode.name());
+        var mode = selectionMode.name();
+        callConnector(getElement(),
+                connector -> connector.setSelectionMode(getElement(), mode));
     }
 
     /**
@@ -3577,16 +3596,16 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         var jsonArray = items.stream().map(this::generateItemSelectionJson)
                 .collect(JacksonUtils.asArray());
 
-        callJsFunctionBeforeClientResponse("$connector.doSelection", jsonArray,
-                false);
+        callConnectorBeforeClientResponse(connector -> connector
+                .doSelection(getElement(), jsonArray, false));
     }
 
     void doClientSideDeselection(Set<T> items) {
         var jsonArray = items.stream().map(this::generateItemSelectionJson)
                 .collect(JacksonUtils.asArray());
 
-        callJsFunctionBeforeClientResponse("$connector.doDeselection",
-                jsonArray, false);
+        callConnectorBeforeClientResponse(connector -> connector
+                .doDeselection(getElement(), jsonArray, false));
     }
 
     boolean isInActiveRange(T item) {
@@ -3602,11 +3621,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         return jsonObject;
     }
 
-    private void callJsFunctionBeforeClientResponse(String functionName,
-            Serializable... arguments) {
+    private void callConnectorBeforeClientResponse(
+            SerializableConsumer<GridConnectorJs> call) {
         getElement().getNode().runWhenAttached(
-                ui -> ui.beforeClientResponse(this, context -> getElement()
-                        .callJsFunction(functionName, arguments)));
+                ui -> ui.beforeClientResponse(this, context -> call.accept(
+                        ui.getPage().executeModuleJs(GridConnectorJs.class))));
     }
 
     /**
@@ -4371,8 +4390,9 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         }
 
         if (getElement().getNode().isAttached()) {
-            this.pendingSorterUpdate = getElement().executeJs(GridJs.class)
-                    .setSorterDirections(directions);
+            this.pendingSorterUpdate = getUIOrThrow().getPage()
+                    .executeModuleJs(GridConnectorJs.class)
+                    .setSorterDirections(getElement(), directions);
         }
     }
 
@@ -4847,8 +4867,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     protected void setUniqueKeyProperty(String uniqueKeyProperty) {
         this.uniqueKeyProperty = uniqueKeyProperty;
         if (uniqueKeyProperty != null) {
-            getElement().callJsFunction("$connector.updateUniqueItemIdPath",
-                    uniqueKeyProperty);
+            callConnector(getElement(), connector -> connector
+                    .updateUniqueItemIdPath(getElement(), uniqueKeyProperty));
         }
     }
 
@@ -5448,8 +5468,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         setViewportRangeByIndex(itemIndex);
 
-        scheduleScrollExecution(() -> getElement()
-                .callJsFunction("$connector.scrollToItem", itemKey, itemIndex));
+        var indexes = JacksonUtils.createArrayNode().add(itemIndex);
+        scheduleScrollExecution(
+                () -> callConnector(getElement(), connector -> connector
+                        .scrollToItem(getElement(), itemKey, indexes)));
     }
 
     /**

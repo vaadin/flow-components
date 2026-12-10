@@ -17,30 +17,33 @@ package com.vaadin.flow.component.treegrid;
 
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
-import com.vaadin.flow.js.JsExpression;
-import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.JsDefinitionImport;
+import com.vaadin.flow.js.JsModuleInvokers;
 import com.vaadin.flow.js.OptionalElement;
 
+import tools.jackson.databind.node.ArrayNode;
+
 /**
- * The JavaScript that {@link TreeGrid} runs in the browser, in addition to the
- * one of {@link com.vaadin.flow.component.grid.Grid}.
+ * The functions of the tree grid connector module that {@link TreeGrid} calls,
+ * for {@link com.vaadin.flow.component.page.Page#executeModuleJs(Class)}. Each
+ * call is owned by the tree grid element, unless stated otherwise.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @JsDefinition
-interface TreeGridJs extends JsInvokers {
+@JsDefinitionImport(from = "./vaadin-grid/treeGridConnector.ts")
+interface TreeGridConnectorJs extends JsModuleInvokers {
 
     /**
-     * Installs the tree grid connector, <code>$connector</code>, on the tree
-     * grid element, if the element exists on the client. Called on the page
-     * rather than on the tree grid element, with
-     * {@link com.vaadin.flow.component.page.Page#executeJs(Class)}.
+     * Installs the tree grid connector on the tree grid. Not owned by the tree
+     * grid, so that it runs before the tree grid's other calls.
      *
      * @param treeGrid
      *            the tree grid element
      */
-    // Not held for the element, so that it is queued before the element's
-    // own calls, which need what it sets up. It carries no component data.
-    @JsExpression("if ($0) window.Vaadin.Flow.treeGridConnector.initLazy($0)")
-    void initConnector(@OptionalElement Element treeGrid);
+    void initLazy(@OptionalElement Element treeGrid);
+
+    void reset(Element treeGrid);
+
+    void scrollToItem(Element treeGrid, String itemKey, ArrayNode indexPath);
 }

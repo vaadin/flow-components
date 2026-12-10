@@ -48,7 +48,8 @@ class TreeGridDataCommunicator<T> extends HierarchicalDataCommunicator<T> {
     public void reset() {
         super.reset();
         if (element != null) {
-            element.callJsFunction("$connector.reset");
+            TreeGrid.callConnector(element,
+                    connector -> connector.reset(element));
         }
     }
 
