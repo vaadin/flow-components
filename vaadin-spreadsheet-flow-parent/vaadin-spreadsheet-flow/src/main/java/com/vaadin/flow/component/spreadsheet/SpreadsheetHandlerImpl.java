@@ -261,10 +261,7 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         CellReference selectedCellReference = spreadsheet
                 .getSelectedCellReference();
 
-        String[] lines = text.split("\\R");
-        if (lines.length == 0) {
-            lines = new String[] { "" };
-        }
+        String[] lines = text.replaceFirst("\\R\\z", "").split("\\R", -1);
 
         int pasteHeight = lines.length;
         int pasteWidth = 1;

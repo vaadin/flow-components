@@ -464,6 +464,34 @@ class ClipboardTest {
     }
 
     @Test
+    void paste_trailingEmptyRowsBeforeTerminator_clearMatchingCells() {
+        spreadsheet.createCell(1, 0, "original");
+        spreadsheet.createCell(2, 0, "original");
+        spreadsheet.createCell(3, 0, "unchanged");
+        spreadsheet.setSelection("A1");
+
+        paste("[\"value\\n\\n\\n\"]");
+
+        Assertions.assertEquals("value", getCellValue("A1"));
+        Assertions.assertEquals("", getCellValue("A2"));
+        Assertions.assertEquals("", getCellValue("A3"));
+        Assertions.assertEquals("unchanged", getCellValue("A4"));
+    }
+
+    @Test
+    void paste_crlfTerminatedEmptyRow_clearsMatchingCell() {
+        spreadsheet.createCell(1, 0, "original");
+        spreadsheet.createCell(2, 0, "unchanged");
+        spreadsheet.setSelection("A1");
+
+        paste("[\"value\\r\\n\\r\\n\"]");
+
+        Assertions.assertEquals("value", getCellValue("A1"));
+        Assertions.assertEquals("", getCellValue("A2"));
+        Assertions.assertEquals("unchanged", getCellValue("A3"));
+    }
+
+    @Test
     void paste_customHandlerOverrideReceivesText() {
         var calls = new ArrayList<String>();
         spreadsheet

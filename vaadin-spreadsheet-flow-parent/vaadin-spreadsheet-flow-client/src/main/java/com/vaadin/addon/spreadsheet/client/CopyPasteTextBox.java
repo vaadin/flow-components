@@ -91,7 +91,8 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
                 return;
             }
             var text = element.value;
-            e.clipboardData.setData('text/plain', text);
+            // Terminate the last row so trailing empty rows remain unambiguous.
+            e.clipboardData.setData('text/plain', text + '\n');
             e.preventDefault();
         };
         element.addEventListener('copy', onCopy);
