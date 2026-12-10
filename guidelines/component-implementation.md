@@ -80,7 +80,49 @@ module and add a matching `!...tsconfig.json` negation to the root
 `.d.ts` files that ship next to the connector. `node scripts/wtr.js {component}`
 type-checks the connector against the tsconfig, in CI as well.
 
-Declare the connector's `window.Vaadin.Flow` members by merging into the
+A connector module exports functions that take the element as their first
+parameter. The server calls the exports, not `$connector` or
+`window.Vaadin.Flow`:
+
+```typescript
+export function init(element: FlowExample | null): void {
+  // The element is null when it was no longer attached when the call was sent
+  if (element) {
+    element.$connector ??= new ExampleConnector(element);
+  }
+}
+
+export function setItems(element: FlowExample, items: ExampleItem[]): void {
+  element.$connector.setItems(items);
+}
+```
+
+```java
+@JsDefinition
+@JsDefinitionImport(from = "./vaadin-example/exampleConnector.ts")
+interface ExampleConnectorJs extends JsModuleInvokers {
+    void init(@OptionalElement Element example);
+
+    void setItems(Element example, ArrayNode items);
+}
+
+@Override
+protected void onAttach(AttachEvent attachEvent) {
+    super.onAttach(attachEvent);
+    attachEvent.getUI().getPage().executeModuleJs(ExampleConnectorJs.class)
+            .init(getElement());
+}
+```
+
+The first `Element` parameter owns the call, so Flow holds it while the element
+is hidden or not attached, like a call made through the element. A parameter
+marked `@OptionalElement` owns nothing: the call is sent in the same response,
+ahead of the element's other calls, with `null` for an element that is not
+attached. Mark it only on a call that sets up the element and sends nothing but
+the element and its settings, never on one that sends data.
+
+Existing connectors keep their `window.Vaadin.Flow` members for add-ons that
+call them. Declare these members by merging into the
 shared global `VaadinFlow` interface — never as an object literal type on the
 `Flow` property, which conflicts with other modules' declarations when an
 application type-checks connectors from several modules in one program:
@@ -94,27 +136,6 @@ declare global {
   interface VaadinFlow {
     exampleConnector: { initLazy(element: FlowExample): void };
   }
-}
-```
-
-Use the `initLazy` + `$connector`-guard pattern, and initialise it in the
-attach handler:
-
-```javascript
-window.Vaadin.Flow.exampleConnector = {
-  initLazy: (element) => {
-    if (element.$connector) return;
-    element.$connector = {};
-    // wire up data provider, event handlers, etc.
-  }
-};
-```
-
-```java
-@Override
-protected void onAttach(AttachEvent attachEvent) {
-    super.onAttach(attachEvent);
-    getElement().executeJs("window.Vaadin.Flow.exampleConnector.initLazy(this)");
 }
 ```
 
