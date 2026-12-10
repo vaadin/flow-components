@@ -135,10 +135,11 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * </pre>
      * <p>
      * The browser compiles the template from a string, which a Content Security
-     * Policy without <code>unsafe-eval</code> blocks. Use
-     * {@link #of(CompiledLitTemplate)} with a template declared in a
-     * {@link com.vaadin.flow.js.JsSnippets} interface to keep the template in
-     * the bundle.
+     * Policy without <code>unsafe-eval</code> blocks. In the strict Content
+     * Security Policy mode of Flow, the renderer is refused when it is
+     * attached. Use {@link #of(CompiledLitTemplate)} with a template declared
+     * in a {@link com.vaadin.flow.js.JsSnippets} interface to keep the template
+     * in the bundle.
      *
      * @param <SOURCE>
      *            the type of the input object used inside the template
@@ -149,9 +150,7 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * @return an initialized LitRenderer
      * @see LitRenderer#withProperty(String, ValueProvider)
      * @see LitRenderer#withFunction(String, SerializableConsumer)
-     * @see #of(CompiledLitTemplate) of(CompiledLitTemplate), which renders a
-     *      template from the bundle and works with a strict Content Security
-     *      Policy
+     * @see #of(CompiledLitTemplate)
      */
     public static <SOURCE> LitRenderer<SOURCE> of(String templateExpression) {
         Objects.requireNonNull(templateExpression);
