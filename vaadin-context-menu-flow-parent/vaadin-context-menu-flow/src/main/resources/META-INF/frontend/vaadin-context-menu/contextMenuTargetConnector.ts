@@ -85,9 +85,30 @@ export class ContextMenuTargetConnector {
   }
 }
 
-function init(target: ContextMenuTarget): void {
+/**
+ * Installs the target connector on the target, if it has none, and listens for
+ * the given event to open the menu.
+ */
+export function init(target: ContextMenuTarget, openOn?: string): void {
   // Init the connector only once for the target
   target.$contextMenuTargetConnector ??= new ContextMenuTargetConnector(target);
+  if (openOn) {
+    target.$contextMenuTargetConnector.updateOpenOn(openOn);
+  }
+}
+
+/**
+ * Removes the target connector and its listener from the target, if it has one.
+ */
+export function removeConnector(target: ContextMenuTarget): void {
+  target.$contextMenuTargetConnector?.removeConnector();
+}
+
+/**
+ * Opens the context menu with the event that the target connector last received.
+ */
+export function openMenu(target: ContextMenuTarget, contextMenu: ContextMenu): void {
+  target.$contextMenuTargetConnector?.openMenu(contextMenu);
 }
 
 window.Vaadin.Flow.contextMenuTargetConnector = { init };

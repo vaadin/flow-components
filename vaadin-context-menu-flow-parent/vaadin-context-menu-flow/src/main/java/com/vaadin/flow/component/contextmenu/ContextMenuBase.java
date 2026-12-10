@@ -103,9 +103,12 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
                     event.isUserOriginated()));
         });
 
-        menuItemsArrayGenerator = new MenuItemsArrayGenerator<>(this);
+        menuItemsArrayGenerator = new MenuItemsArrayGenerator<>(this,
+                (appId, nodeId) -> getUI().orElseThrow().getPage()
+                        .executeModuleJs(ContextMenuConnectorJs.class)
+                        .generateItems(getElement(), appId, nodeId));
         addAttachListener(event -> {
-            initConnector();
+            initConnector(event.getUI());
             resetContent();
             updateListenOn();
         });
@@ -130,8 +133,13 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
             targetBeforeOpenRegistration.remove();
             targetAttachRegistration.remove();
             targetDetachRegistration.remove();
-            getTarget().getElement().executeJs(ContextMenuJs.class)
-                    .removeTargetConnector();
+            // The page of the menu when the old target is detached: the call
+            // waits for the target either way
+            var oldTarget = getTarget();
+            oldTarget.getUI().or(this::getUI)
+                    .ifPresent(ui -> ui.getPage()
+                            .executeModuleJs(ContextMenuTargetConnectorJs.class)
+                            .removeConnector(oldTarget.getElement()));
             cancelTargetJavascriptExecution();
         }
 
@@ -554,9 +562,12 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
     private void requestTargetJsExecutions() {
         if (target != null) {
             cancelTargetJavascriptExecution();
-            targetJsRegistration = target.getElement()
-                    .executeJs(ContextMenuJs.class)
-                    .initTargetConnector(openOnEventName);
+            // When the target is not attached, onTargetAttach calls this
+            // again once it is
+            target.getUI()
+                    .ifPresent(ui -> targetJsRegistration = ui.getPage()
+                            .executeModuleJs(ContextMenuTargetConnectorJs.class)
+                            .init(target.getElement(), openOnEventName));
         }
     }
 
@@ -576,13 +587,15 @@ public abstract class ContextMenuBase<C extends ContextMenuBase<C, I, S>, I exte
 
         if (shouldOpenMenu) {
             overlayAutoAddController.add();
-            target.getElement().callJsFunction(
-                    "$contextMenuTargetConnector.openMenu", getElement());
+            target.getUI().orElseThrow().getPage()
+                    .executeModuleJs(ContextMenuTargetConnectorJs.class)
+                    .openMenu(target.getElement(), getElement());
         }
     }
 
-    private void initConnector() {
-        getElement().executeJs(ContextMenuJs.class).initConnector();
+    private void initConnector(UI ui) {
+        ui.getPage().executeModuleJs(ContextMenuConnectorJs.class)
+                .initLazy(getElement());
     }
 
     void ensureTooltipElement() {

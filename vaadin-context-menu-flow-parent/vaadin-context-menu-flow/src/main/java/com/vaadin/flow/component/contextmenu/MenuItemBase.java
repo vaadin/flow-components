@@ -191,8 +191,9 @@ public abstract class MenuItemBase<C extends ContextMenuBase<C, I, S>, I extends
 
         // A menu that stays open after a click (keepOpen) does not re-render
         // its items, so the connector toggles the checkmark attribute directly.
-        runBeforeClientResponseWhenAttached(() -> getElement()
-                .executeJs(MenuItemBaseJs.class).setChecked(checked));
+        runBeforeClientResponseWhenAttached(() -> getUI().orElseThrow()
+                .getPage().executeModuleJs(ContextMenuConnectorJs.class)
+                .setChecked(getElement(), checked));
     }
 
     /**

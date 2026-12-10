@@ -51,7 +51,7 @@ class MenuItemSetCheckedTest {
         Assertions.assertEquals(item.getElement().getNode(),
                 invocation.getOwner());
         Assertions.assertEquals(true,
-                invocation.getInvocation().getParameters().get(0));
+                invocation.getInvocation().getJsCall().arguments().get(1));
     }
 
     @Test
@@ -120,8 +120,7 @@ class MenuItemSetCheckedTest {
     private static boolean isGenerateItemsInvocation(
             PendingJavaScriptInvocation invocation) {
         var call = invocation.getInvocation().getJsCall();
-        return call != null
-                && call.arguments().contains("$connector.generateItems");
+        return call != null && "generateItems".equals(call.methodName());
     }
 
     private static boolean isSetCheckedInvocation(

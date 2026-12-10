@@ -48,9 +48,19 @@ export class ContextMenuConnector {
   }
 }
 
-function initLazy(contextMenu: FlowContextMenu): void {
+// The context menu is null when it was no longer attached when the call was sent
+export function initLazy(contextMenu: FlowContextMenu | null): void {
   // Init the connector only once for the context menu
-  contextMenu.$connector ??= new ContextMenuConnector(contextMenu);
+  if (contextMenu) {
+    contextMenu.$connector ??= new ContextMenuConnector(contextMenu);
+  }
+}
+
+/**
+ * Generates and assigns the items to the context menu.
+ */
+export function generateItems(contextMenu: FlowContextMenu, appId: string, nodeId: number): void {
+  contextMenu.$connector?.generateItems(appId, nodeId);
 }
 
 /**

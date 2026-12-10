@@ -251,21 +251,22 @@ class ContextMenuTargetTest {
     private List<PendingJavaScriptInvocation> filterTargetConnectorInitInvocations(
             List<PendingJavaScriptInvocation> invocations) {
         return invocations.stream()
-                .filter(invocation -> isCall(invocation, "initTargetConnector"))
-                .toList();
+                .filter(invocation -> isCall(invocation, "init")).toList();
     }
 
     private List<PendingJavaScriptInvocation> filterTargetConnectorRemoveInvocations(
             List<PendingJavaScriptInvocation> invocations) {
-        return invocations.stream().filter(
-                invocation -> isCall(invocation, "removeTargetConnector"))
+        return invocations.stream()
+                .filter(invocation -> isCall(invocation, "removeConnector"))
                 .toList();
     }
 
     private static boolean isCall(PendingJavaScriptInvocation invocation,
             String methodName) {
         var call = invocation.getInvocation().getJsCall();
-        return call != null && methodName.equals(call.methodName());
+        return call != null
+                && call.definitionType() == ContextMenuTargetConnectorJs.class
+                && methodName.equals(call.methodName());
     }
 
     protected List<PendingJavaScriptInvocation> getPendingInvocations() {

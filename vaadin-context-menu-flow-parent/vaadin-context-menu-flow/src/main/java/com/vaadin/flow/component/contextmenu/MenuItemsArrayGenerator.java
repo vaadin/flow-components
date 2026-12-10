@@ -22,6 +22,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.function.SerializableBiConsumer;
 
 /**
  * A class which is utilized internally by components such as context menu and
@@ -37,11 +38,19 @@ public class MenuItemsArrayGenerator<I extends MenuItemBase<?, I, ?>>
 
     private Component menu;
 
+    private final SerializableBiConsumer<String, Integer> itemsSender;
     private final BeforeClientResponseAction itemsUpdate;
     private final Element container;
 
     public MenuItemsArrayGenerator(Component menu) {
+        this(menu, (appId, nodeId) -> menu.getElement()
+                .callJsFunction("$connector.generateItems", appId, nodeId));
+    }
+
+    MenuItemsArrayGenerator(Component menu,
+            SerializableBiConsumer<String, Integer> itemsSender) {
         this.menu = menu;
+        this.itemsSender = itemsSender;
         itemsUpdate = new BeforeClientResponseAction(menu, this::updateItems);
         container = new Element("div");
         getElement().appendVirtualChild(container);
@@ -65,8 +74,7 @@ public class MenuItemsArrayGenerator<I extends MenuItemBase<?, I, ?>>
         int containerNodeId = createNewContainer(menu.getChildren());
         // The action only runs while the menu is attached
         String appId = menu.getUIOrThrow().getInternals().getAppId();
-        getElement().callJsFunction("$connector.generateItems", appId,
-                containerNodeId);
+        itemsSender.accept(appId, containerNodeId);
     }
 
     private void resetContainers(MenuItemBase<?, I, ?> menuItem) {

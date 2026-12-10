@@ -43,10 +43,10 @@ class MenuItemsArrayGeneratorTest {
     void attach_generateItemsWithAppIdAndContainerNodeId() {
         ui.add(contextMenu);
 
-        var call = getGenerateItemsCall();
-        Assertions.assertEquals(3, call.size());
-        Assertions.assertEquals(APP_ID, call.get(1));
-        Assertions.assertInstanceOf(Integer.class, call.get(2));
+        var arguments = getGenerateItemsArguments();
+        Assertions.assertEquals(3, arguments.size());
+        Assertions.assertEquals(APP_ID, arguments.get(1));
+        Assertions.assertInstanceOf(Integer.class, arguments.get(2));
     }
 
     @Test
@@ -56,18 +56,19 @@ class MenuItemsArrayGeneratorTest {
 
         contextMenu.addItem("Other");
 
-        var call = getGenerateItemsCall();
-        Assertions.assertEquals(APP_ID, call.get(1));
+        Assertions.assertEquals(APP_ID, getGenerateItemsArguments().get(1));
     }
 
     /**
-     * Gets the first call that generates the items: the function name, the app
-     * id and the node id of the container.
+     * Gets the arguments of the first call that generates the items: the menu
+     * element, the app id and the node id of the container.
      */
-    private List<Object> getGenerateItemsCall() {
+    private List<Object> getGenerateItemsArguments() {
         return ui
                 .dumpJsCalls(contextMenu.getElement(),
-                        "$connector.generateItems")
-                .getFirst().flattenArguments();
+                        ContextMenuConnectorJs.class)
+                .stream()
+                .filter(call -> "generateItems".equals(call.methodName()))
+                .findFirst().orElseThrow().arguments();
     }
 }
