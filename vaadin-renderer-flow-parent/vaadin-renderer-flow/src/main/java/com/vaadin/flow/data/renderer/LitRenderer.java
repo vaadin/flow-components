@@ -459,6 +459,15 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * // Standard event
      * LitRenderer.of("<button @click=${handleClick}>Click me</button>")
      *         .withFunction("handleClick", object -> doSomething());
+     *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy. Such a template refers to the function as a member of
+     * // functions:
+     * // return html`<button @click=
+     * ${functions.handleClick}>Click me</button>`;
+     * LitRenderer.of(JsSnippets.of(ButtonTemplates.class).clickMe())
+     *         .withFunction("handleClick", object -> doSomething());
      * }
      * </pre>
      *
@@ -499,6 +508,17 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      *
      * // Function invocation with arguments
      * LitRenderer.of("<input @keypress=${(e) => handleKeyPress(e.key)}>")
+     *         .withFunction("handleKeyPress", (item, args) -> {
+     *             System.out.println("Pressed key: " + args.getString(0));
+     *         });
+     *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy. Such a template refers to the function as a member of
+     * // functions:
+     * // return html`<input @keypress=${(e) =>
+     * // functions.handleKeyPress(e.key)}>`;
+     * LitRenderer.of(JsSnippets.of(InputTemplates.class).keyInput())
      *         .withFunction("handleKeyPress", (item, args) -> {
      *             System.out.println("Pressed key: " + args.getString(0));
      *         });
