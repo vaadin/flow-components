@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { fixtureSync } from '@vaadin/testing-helpers';
 import {
   APP_ID,
   contextMenuConnector,
@@ -8,6 +9,10 @@ import {
   initFlowClient
 } from './shared.js';
 import type { FlowContextMenu, FlowContextMenuItem, FlowContextMenuItemComponent } from './shared.js';
+import {
+  generateItems,
+  initLazy
+} from '../frontend/generated/jar-resources/vaadin-context-menu/contextMenuConnector.ts';
 
 describe('context menu connector', () => {
   beforeEach(() => {
@@ -189,6 +194,28 @@ describe('context menu connector', () => {
       const nodeId = createContainer(element);
 
       contextMenu.$connector.generateItems(APP_ID, nodeId);
+
+      expect(contextMenu.items).to.have.lengthOf(1);
+      expect(contextMenu.items![0].component).to.equal(element);
+    });
+  });
+
+  describe('module exports', () => {
+    let contextMenu: FlowContextMenu;
+
+    beforeEach(() => {
+      contextMenu = fixtureSync('<vaadin-context-menu></vaadin-context-menu>') as FlowContextMenu;
+    });
+
+    it('should ignore a menu that was no longer attached', () => {
+      expect(() => initLazy(null)).not.to.throw();
+    });
+
+    it('should assign the generated items to the menu', () => {
+      initLazy(contextMenu);
+      const element = createItem();
+
+      generateItems(contextMenu, APP_ID, createContainer(element));
 
       expect(contextMenu.items).to.have.lengthOf(1);
       expect(contextMenu.items![0].component).to.equal(element);
