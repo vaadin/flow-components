@@ -409,6 +409,12 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * LitRenderer.<Person> of("<div>Name: ${item.name}</div>")
      *         .withProperty("name", Person::getName);
      *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy
+     * LitRenderer.<Person> of(JsSnippets.of(PersonTemplates.class).name())
+     *         .withProperty("name", Person::getName);
+     *
      * // Property that uses a bean. Note that in this case the entire "Address"
      * // object will be sent to the template.
      * // Note that even properties of the bean which are not used in the
