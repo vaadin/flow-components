@@ -12,7 +12,7 @@ import Translate from 'ol/interaction/Translate';
 import { setUserProjection as openLayersSetUserProjection } from 'ol/proj';
 import { register as openLayersRegisterProjections } from 'ol/proj/proj4';
 import proj4 from 'proj4';
-import { synchronize } from './synchronization/index.ts';
+import { synchronize as synchronizeChange } from './synchronization/index.ts';
 import { createLookup, getFeatureInfo } from './util.ts';
 import type { Extent } from 'ol/extent';
 import type Feature from 'ol/Feature';
@@ -60,7 +60,7 @@ export class MapConnector {
    */
   synchronize(changedObjects: MapSyncChange[]): void {
     // Provide synchronization function and the OL instance lookup through context object
-    const context = { synchronize, lookup: this.#lookup, mapElement: this.#mapElement, connector: this };
+    const context = { synchronize: synchronizeChange, lookup: this.#lookup, mapElement: this.#mapElement, connector: this };
 
     changedObjects.forEach((change) => {
       // The OL map instance already exists and should not be created by the
@@ -69,7 +69,7 @@ export class MapConnector {
         this.#lookup.put(change.id, this.#mapElement.configuration);
       }
 
-      synchronize(change, context);
+      synchronizeChange(change, context);
     });
   }
 
@@ -249,9 +249,20 @@ export class MapConnector {
 }
 
 // Called from the component's attach handler, which runs again for every element
-// Flow creates for the component, so the connector is always replaced.
-function init(mapElement: FlowMap): void {
-  mapElement.$connector = new MapConnector(mapElement);
+// Flow creates for the component, so the connector is always replaced. The map is
+// null when it was no longer attached when the call was sent.
+export function init(mapElement: FlowMap | null): void {
+  if (mapElement) {
+    mapElement.$connector = new MapConnector(mapElement);
+  }
+}
+
+export function synchronize(mapElement: FlowMap, changedObjects: MapSyncChange[]): void {
+  mapElement.$connector.synchronize(changedObjects);
+}
+
+export function zoomToFit(mapElement: FlowMap, featureIds: string[], options?: MapZoomToFitOptions): void {
+  mapElement.$connector.zoomToFit(featureIds, options);
 }
 
 /**
@@ -259,7 +270,7 @@ function init(mapElement: FlowMap): void {
  * Internally coordinates will be converted to the projection used by the map's view.
  * @param projection
  */
-function setUserProjection(projection: string): void {
+export function setUserProjection(projection: string): void {
   openLayersSetUserProjection(projection);
 }
 
@@ -271,7 +282,7 @@ function setUserProjection(projection: string): void {
  * @param projection
  * @param wksDefinition
  */
-function defineProjection(projection: string, wksDefinition: string): void {
+export function defineProjection(projection: string, wksDefinition: string): void {
   // Define projection in proj4, and then integrate it with OpenLayers
   // There should not be any side effects from calling either multiple times
   proj4.defs(projection, wksDefinition);

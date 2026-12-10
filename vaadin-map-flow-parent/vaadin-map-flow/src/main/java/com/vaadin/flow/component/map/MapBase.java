@@ -90,7 +90,8 @@ public abstract class MapBase extends Component
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        getElement().executeJs(MapJs.class).initConnector();
+        attachEvent.getUI().getPage().executeModuleJs(MapConnectorJs.class)
+                .init(getElement());
         // Ensure the full configuration is synced when (re-)attaching the
         // component
         configuration.deepMarkAsDirty();
@@ -110,7 +111,8 @@ public abstract class MapBase extends Component
 
         BaseJsonNode jsonChanges = getSerializer().toJson(changedObjects);
 
-        this.getElement().callJsFunction("$connector.synchronize", jsonChanges);
+        getUI().orElseThrow().getPage().executeModuleJs(MapConnectorJs.class)
+                .synchronize(getElement(), jsonChanges);
     }
 
     private void configurationPropertyChange(PropertyChangeEvent e) {

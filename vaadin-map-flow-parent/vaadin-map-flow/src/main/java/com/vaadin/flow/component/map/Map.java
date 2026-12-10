@@ -128,7 +128,7 @@ public class Map extends MapBase {
      * @since 23.2
      */
     public static void setUserProjection(String projection) {
-        UI.getCurrentOrThrow().getPage().executeJs(MapJs.class)
+        UI.getCurrentOrThrow().getPage().executeModuleJs(MapConnectorJs.class)
                 .setUserProjection(projection);
     }
 
@@ -167,7 +167,7 @@ public class Map extends MapBase {
      */
     public static void defineProjection(String projectionName,
             String wksDefinition) {
-        UI.getCurrentOrThrow().getPage().executeJs(MapJs.class)
+        UI.getCurrentOrThrow().getPage().executeModuleJs(MapConnectorJs.class)
                 .defineProjection(projectionName, wksDefinition);
     }
 
@@ -371,11 +371,10 @@ public class Map extends MapBase {
         // with beforeClientResponse to ensure that the client-side connector
         // has been initialized beforehand.
         getElement().getNode()
-                .runWhenAttached(
-                        ui -> ui.beforeClientResponse(this,
-                                context -> getElement().callJsFunction(
-                                        "$connector.zoomToFit", featureIds,
-                                        options)));
+                .runWhenAttached(ui -> ui.beforeClientResponse(this,
+                        context -> ui.getPage()
+                                .executeModuleJs(MapConnectorJs.class)
+                                .zoomToFit(getElement(), featureIds, options)));
     }
 
     /**
