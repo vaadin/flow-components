@@ -66,7 +66,8 @@ public class CopyPasteCellsIT extends AbstractSpreadsheetIT {
         waitUntil(driver -> "1".equals(spreadsheet.getCellAt("C1").getValue()));
         Assert.assertEquals("", spreadsheet.getCellAt("C2").getValue());
         Assert.assertEquals("", spreadsheet.getCellAt("C3").getValue());
-        Assert.assertEquals("unchanged", spreadsheet.getCellAt("C4").getValue());
+        Assert.assertEquals("unchanged",
+                spreadsheet.getCellAt("C4").getValue());
     }
 
     private void copyPasteRegion(String startCopyCell, String endCopyCell,
