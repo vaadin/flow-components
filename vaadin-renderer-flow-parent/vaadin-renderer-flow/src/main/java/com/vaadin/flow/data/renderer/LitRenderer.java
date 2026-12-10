@@ -60,7 +60,7 @@ import tools.jackson.databind.node.ObjectNode;
  * @param <SOURCE>
  *            the type of the model object used inside the template expression
  *
- * @see #of(CompiledLitTemplate)
+ * @see #of(String)
  * @see <a href=
  *      "https://lit.dev/docs/templates/overview/">https://lit.dev/docs/templates/overview/</a>
  * @see <a href=
@@ -133,6 +133,13 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * LitRenderer.of("${index}");
      * }
      * </pre>
+     * <p>
+     * The browser compiles the template from a string, which a Content Security
+     * Policy without <code>unsafe-eval</code> blocks. In the strict Content
+     * Security Policy mode of Flow, the renderer is refused when it is
+     * attached. Use {@link #of(CompiledLitTemplate)} with a template declared
+     * in a {@link com.vaadin.flow.js.JsSnippets} interface to keep the template
+     * in the bundle.
      *
      * @param <SOURCE>
      *            the type of the input object used inside the template
@@ -143,12 +150,8 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * @return an initialized LitRenderer
      * @see LitRenderer#withProperty(String, ValueProvider)
      * @see LitRenderer#withFunction(String, SerializableConsumer)
-     * @deprecated The template does not work with a Content Security Policy
-     *             that does not allow <code>unsafe-eval</code>, because the
-     *             browser compiles it from a string. Use
-     *             {@link #of(CompiledLitTemplate)} instead.
+     * @see #of(CompiledLitTemplate)
      */
-    @Deprecated(since = "25.4")
     public static <SOURCE> LitRenderer<SOURCE> of(String templateExpression) {
         Objects.requireNonNull(templateExpression);
         return new LitRenderer<>(templateExpression, null);
@@ -402,29 +405,28 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      *
      * <pre>
      * {@code
-     * // The templates are declared in a JsSnippets interface, as shown in
-     * // of(CompiledLitTemplate)
-     * PersonTemplates templates = JsSnippets.of(PersonTemplates.class);
+     * // Regular property
+     * LitRenderer.<Person> of("<div>Name: ${item.name}</div>")
+     *         .withProperty("name", Person::getName);
      *
-     * // Regular property, with the template
-     * // return html`<div>Name: ${item.name}</div>`;
-     * LitRenderer.<Person> of(templates.name()).withProperty("name",
-     *         Person::getName);
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy
+     * LitRenderer.<Person> of(JsSnippets.of(PersonTemplates.class).name())
+     *         .withProperty("name", Person::getName);
      *
-     * // Property that uses a bean, with the template
-     * // return html`<span>Street: ${item.address.street}</span>`;
-     * // Note that in this case the entire "Address" object will be sent to the
-     * // template. Note that even properties of the bean which are not used in
-     * // the template are sent to the client, so use this feature with
-     * // caution.
-     * LitRenderer.<Person> of(templates.addressStreet())
+     * // Property that uses a bean. Note that in this case the entire "Address"
+     * // object will be sent to the template.
+     * // Note that even properties of the bean which are not used in the
+     * // template are sent to the client, so use
+     * // this feature with caution.
+     * LitRenderer.<Person> of("<span>Street: ${item.address.street}</span>")
      *         .withProperty("address", Person::getAddress);
      *
-     * // In this case only the street field inside the Address object is
-     * // sent, with the template
-     * // return html`<span>Street: ${item.street}</span>`;
-     * LitRenderer.<Person> of(templates.street()).withProperty("street",
-     *         person -> person.getAddress().getStreet());
+     * // In this case only the street field inside the Address object is sent
+     * LitRenderer.<Person> of("<span>Street: ${item.street}</span>")
+     *         .withProperty("street",
+     *                 person -> person.getAddress().getStreet());
      * }
      * </pre>
      *
@@ -454,9 +456,16 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      *
      * <pre>
      * {@code
-     * // Standard event, with a template declared in a JsSnippets interface,
-     * // as shown in of(CompiledLitTemplate):
-     * // return html`<button @click=${handleClick}>Click me</button>`;
+     * // Standard event
+     * LitRenderer.of("<button @click=${handleClick}>Click me</button>")
+     *         .withFunction("handleClick", object -> doSomething());
+     *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy. Such a template refers to the function as a member of
+     * // functions:
+     * // return html`<button
+     * // @click=${functions.handleClick}>Click me</button>`;
      * LitRenderer.of(JsSnippets.of(ButtonTemplates.class).clickMe())
      *         .withFunction("handleClick", object -> doSomething());
      * }
@@ -493,19 +502,24 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      *
      * <pre>
      * {@code
-     * // The templates are declared in a JsSnippets interface, as shown in
-     * // of(CompiledLitTemplate)
-     * InputTemplates templates = JsSnippets.of(InputTemplates.class);
+     * // Standard event
+     * LitRenderer.of("<button @click=${handleClick}>Click me</button>")
+     *         .withFunction("handleClick", item -> doSomething());
      *
-     * // Standard event, with the template
-     * // return html`<button @click=${handleClick}>Click me</button>`;
-     * LitRenderer.of(templates.clickMe()).withFunction("handleClick",
-     *         item -> doSomething());
+     * // Function invocation with arguments
+     * LitRenderer.of("<input @keypress=${(e) => handleKeyPress(e.key)}>")
+     *         .withFunction("handleKeyPress", (item, args) -> {
+     *             System.out.println("Pressed key: " + args.getString(0));
+     *         });
      *
-     * // Function invocation with arguments, with the template
-     * // return html`<input @keypress=${(e) => handleKeyPress(e.key)}>`;
-     * LitRenderer.of(templates.keyInput()).withFunction("handleKeyPress",
-     *         (item, args) -> {
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy. Such a template refers to the function as a member of
+     * // functions:
+     * // return html`<input
+     * // @keypress=${(e) => functions.handleKeyPress(e.key)}>`;
+     * LitRenderer.of(JsSnippets.of(InputTemplates.class).keyInput())
+     *         .withFunction("handleKeyPress", (item, args) -> {
      *             System.out.println("Pressed key: " + args.getString(0));
      *         });
      * }
