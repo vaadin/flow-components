@@ -2024,8 +2024,8 @@ public class SpreadsheetWidget extends Composite implements SheetHandler,
     }
 
     @Override
-    public void onSheetPaste(String text, boolean internalCopy) {
-        spreadsheetHandler.onPaste(text, internalCopy);
+    public void onSheetPaste(String text) {
+        spreadsheetHandler.onPaste(text);
     }
 
     @Override

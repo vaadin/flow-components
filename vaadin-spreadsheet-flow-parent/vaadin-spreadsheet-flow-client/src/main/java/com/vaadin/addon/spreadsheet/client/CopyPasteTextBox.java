@@ -58,18 +58,6 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
         public void onPaste(String text);
 
         /**
-         * Called when the user has performed a paste operation.
-         *
-         * @param text
-         *            the pasted text
-         * @param internalCopy
-         *            whether the text was copied from a spreadsheet
-         */
-        public default void onPaste(String text, boolean internalCopy) {
-            onPaste(text);
-        }
-
-        /**
          * @return Textual representation to be put on the systems text
          *         clipboard.
          */
@@ -77,16 +65,9 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
 
     }
 
-    /**
-     * Clipboard data type that marks text copied from a spreadsheet. The
-     * browser removes it when another application replaces the clipboard.
-     */
-    private static final String INTERNAL_CLIPBOARD_TYPE = "application/x-vaadin-spreadsheet";
-
     private SheetWidget widget;
     private CopyPasteHandler handler;
     private HandlerRegistration nativePreviewHandlerRegistration;
-    private boolean internalPaste;
 
     public CopyPasteTextBox(SheetWidget widget, CopyPasteHandler handler) {
 
@@ -105,27 +86,16 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
 
     private native void addClipboardListeners(Element element)
     /*-{
-        var self = this;
-        var type = @com.vaadin.addon.spreadsheet.client.CopyPasteTextBox::INTERNAL_CLIPBOARD_TYPE;
         var onCopy = function(e) {
             if (!e.clipboardData) {
                 return;
             }
             var text = element.value;
             e.clipboardData.setData('text/plain', text);
-            e.clipboardData.setData(type, text);
             e.preventDefault();
         };
         element.addEventListener('copy', onCopy);
         element.addEventListener('cut', onCopy);
-        element.addEventListener('paste', function(e) {
-            if (!e.clipboardData) {
-                return;
-            }
-            var text = e.clipboardData.getData('text/plain');
-            var marker = e.clipboardData.getData(type);
-            self.@com.vaadin.addon.spreadsheet.client.CopyPasteTextBox::internalPaste = !!marker && marker === text;
-        });
     }-*/;
 
     /**
@@ -198,7 +168,6 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
         // paste
         if (event.getKeyCode() == 86) {// V
             setText("");
-            internalPaste = false;
             setFocus(true);
 
             Scheduler.get().scheduleFixedDelay(new RepeatingCommand() {
@@ -207,7 +176,7 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
 
                     // get pasted data
                     String data = getValue();
-                    handler.onPaste(data, internalPaste);
+                    handler.onPaste(data);
 
                     // .. and move focus back
                     widget.focusSheet();

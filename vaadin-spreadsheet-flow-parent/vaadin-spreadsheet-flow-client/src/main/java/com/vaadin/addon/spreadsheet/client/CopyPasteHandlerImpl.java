@@ -32,12 +32,7 @@ public class CopyPasteHandlerImpl implements CopyPasteHandler {
 
     @Override
     public void onPaste(String text) {
-        onPaste(text, false);
-    }
-
-    @Override
-    public void onPaste(String text, boolean internalCopy) {
-        sheetWidget.getSheetHandler().onSheetPaste(text, internalCopy);
+        sheetWidget.getSheetHandler().onSheetPaste(text);
     }
 
     @Override

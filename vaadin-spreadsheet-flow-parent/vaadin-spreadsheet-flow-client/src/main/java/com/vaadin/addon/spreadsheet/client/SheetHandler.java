@@ -234,7 +234,7 @@ public interface SheetHandler extends GroupingHandler {
      * @param text
      *            the pasted content
      */
-    void onSheetPaste(String text, boolean internalCopy);
+    void onSheetPaste(String text);
 
     /**
      * Called after successful cut operation; currently selected cells should be

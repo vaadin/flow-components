@@ -15,6 +15,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -85,12 +88,29 @@ class CopyPasteHandlerImplTest {
     }
 
     @Test
-    void paste_forwardsInternalCopyFlag() {
-        handler.onPaste("internal", true);
-        handler.onPaste("external");
+    void paste_forwardsText() {
+        handler.onPaste("pasted");
 
-        verify(sheetHandler).onSheetPaste("internal", true);
-        verify(sheetHandler).onSheetPaste("external", false);
+        verify(sheetHandler).onSheetPaste("pasted");
+    }
+
+    @Test
+    void paste_customOverrideReceivesText() {
+        var calls = new ArrayList<String>();
+        handler = new CopyPasteHandlerImpl(widget) {
+            @Override
+            public void onPaste(String text) {
+                calls.add(text);
+                super.onPaste(text);
+            }
+        };
+
+        handler.onPaste("external");
+        handler.onPaste("legacy");
+
+        assertEquals(List.of("external", "legacy"), calls);
+        verify(sheetHandler).onSheetPaste("external");
+        verify(sheetHandler).onSheetPaste("legacy");
     }
 
     @Test

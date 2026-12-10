@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
 
-import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.ClientAnchor;
 import org.apache.poi.ss.usermodel.Comment;
@@ -255,29 +254,16 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
     }
 
     @Override
-    public void onPaste(String text, boolean internalCopy) {
+    public void onPaste(String text) {
         Workbook workbook = spreadsheet.getWorkbook();
         Sheet activesheet = workbook.getSheetAt(workbook.getActiveSheetIndex());
 
         CellReference selectedCellReference = spreadsheet
                 .getSelectedCellReference();
 
-        String[] lines;
-        if (text.indexOf("\r\n") > -1) {
-            if (!internalCopy && text.endsWith("\r\n")) {
-                text = text.substring(0, text.length() - 2);
-            }
-            lines = text.split("\r\n", -1);
-        } else if (text.indexOf("\n") > -1) {
-            if (!internalCopy && text.endsWith("\n")) {
-                text = text.substring(0, text.length() - 1);
-            }
-            lines = text.split("\n", -1);
-        } else {
-            if (!internalCopy && text.endsWith("\r")) {
-                text = text.substring(0, text.length() - 1);
-            }
-            lines = text.split("\r", -1);
+        String[] lines = text.split("\\R");
+        if (lines.length == 0) {
+            lines = new String[] { "" };
         }
 
         int pasteHeight = lines.length;
@@ -290,32 +276,27 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         int rowIndex = selectedCellReference.getRow();
         int colIndex = selectedCellReference.getCol();
 
-        SpreadsheetVersion version = workbook.getSpreadsheetVersion();
         List<Integer> targetRows = new ArrayList<>();
-        for (int row = rowIndex; row <= version.getLastRowIndex()
+        for (int row = rowIndex; row < spreadsheet.getRows()
                 && targetRows.size() < pasteHeight; row++) {
             if (!spreadsheet.isRowHidden(row)) {
                 targetRows.add(row);
             }
         }
-        if (targetRows.size() < pasteHeight) {
-            throw new IllegalArgumentException(
-                    "Paste range exceeds the spreadsheet row limit");
-        }
         List<Integer> targetColumns = new ArrayList<>();
-        for (int col = colIndex; col <= version.getLastColumnIndex()
+        for (int col = colIndex; col < spreadsheet.getColumns()
                 && targetColumns.size() < pasteWidth; col++) {
             if (!spreadsheet.isColumnHidden(col)) {
                 targetColumns.add(col);
             }
         }
-        if (targetColumns.size() < pasteWidth) {
-            throw new IllegalArgumentException(
-                    "Paste range exceeds the spreadsheet column limit");
+        if (targetRows.isEmpty() || targetColumns.isEmpty()) {
+            return;
         }
         CellRangeAddress affectedRange = new CellRangeAddress(targetRows.get(0),
-                targetRows.get(pasteHeight - 1), targetColumns.get(0),
-                targetColumns.get(pasteWidth - 1));
+                targetRows.get(targetRows.size() - 1), targetColumns.get(0),
+                targetColumns.get(targetColumns.size() - 1));
+        affectedRange.validate(workbook.getSpreadsheetVersion());
 
         // Check for protected cells at target
         Set<CellReference> changedCells = new HashSet<>();
@@ -334,14 +315,7 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         CellValueCommand command = new CellValueCommand(spreadsheet);
         command.captureCellValues(changedCells.toArray(new CellReference[0]));
 
-        if (affectedRange.getLastRow() >= spreadsheet.getRows()) {
-            spreadsheet.setMaxRows(affectedRange.getLastRow() + 1);
-        }
-        if (affectedRange.getLastColumn() >= spreadsheet.getColumns()) {
-            spreadsheet.setMaxColumns(affectedRange.getLastColumn() + 1);
-        }
-
-        for (int i = 0; i < pasteHeight; i++) {
+        for (int i = 0; i < targetRows.size(); i++) {
             String line = lines[i];
             int targetRow = targetRows.get(i);
             Row row = activesheet.getRow(targetRow);
@@ -349,7 +323,7 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
                 row = activesheet.createRow(targetRow);
             }
             String[] tokens = splitOnTab(line);
-            for (int j = 0; j < pasteWidth; j++) {
+            for (int j = 0; j < targetColumns.size(); j++) {
                 int targetColumn = targetColumns.get(j);
                 Cell cell = row.getCell(targetColumn);
                 if (cell == null) {

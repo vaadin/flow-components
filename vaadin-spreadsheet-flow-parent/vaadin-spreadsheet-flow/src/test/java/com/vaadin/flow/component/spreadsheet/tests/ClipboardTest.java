@@ -8,6 +8,8 @@
  */
 package com.vaadin.flow.component.spreadsheet.tests;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import com.vaadin.flow.component.spreadsheet.Spreadsheet;
 import com.vaadin.flow.component.spreadsheet.Spreadsheet.CellValueChangeEvent;
 import com.vaadin.flow.component.spreadsheet.Spreadsheet.ProtectedEditEvent;
+import com.vaadin.flow.component.spreadsheet.SpreadsheetHandlerImpl;
 import com.vaadin.tests.MockUIExtension;
 
 class ClipboardTest {
@@ -437,12 +440,12 @@ class ClipboardTest {
     }
 
     @Test
-    void paste_externalTrailingRecordTerminator_doesNotClearNextVisibleRow() {
+    void paste_trailingRecordTerminator_doesNotClearNextVisibleRow() {
         spreadsheet.createCell(2, 0, "original");
         spreadsheet.setRowHidden(1, true);
         spreadsheet.setSelection("A1");
 
-        pasteLegacy("[\"X1\\n\"]");
+        paste("[\"X1\\n\"]");
 
         Assertions.assertEquals("X1", getCellValue("A1"));
         Assertions.assertEquals("original", getCellValue("A3"));
@@ -451,21 +454,37 @@ class ClipboardTest {
     }
 
     @Test
-    void paste_internalTrailingEmptyRow_preservesVisibleRowCount() {
-        spreadsheet.createCell(2, 0, "original");
-        spreadsheet.setRowHidden(1, true);
+    void paste_onlyRecordTerminator_clearsSelectedCell() {
+        spreadsheet.createCell(0, 0, "original");
         spreadsheet.setSelection("A1");
 
-        paste("[\"X1\\n\"]", true);
+        paste("[\"\\n\"]");
 
-        Assertions.assertEquals("X1", getCellValue("A1"));
-        Assertions.assertEquals("", getCellValue("A3"));
-        Assertions.assertEquals("A1:A3", spreadsheet.getCellSelectionManager()
-                .getSelectedCellRange().formatAsString());
+        Assertions.assertEquals("", getCellValue("A1"));
     }
 
     @Test
-    void paste_hiddenTargetsBeyondDisplayedRows_expandsRows() {
+    void paste_customHandlerOverrideReceivesText() {
+        var calls = new ArrayList<String>();
+        spreadsheet
+                .setSpreadsheetHandler(new SpreadsheetHandlerImpl(spreadsheet) {
+                    @Override
+                    public void onPaste(String text) {
+                        calls.add(text);
+                        super.onPaste(text);
+                    }
+                });
+        spreadsheet.setSelection("A1");
+
+        paste("[\"external\"]");
+        Assertions.assertEquals("external", getCellValue("A1"));
+        paste("[\"legacy\"]");
+        Assertions.assertEquals("legacy", getCellValue("A1"));
+        Assertions.assertEquals(List.of("external", "legacy"), calls);
+    }
+
+    @Test
+    void paste_hiddenTargetsBeyondDisplayedRows_discardsOverflow() {
         spreadsheet.setRowHidden(2, true);
         spreadsheet.setSheetMaxSize(3, 3);
         spreadsheet.setSelection("A2");
@@ -473,15 +492,15 @@ class ClipboardTest {
         paste("[\"first\\nsecond\"]");
 
         Assertions.assertEquals("first", getCellValue("A2"));
-        Assertions.assertEquals("second", getCellValue("A4"));
-        Assertions.assertEquals(4, spreadsheet.getRows());
+        Assertions.assertNull(spreadsheet.getCell("A4"));
+        Assertions.assertEquals(3, spreadsheet.getRows());
         Assertions.assertEquals(3, spreadsheet.getColumns());
-        Assertions.assertEquals("A2:A4", spreadsheet.getCellSelectionManager()
+        Assertions.assertEquals("A2", spreadsheet.getCellSelectionManager()
                 .getSelectedCellRange().formatAsString());
     }
 
     @Test
-    void paste_hiddenTargetsBeyondDisplayedColumns_expandsColumns() {
+    void paste_hiddenTargetsBeyondDisplayedColumns_discardsOverflow() {
         spreadsheet.setColumnHidden(2, true);
         spreadsheet.setSheetMaxSize(3, 3);
         spreadsheet.setSelection("B1");
@@ -489,11 +508,22 @@ class ClipboardTest {
         paste("[\"first\\tsecond\"]");
 
         Assertions.assertEquals("first", getCellValue("B1"));
-        Assertions.assertEquals("second", getCellValue("D1"));
+        Assertions.assertNull(spreadsheet.getCell("D1"));
         Assertions.assertEquals(3, spreadsheet.getRows());
-        Assertions.assertEquals(4, spreadsheet.getColumns());
-        Assertions.assertEquals("B1:D1", spreadsheet.getCellSelectionManager()
+        Assertions.assertEquals(3, spreadsheet.getColumns());
+        Assertions.assertEquals("B1", spreadsheet.getCellSelectionManager()
                 .getSelectedCellRange().formatAsString());
+    }
+
+    @Test
+    void paste_noVisibleTargetRows_discardsData() {
+        spreadsheet.setSheetMaxSize(3, 3);
+        spreadsheet.setRowHidden(2, true);
+        spreadsheet.setSelection("A3");
+
+        paste("[\"discarded\"]");
+
+        Assertions.assertNull(spreadsheet.getCell("A3"));
     }
 
     @Test
@@ -628,17 +658,7 @@ class ClipboardTest {
     }
 
     private void paste(String clipboardContent) {
-        paste(clipboardContent, false);
-    }
-
-    private void pasteLegacy(String clipboardContent) {
         TestHelper.fireClientEvent(spreadsheet, "onPaste", clipboardContent);
-    }
-
-    private void paste(String clipboardContent, boolean internalCopy) {
-        String eventData = clipboardContent.substring(0,
-                clipboardContent.length() - 1) + "," + internalCopy + "]";
-        TestHelper.fireClientEvent(spreadsheet, "onPaste", eventData);
     }
 
     private void undo() {
