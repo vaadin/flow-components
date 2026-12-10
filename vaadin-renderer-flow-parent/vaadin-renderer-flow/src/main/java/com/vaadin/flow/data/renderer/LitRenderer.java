@@ -464,8 +464,8 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * // in of(CompiledLitTemplate), which works with a strict Content Security
      * // Policy. Such a template refers to the function as a member of
      * // functions:
-     * // return html`<button @click=
-     * ${functions.handleClick}>Click me</button>`;
+     * // return html`<button
+     * // @click=${functions.handleClick}>Click me</button>`;
      * LitRenderer.of(JsSnippets.of(ButtonTemplates.class).clickMe())
      *         .withFunction("handleClick", object -> doSomething());
      * }
@@ -516,8 +516,8 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * // in of(CompiledLitTemplate), which works with a strict Content Security
      * // Policy. Such a template refers to the function as a member of
      * // functions:
-     * // return html`<input @keypress=${(e) =>
-     * // functions.handleKeyPress(e.key)}>`;
+     * // return html`<input
+     * // @keypress=${(e) => functions.handleKeyPress(e.key)}>`;
      * LitRenderer.of(JsSnippets.of(InputTemplates.class).keyInput())
      *         .withFunction("handleKeyPress", (item, args) -> {
      *             System.out.println("Pressed key: " + args.getString(0));
