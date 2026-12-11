@@ -36,6 +36,7 @@ import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.data.binder.HasValidator;
 import com.vaadin.flow.data.value.HasValueChangeMode;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import com.vaadin.flow.dom.DomListenerRegistration;
 import com.vaadin.flow.function.SerializableBiFunction;
 import com.vaadin.flow.function.SerializableFunction;
 
@@ -58,9 +59,13 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
         HasSuffix, InputNotifier, KeyNotifier,
         InputField<AbstractField.ComponentValueChangeEvent<TComponent, TValue>, TValue> {
 
+    private static final String VALUE_PROPERTY = "value";
+
     private ValueChangeMode currentMode;
 
     private int valueChangeTimeout = DEFAULT_CHANGE_TIMEOUT;
+
+    private DomListenerRegistration shortcutSyncRegistration;
 
     /**
      * {@inheritDoc}
@@ -78,6 +83,37 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
         setSynchronizedEvent(
                 ValueChangeMode.eventForMode(valueChangeMode, "input"));
         applyChangeTimeout();
+        updateShortcutSync();
+    }
+
+    /*
+     * A keyboard shortcut listener should see what the user has typed. In
+     * ON_CHANGE and ON_BLUR mode the value would otherwise be sent only when
+     * the field loses focus or the user commits it. Flow fires vaadin-sync on
+     * the focused element right before it sends a shortcut. The listener does
+     * not depend on the mode, so it is kept in every mode instead of being
+     * replaced whenever the mode changes.
+     */
+    private void updateShortcutSync() {
+        if (currentMode == null && shortcutSyncRegistration != null) {
+            shortcutSyncRegistration.remove();
+            shortcutSyncRegistration = null;
+        } else if (currentMode != null && shortcutSyncRegistration == null) {
+            shortcutSyncRegistration = getElement()
+                    .addEventListener("vaadin-sync", event -> {
+                    }).synchronizeProperty(VALUE_PROPERTY);
+        }
+    }
+
+    /**
+     * Gets the registration that synchronizes the value right before a keyboard
+     * shortcut is sent to the server.
+     *
+     * @return the registration, or {@code null} if value synchronization is
+     *         disabled
+     */
+    DomListenerRegistration getShortcutSyncRegistration() {
+        return shortcutSyncRegistration;
     }
 
     @Override
@@ -337,9 +373,9 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
             SerializableFunction<P, TValue> presentationToModel,
             SerializableFunction<TValue, P> modelToPresentation,
             boolean isInitialValueOptional) {
-        super("value", defaultValue, elementPropertyType, presentationToModel,
-                modelToPresentation);
-        if ((getElement().getProperty("value") == null
+        super(VALUE_PROPERTY, defaultValue, elementPropertyType,
+                presentationToModel, modelToPresentation);
+        if ((getElement().getProperty(VALUE_PROPERTY) == null
                 || !isInitialValueOptional)) {
             setPresentationValue(initialValue);
         }
@@ -377,9 +413,9 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
             SerializableBiFunction<TComponent, P, TValue> presentationToModel,
             SerializableBiFunction<TComponent, TValue, P> modelToPresentation,
             boolean isInitialValueOptional) {
-        super("value", defaultValue, elementPropertyType, presentationToModel,
-                modelToPresentation);
-        if ((getElement().getProperty("value") == null
+        super(VALUE_PROPERTY, defaultValue, elementPropertyType,
+                presentationToModel, modelToPresentation);
+        if ((getElement().getProperty(VALUE_PROPERTY) == null
                 || !isInitialValueOptional)) {
             setPresentationValue(initialValue);
         }
@@ -406,8 +442,8 @@ public abstract class TextFieldBase<TComponent extends TextFieldBase<TComponent,
      */
     TextFieldBase(TValue initialValue, TValue defaultValue,
             boolean acceptNullValues, boolean isInitialValueOptional) {
-        super("value", defaultValue, acceptNullValues);
-        if ((getElement().getProperty("value") == null
+        super(VALUE_PROPERTY, defaultValue, acceptNullValues);
+        if ((getElement().getProperty(VALUE_PROPERTY) == null
                 || !isInitialValueOptional)) {
             setPresentationValue(initialValue);
         }

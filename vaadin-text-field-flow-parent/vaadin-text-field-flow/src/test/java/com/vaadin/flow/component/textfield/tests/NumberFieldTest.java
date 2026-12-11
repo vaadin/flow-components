@@ -53,6 +53,12 @@ class NumberFieldTest extends TextFieldTest {
         field = new NumberField();
     }
 
+    @Test
+    void inputElementValueSynchronizedBeforeShortcut() {
+        Assertions.assertTrue(
+                isSynchronizedBeforeShortcut(field, "_inputElementValue"));
+    }
+
     @Override
     @Test
     void setValueNull() {
