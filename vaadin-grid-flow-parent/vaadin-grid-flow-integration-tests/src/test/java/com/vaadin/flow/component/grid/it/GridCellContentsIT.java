@@ -21,7 +21,9 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+import com.vaadin.flow.component.grid.testbench.GridColumnElement;
 import com.vaadin.flow.component.grid.testbench.GridElement;
+import com.vaadin.flow.component.grid.testbench.GridElement.ColumnScope;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.tests.AbstractComponentIT;
 
@@ -248,6 +250,92 @@ public class GridCellContentsIT extends AbstractComponentIT {
             assertLazyColumnsRow(row, cells.get(row));
         }
         assertLastColumnNotRendered(grid);
+    }
+
+    @Test
+    public void multiSelectGrid_isSelectionColumn() {
+        GridElement grid = $(GridElement.class).id("multi-select-grid");
+        scrollToElement(grid);
+        waitUntil(driver -> grid.getRowCount() > 0);
+
+        List<GridColumnElement> columns = grid.getVisibleColumns();
+
+        Assert.assertEquals(3, columns.size());
+        Assert.assertTrue(columns.get(0).isSelectionColumn());
+        Assert.assertFalse(columns.get(1).isSelectionColumn());
+        Assert.assertFalse(columns.get(2).isSelectionColumn());
+    }
+
+    @Test
+    public void multiSelectGrid_getVisibleColumns_dataScope_excludesSelectionColumn() {
+        GridElement grid = $(GridElement.class).id("multi-select-grid");
+        scrollToElement(grid);
+        waitUntil(driver -> grid.getRowCount() > 0);
+
+        List<GridColumnElement> columns = grid
+                .getVisibleColumns(ColumnScope.DATA);
+
+        Assert.assertEquals(List.of("Name", "Age"), columns.stream()
+                .map(column -> column.getHeaderCell().getText()).toList());
+        Assert.assertEquals(grid.getVisibleColumns(),
+                grid.getVisibleColumns(ColumnScope.ALL));
+    }
+
+    @Test
+    public void multiSelectGrid_getAllCellContents_includesSelectionColumn() {
+        GridElement grid = $(GridElement.class).id("multi-select-grid");
+        scrollToElement(grid);
+        waitUntil(driver -> grid.getRowCount() > 0);
+
+        List<List<String>> cells = grid.getAllCellContents();
+
+        Assert.assertEquals(10, cells.size());
+        Assert.assertEquals(List.of("", "Person 0", "0"), cells.get(0));
+        Assert.assertEquals(cells, grid.getAllCellContents(ColumnScope.ALL));
+    }
+
+    @Test
+    public void multiSelectGrid_getAllCellContents_dataScope_excludesSelectionColumn() {
+        GridElement grid = $(GridElement.class).id("multi-select-grid");
+        scrollToElement(grid);
+        waitUntil(driver -> grid.getRowCount() > 0);
+
+        List<List<String>> cells = grid.getAllCellContents(ColumnScope.DATA);
+
+        Assert.assertEquals(10, cells.size());
+        for (int row = 0; row < cells.size(); row++) {
+            Assert.assertEquals(List.of("Person " + row, String.valueOf(row)),
+                    cells.get(row));
+        }
+    }
+
+    @Test
+    public void multiSelectGrid_getCellContents_dataScope_excludesSelectionColumn() {
+        GridElement grid = $(GridElement.class).id("multi-select-grid");
+        scrollToElement(grid);
+        waitUntil(driver -> grid.getRowCount() > 0);
+
+        List<List<String>> cells = grid.getCellContents(2, 3, ColumnScope.DATA);
+
+        Assert.assertEquals(
+                List.of(List.of("Person 2", "2"), List.of("Person 3", "3")),
+                cells);
+    }
+
+    @Test
+    public void multiSelectGrid_getVisibleCellContents_dataScope_excludesSelectionColumn() {
+        GridElement grid = $(GridElement.class).id("multi-select-grid");
+        scrollToElement(grid);
+        waitUntil(driver -> grid.getRowCount() > 0);
+
+        List<List<String>> cells = grid
+                .getVisibleCellContents(ColumnScope.DATA);
+
+        Assert.assertTrue("Grid should show more than one visible row",
+                cells.size() > 1);
+        Assert.assertEquals(List.of("Person 0", "0"), cells.get(0));
+        Assert.assertEquals(List.of("", "Person 0", "0"),
+                grid.getVisibleCellContents().get(0));
     }
 
     private void assertLazyColumnsRow(int row, List<String> cells) {
