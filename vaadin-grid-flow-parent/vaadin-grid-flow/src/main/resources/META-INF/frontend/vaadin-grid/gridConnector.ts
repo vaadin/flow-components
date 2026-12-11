@@ -454,12 +454,12 @@ export class GridConnector {
       );
     };
 
-    grid.__updateRow = (row, ...args) => {
-      if (this.#preventRowUpdatesActive !== 0) {
+    grid.__renderBodyRow = (row, options) => {
+      if (options?.runRenderers && this.#preventRowUpdatesActive !== 0) {
         return;
       }
 
-      Object.getPrototypeOf(grid).__updateRow.call(grid, row, ...args);
+      Object.getPrototypeOf(grid).__renderBodyRow.call(grid, row, options);
     };
 
     grid.__a11yUpdateRowSelected = (row, selected) => {

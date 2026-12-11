@@ -85,7 +85,7 @@ export interface FlowGridInternals {
   __pendingScrollToIndexes?: number[];
   __scrollToPendingIndexes(): void;
   __applySorters(...args: unknown[]): void;
-  __updateRow(row: HTMLElement, ...args: unknown[]): void;
+  __renderBodyRow(row: HTMLElement, options?: { runRenderers?: boolean }): void;
   __updateVirtualizerElement(...args: unknown[]): void;
   __updateVisibleRows(start?: number, end?: number): void;
   _getActiveSorters(): GridSorter[];
