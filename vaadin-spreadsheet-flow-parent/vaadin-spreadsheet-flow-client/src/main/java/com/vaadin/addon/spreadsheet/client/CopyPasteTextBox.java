@@ -80,7 +80,24 @@ public class CopyPasteTextBox extends TextArea implements NativePreviewHandler {
 
         // gets round browser security (field must be 'visible' when copying)
         getElement().getStyle().setOpacity(0);
+
+        addClipboardListeners(getElement());
     }
+
+    private native void addClipboardListeners(Element element)
+    /*-{
+        var onCopy = function(e) {
+            if (!e.clipboardData) {
+                return;
+            }
+            var text = element.value;
+            // Terminate the last row so trailing empty rows remain unambiguous.
+            e.clipboardData.setData('text/plain', text + '\n');
+            e.preventDefault();
+        };
+        element.addEventListener('copy', onCopy);
+        element.addEventListener('cut', onCopy);
+    }-*/;
 
     /**
      * Register this instance to listen to all native events
