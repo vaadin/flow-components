@@ -5,10 +5,11 @@ import type { FlowGrid, Item } from './shared.js';
 import sinon from 'sinon';
 
 // These tests guard the connector optimization that suppresses redundant
-// `__updateRow` calls (via `preventRowUpdates`) while it applies selection,
-// row details, and resolves pending callbacks. Each suppressed update would
-// otherwise re-run the column renderer for the affected rows, so the renderer
-// call count is used to measure how many times rows are rendered.
+// `__renderBodyRow` calls that run renderers (via `preventRowUpdates`) while
+// it applies selection, row details, and resolves pending callbacks. Each
+// suppressed update would otherwise re-run the column renderer for the
+// affected rows, so the renderer call count is used to measure how many times
+// rows are rendered.
 
 function addRenderer(grid: FlowGrid): sinon.SinonSpy {
   const column = grid.querySelector('vaadin-grid-column')!;
