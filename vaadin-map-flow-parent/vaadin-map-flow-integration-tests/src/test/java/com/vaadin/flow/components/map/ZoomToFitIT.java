@@ -19,10 +19,9 @@ import com.vaadin.flow.component.map.configuration.Coordinate;
 import com.vaadin.flow.component.map.configuration.feature.MarkerFeature;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/zoom-to-fit")
-public class ZoomToFitIT extends AbstractComponentIT {
+public class ZoomToFitIT extends AbstractMapIT {
 
     private MapElement map;
 
