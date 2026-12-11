@@ -213,6 +213,7 @@ public class MessageInput extends Component
      *
      * @return the header component, or {@code null} if none is set
      * @see #setHeaderComponent(Component)
+     * @since 25.4
      */
     public Component getHeaderComponent() {
         return SlotUtils.getChildInSlot(this, "header");
@@ -229,6 +230,7 @@ public class MessageInput extends Component
      *
      * @param component
      *            the header component, or {@code null} to remove it
+     * @since 25.4
      */
     public void setHeaderComponent(Component component) {
         SlotUtils.setSlot(this, "header", component);
@@ -239,6 +241,7 @@ public class MessageInput extends Component
      *
      * @return the footer component, or {@code null} if none is set
      * @see #setFooterComponent(Component)
+     * @since 25.4
      */
     public Component getFooterComponent() {
         return SlotUtils.getChildInSlot(this, "footer");
@@ -254,6 +257,7 @@ public class MessageInput extends Component
      *
      * @param component
      *            the footer component, or {@code null} to remove it
+     * @since 25.4
      */
     public void setFooterComponent(Component component) {
         SlotUtils.setSlot(this, "footer", component);

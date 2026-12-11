@@ -201,7 +201,6 @@ public class ChartSerialization implements Serializable {
          * looked for when the CSP mode reports it.
          *
          * @return <code>true</code> if there is a function as a string
-         * @since 25.5
          */
         public boolean hasStringFunction() {
             return !stringFunctions.isEmpty();

@@ -172,7 +172,6 @@ public class ChartFunctionSerializer extends ValueSerializer<ChartFunction> {
          *
          * @return the source code of each function by the path of its option,
          *         in the order they were found, not <code>null</code>
-         * @since 25.5
          */
         public Map<String, String> getStringFunctions() {
             return Collections.unmodifiableMap(stringFunctions);
