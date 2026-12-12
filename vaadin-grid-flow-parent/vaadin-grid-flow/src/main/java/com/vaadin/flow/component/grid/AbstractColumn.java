@@ -63,6 +63,12 @@ abstract class AbstractColumn<T extends AbstractColumn<T>> extends Component
             headerRendering.schedule();
             footerRendering.schedule();
         });
+
+        // Column configurators list the label and the hideable state
+        getElement().addPropertyChangeListener("label",
+                event -> grid.onColumnsChanged());
+        getElement().addPropertyChangeListener("hidingDisabled",
+                event -> grid.onColumnsChanged());
     }
 
     /**
@@ -170,6 +176,7 @@ abstract class AbstractColumn<T extends AbstractColumn<T>> extends Component
         headerText = text;
         headerComponent = replaceChildComponent(headerComponent, component);
         headerRendering.schedule();
+        grid.onColumnsChanged();
     }
 
     /**

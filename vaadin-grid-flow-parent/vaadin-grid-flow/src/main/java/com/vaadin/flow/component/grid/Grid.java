@@ -606,6 +606,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             boolean wasVisible = isVisible();
             SignalBinding<Boolean> binding = super.bindVisible(visibleSignal);
             visibleBound = true;
+            // The user can no longer show or hide the column
+            getGrid().onColumnsChanged();
             binding.onChange(ctx -> {
                 // The initial value has no old value, it is handled below
                 Boolean oldValue = ctx.getOldValue();
@@ -1745,6 +1747,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
     private PendingJavaScriptResult pendingSorterUpdate;
 
+    private final GridColumnConfiguratorSupport columnConfiguratorSupport;
+
     private static final String EMPTY_STATE_SLOT = "empty-state";
     private Component emptyStateComponent;
     private String emptyStateText;
@@ -1989,6 +1993,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         Objects.requireNonNull(dataCommunicatorBuilder,
                 "Data communicator builder can't be null");
         this.dataCommunicatorBuilder = dataCommunicatorBuilder;
+        columnConfiguratorSupport = new GridColumnConfiguratorSupport(this);
         arrayUpdater = createDefaultArrayUpdater();
         gridDataGenerator = new CompositeDataGenerator<>();
         gridDataGenerator.addDataGenerator(this::generateUniqueKeyData);
@@ -2030,6 +2035,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         ComponentEventListener<ColumnReorderEvent<T>> columnReorderListener = event -> {
             if (event.isFromClient()) {
                 applyClientColumnOrder(event.getColumns());
+                onColumnsChanged();
             }
         };
         addListener(ColumnReorderEvent.class,
@@ -2415,6 +2421,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         getElement().appendChild(current.getElement());
 
         refreshViewport();
+        onColumnsChanged();
 
         return column;
     }
@@ -3029,6 +3036,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             column.getElement().removeFromParent();
         });
         columnLayers.remove(layer);
+        onColumnsChanged();
     }
 
     private ColumnLayer insertInmostColumnLayer(boolean forHeaderRow,
@@ -3483,6 +3491,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         selectionModel = model;
         this.selectionMode = selectionMode;
         updateClientSelectionMode();
+        // A multi-selection column changes the column order in the browser
+        onColumnsChanged();
     }
 
     /**
@@ -4070,6 +4080,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         List<GridSortOrder<T>> order = new ArrayList<>();
         setSortOrder(order, false);
         removeColumnAndColumnGroupsIfNeeded(column);
+        onColumnsChanged();
         column.destroyDataGenerators();
         keyToColumnMap.remove(column.getKey());
         idToColumnMap.remove(column.getInternalId());
@@ -4878,6 +4889,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      */
     @SuppressWarnings("unchecked")
     void onColumnVisibilityChanged(Column<?> column) {
+        onColumnsChanged();
         if (columnsChangedByUser != null) {
             if (!columnsChangedByUser.contains(column)) {
                 columnsChangedByUser.add((Column<T>) column);
@@ -4886,6 +4898,25 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             fireEvent(new ColumnVisibilityChangeEvent<>(this, false,
                     List.of((Column<T>) column)));
         }
+    }
+
+    /**
+     * Called after something that a column configurator shows has changed: the
+     * columns of this grid, their structure, order, names, visibility, or
+     * whether the user can show and hide them.
+     */
+    void onColumnsChanged() {
+        columnConfiguratorSupport.scheduleUpdate();
+    }
+
+    /**
+     * Gets the protocol support that column configurators use to list the
+     * columns of this grid.
+     *
+     * @return the column configurator support, not {@code null}
+     */
+    GridColumnConfiguratorSupport getColumnConfiguratorSupport() {
+        return columnConfiguratorSupport;
     }
 
     /**
@@ -5668,6 +5699,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      */
     public void setColumnOrder(List<Column<T>> columns) {
         new GridColumnOrderHelper<>(this).setColumnOrder(columns);
+        onColumnsChanged();
         updateClientSorterDirections(sortOrder);
         fireColumnReorderEvent(getColumns());
     }

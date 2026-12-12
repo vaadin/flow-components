@@ -59,6 +59,8 @@ class ColumnGroup extends AbstractColumn<ColumnGroup> {
         super(grid);
         columns.forEach(
                 column -> getElement().appendChild(column.getElement()));
+        // A new group changes the structure of the columns
+        grid.onColumnsChanged();
     }
 
     /**
