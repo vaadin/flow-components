@@ -448,6 +448,9 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
         private boolean sortingEnabled;
 
+        private boolean visibleBound;
+        private SerializableConsumer<Boolean> visibleWriteCallback;
+
         private Component editorComponent;
         private EditorRenderer<T> editorRenderer;
         private Registration editorRendererRegistration;
@@ -536,24 +539,177 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             }
         }
 
+        /**
+         * Sets whether this column is visible. A change fires a
+         * {@link ColumnVisibilityChangeEvent} with
+         * {@link ColumnVisibilityChangeEvent#isFromClient()} returning
+         * {@code false}, if the column is in a grid.
+         * <p>
+         * When the user shows or hides the column, for example with a column
+         * configurator, the grid also calls this method, so an override of it
+         * runs for both server-side and user changes. In that case, the grid
+         * fires one event for all columns that the user's action changed, with
+         * {@link ColumnVisibilityChangeEvent#isFromClient()} returning
+         * {@code true}.
+         * <p>
+         * <strong>Note:</strong> a hidden column can be shown again by the user
+         * unless it is made not hideable with {@link #setHideable(boolean)}. Do
+         * not add a column that the user must never see to the grid, or make it
+         * not hideable.
+         *
+         * @param visible
+         *            {@code true} to show the column, {@code false} to hide it
+         * @throws com.vaadin.flow.signals.BindingActiveException
+         *             if the visibility is bound to a signal with
+         *             {@link #bindVisible(Signal)}
+         * @see #bindVisible(Signal, SerializableConsumer)
+         */
         @Override
         public void setVisible(boolean visible) {
-            boolean refreshViewport = visible && !isVisible();
+            if (visibleWriteCallback != null) {
+                // Two-way binding: the signal owns the state, the binding
+                // applies the new value if the callback updates the signal
+                visibleWriteCallback.accept(visible);
+                return;
+            }
+            boolean wasVisible = isVisible();
             super.setVisible(visible);
-            if (refreshViewport) {
-                getGrid().refreshViewport();
+            if (visible != wasVisible) {
+                visibilityChanged(visible);
             }
         }
 
+        /**
+         * Binds the visibility of this column to the given signal. The binding
+         * is one-way: signal changes update the visibility of the column, and
+         * {@link #setVisible(boolean)} throws while the binding is active. Each
+         * change fires a {@link ColumnVisibilityChangeEvent} with
+         * {@link ColumnVisibilityChangeEvent#isFromClient()} returning
+         * {@code false}.
+         * <p>
+         * The user cannot show or hide a column whose visibility is bound with
+         * this method, even if the column is {@link #setHideable(boolean)
+         * hideable}. Use {@link #bindVisible(Signal, SerializableConsumer)} to
+         * let the user change it.
+         *
+         * @param visibleSignal
+         *            the signal to bind, not {@code null}
+         * @return a {@link SignalBinding} that can be used to register
+         *         {@link SignalBinding#onChange(SerializableConsumer) onChange}
+         *         callbacks
+         * @throws com.vaadin.flow.signals.BindingActiveException
+         *             if the visibility is already bound to a signal
+         */
         @Override
         public SignalBinding<Boolean> bindVisible(
                 Signal<Boolean> visibleSignal) {
-            return super.bindVisible(visibleSignal).onChange(ctx -> {
-                if (Boolean.FALSE.equals(ctx.getOldValue())
-                        && Boolean.TRUE.equals(ctx.getNewValue())) {
-                    getGrid().refreshViewport();
+            boolean wasVisible = isVisible();
+            SignalBinding<Boolean> binding = super.bindVisible(visibleSignal);
+            visibleBound = true;
+            binding.onChange(ctx -> {
+                // The initial value has no old value, it is handled below
+                Boolean oldValue = ctx.getOldValue();
+                Boolean newValue = ctx.getNewValue();
+                if (oldValue != null && newValue != null
+                        && !oldValue.equals(newValue)) {
+                    visibilityChanged(newValue);
                 }
             });
+            if (isVisible() != wasVisible) {
+                visibilityChanged(isVisible());
+            }
+            return binding;
+        }
+
+        /**
+         * Binds the visibility of this column to the given signal. The binding
+         * is two-way: signal changes update the visibility of the column, and
+         * when the visibility is changed with {@link #setVisible(boolean)},
+         * which is also what happens when the user shows or hides the column,
+         * the write callback is called with the new visibility. The visibility
+         * only changes if the callback updates the signal.
+         * <p>
+         * Each change fires a {@link ColumnVisibilityChangeEvent}.
+         *
+         * @param visibleSignal
+         *            the signal to bind, not {@code null}
+         * @param writeCallback
+         *            the callback to propagate visibility changes back, not
+         *            {@code null}
+         * @return a {@link SignalBinding} that can be used to register
+         *         {@link SignalBinding#onChange(SerializableConsumer) onChange}
+         *         callbacks
+         * @throws com.vaadin.flow.signals.BindingActiveException
+         *             if the visibility is already bound to a signal
+         * @since 25.5
+         */
+        public SignalBinding<Boolean> bindVisible(Signal<Boolean> visibleSignal,
+                SerializableConsumer<Boolean> writeCallback) {
+            Objects.requireNonNull(visibleSignal, "Signal cannot be null");
+            Objects.requireNonNull(writeCallback,
+                    "Write callback cannot be null");
+            SignalBinding<Boolean> binding = bindVisible(visibleSignal);
+            visibleWriteCallback = writeCallback;
+            return binding;
+        }
+
+        private void visibilityChanged(boolean visible) {
+            if (visible) {
+                getGrid().refreshViewport();
+            }
+            if (getParent().isPresent()) {
+                getGrid().onColumnVisibilityChanged(this);
+            }
+        }
+
+        /**
+         * Gets whether the user can show and hide this column.
+         *
+         * @return {@code true} if the user can show and hide this column,
+         *         {@code false} otherwise
+         * @see #setHideable(boolean)
+         * @since 25.5
+         */
+        public boolean isHideable() {
+            return !getElement().getProperty("hidingDisabled", false);
+        }
+
+        /**
+         * Sets whether the user can show and hide this column, for example with
+         * a column configurator. A column that is not hideable can neither be
+         * hidden nor shown by the user: it stays as it is. This does not affect
+         * {@link #setVisible(boolean)}, which can always change the visibility.
+         * <p>
+         * The user also cannot show or hide a column whose visibility is bound
+         * with {@link #bindVisible(Signal)}, whatever this setting.
+         * <p>
+         * <strong>Note:</strong> a column hidden with
+         * {@link #setVisible(boolean)} can be shown again by the user, unless
+         * it is not hideable. Do not add a column that the user must never see
+         * to the grid, or set it not hideable.
+         * <p>
+         * By default, the user can show and hide the column.
+         *
+         * @param hideable
+         *            {@code true} to let the user show and hide this column,
+         *            {@code false} to prevent it
+         * @return this column, for method chaining
+         * @since 25.5
+         */
+        public Column<T> setHideable(boolean hideable) {
+            getElement().setProperty("hidingDisabled", !hideable);
+            return this;
+        }
+
+        /**
+         * Gets whether the user can currently show and hide this column: it is
+         * hideable and its visibility is not bound one-way to a signal.
+         *
+         * @return {@code true} if the user can show and hide this column
+         */
+        boolean isUserHideable() {
+            return isHideable()
+                    && (!visibleBound || visibleWriteCallback != null);
         }
 
         protected void destroyDataGenerators() {
@@ -1546,6 +1702,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     private final DetailsManager detailsManager;
 
     private Map<String, Column<T>> idToColumnMap = new HashMap<>();
+
+    // Columns whose visibility changed while user changes are being applied,
+    // null otherwise
+    private List<Column<T>> columnsChangedByUser;
     private Map<String, Column<T>> keyToColumnMap = new HashMap<>();
 
     private final List<GridSortOrder<T>> sortOrder = new ArrayList<>();
@@ -4616,6 +4776,81 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
             ComponentEventListener<ColumnResizeEvent<T>> listener) {
         return addListener(ColumnResizeEvent.class,
                 (ComponentEventListener) Objects.requireNonNull(listener));
+    }
+
+    /**
+     * Adds a column visibility change listener to this component. The listener
+     * is notified when the user shows or hides columns, for example with a
+     * column configurator, and when the visibility of a column changes on the
+     * server side, with {@link Column#setVisible(boolean)} or a signal bound
+     * with {@link Column#bindVisible(Signal)}. It is notified once per change:
+     * a user action that changes several columns notifies it once, a server
+     * side change once per column. It is not notified when the visibility is
+     * set to the value it already has.
+     *
+     * @param listener
+     *            the listener to add, not {@code null}
+     * @return a handle that can be used for removing the listener
+     * @since 25.5
+     */
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public Registration addColumnVisibilityChangeListener(
+            ComponentEventListener<ColumnVisibilityChangeEvent<T>> listener) {
+        return addListener(ColumnVisibilityChangeEvent.class,
+                (ComponentEventListener) Objects.requireNonNull(listener));
+    }
+
+    /**
+     * Called by a column of this grid after its visibility has changed. Fires a
+     * server-side event, or records the column while user changes are being
+     * applied.
+     *
+     * @param column
+     *            the column whose visibility changed
+     */
+    @SuppressWarnings("unchecked")
+    void onColumnVisibilityChanged(Column<?> column) {
+        if (columnsChangedByUser != null) {
+            if (!columnsChangedByUser.contains(column)) {
+                columnsChangedByUser.add((Column<T>) column);
+            }
+        } else {
+            fireEvent(new ColumnVisibilityChangeEvent<>(this, false,
+                    List.of((Column<T>) column)));
+        }
+    }
+
+    /**
+     * Applies the visibility changes that the user made to columns of this
+     * grid. Each change goes through {@link Column#setVisible(boolean)}, so
+     * overrides of that method run. Keys that match no column, {@code null}
+     * values, unchanged columns and columns that the user cannot show or hide
+     * are ignored. Fires one {@link ColumnVisibilityChangeEvent} with
+     * {@link ColumnVisibilityChangeEvent#isFromClient()} returning {@code true}
+     * for all columns that changed, or none if nothing changed.
+     *
+     * @param visibleByColumnId
+     *            the requested visibility by internal column id, in the order
+     *            the changes are applied, not {@code null}
+     */
+    void setColumnsVisibleFromClient(Map<String, Boolean> visibleByColumnId) {
+        List<Column<T>> changedColumns = new ArrayList<>();
+        columnsChangedByUser = changedColumns;
+        try {
+            visibleByColumnId.forEach((columnId, visible) -> {
+                Column<T> column = idToColumnMap.get(columnId);
+                if (column != null && visible != null && column.isUserHideable()
+                        && column.isVisible() != visible) {
+                    column.setVisible(visible);
+                }
+            });
+        } finally {
+            columnsChangedByUser = null;
+        }
+        if (!changedColumns.isEmpty()) {
+            fireEvent(new ColumnVisibilityChangeEvent<>(this, true,
+                    changedColumns));
+        }
     }
 
     /**

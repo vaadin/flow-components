@@ -85,6 +85,39 @@ public class HeaderRow extends AbstractRow<HeaderCell> {
             return getColumn().getHeaderPartName();
         }
 
+        /**
+         * Gets the human-friendly name of the column or column group behind
+         * this cell.
+         *
+         * @return the label, or {@code null} if no label is set
+         * @see #setLabel(String)
+         * @since 25.5
+         */
+        public String getLabel() {
+            return getColumn().getLabel();
+        }
+
+        /**
+         * Sets the human-friendly name of the column or column group behind
+         * this cell, which is used where the columns of the grid are listed by
+         * name, for example in a column configurator. Use it to name a group of
+         * columns, such as "Address" over joined cells for the street and the
+         * city. For a single column, this is the same as
+         * {@link Column#setLabel(String)}.
+         * <p>
+         * When no label is set, the text of the cell is used as the name
+         * instead. Text inside a component set with
+         * {@link #setComponent(Component)} is not used.
+         * <p>
+         * By default, no label is set.
+         *
+         * @param label
+         *            the label, or {@code null} to remove it
+         * @since 25.5
+         */
+        public void setLabel(String label) {
+            getColumn().setLabel(label);
+        }
     }
 
     /**

@@ -1060,6 +1060,49 @@ class HeaderFooterTest {
     }
 
     @Test
+    void headerCellSetLabel_getLabel_columnHasLabel() {
+        HeaderCell cell = grid.appendHeaderRow().getCell(firstColumn);
+        Assertions.assertNull(cell.getLabel());
+
+        cell.setLabel("Name");
+        Assertions.assertEquals("Name", cell.getLabel());
+        Assertions.assertEquals("Name", firstColumn.getLabel());
+
+        cell.setLabel(null);
+        Assertions.assertNull(cell.getLabel());
+        Assertions.assertNull(firstColumn.getLabel());
+    }
+
+    @Test
+    void columnSetLabel_headerCellHasLabel() {
+        HeaderCell cell = grid.appendHeaderRow().getCell(firstColumn);
+        firstColumn.setLabel("Name");
+        Assertions.assertEquals("Name", cell.getLabel());
+    }
+
+    @Test
+    void joinedHeaderCellSetLabel_getLabel_columnGroupHasLabel() {
+        grid.appendHeaderRow();
+        HeaderCell cell = grid.prependHeaderRow().join(firstColumn,
+                secondColumn);
+        Assertions.assertNull(cell.getLabel());
+
+        cell.setLabel("Address");
+        Assertions.assertEquals("Address", cell.getLabel());
+        Assertions
+                .assertTrue(isColumnGroup.test(cell.getColumn().getElement()));
+        Assertions.assertEquals("Address",
+                cell.getColumn().getElement().getProperty("label"));
+        Assertions.assertNull(firstColumn.getLabel());
+        Assertions.assertNull(secondColumn.getLabel());
+
+        cell.setLabel(null);
+        Assertions.assertNull(cell.getLabel());
+        Assertions.assertFalse(
+                cell.getColumn().getElement().hasProperty("label"));
+    }
+
+    @Test
     void addHeaderRow_removeHeaderRow_headerRemoved() {
         HeaderRow headerRow = grid.appendHeaderRow();
         grid.removeHeaderRow(headerRow);

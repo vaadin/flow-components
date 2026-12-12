@@ -189,6 +189,45 @@ interface ColumnBase<T extends ColumnBase<T>> extends HasElement {
     }
 
     /**
+     * Gets the human-friendly name of this column.
+     *
+     * @return the label, or {@code null} if no label is set
+     * @see #setLabel(String)
+     * @since 25.5
+     */
+    default String getLabel() {
+        return getElement().getProperty("label");
+    }
+
+    /**
+     * Sets the human-friendly name of this column, which is used where the
+     * columns of the grid are listed by name, for example in a column
+     * configurator that lets the user show and hide columns. The grid itself
+     * does not display the label.
+     * <p>
+     * When no label is set, the header text is used as the name instead. Text
+     * inside a header component is not used, so set a label for a column whose
+     * header is a component, or whose header text alone does not describe the
+     * column well enough.
+     * <p>
+     * By default, no label is set.
+     *
+     * @param label
+     *            the label, or {@code null} to remove it
+     * @return this column, for method chaining
+     * @since 25.5
+     */
+    @SuppressWarnings("unchecked")
+    default T setLabel(String label) {
+        if (label == null) {
+            getElement().removeProperty("label");
+        } else {
+            getElement().setProperty("label", label);
+        }
+        return (T) this;
+    }
+
+    /**
      * Gets the underlying column element.
      * <p>
      * <strong>It is highly discouraged to directly use the API exposed by the

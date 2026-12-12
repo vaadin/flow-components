@@ -453,6 +453,64 @@ class GridColumnTest {
         Assertions.assertTrue(rowHeaderColumn.isRowHeader());
     }
 
+    @Test
+    void setLabel_getLabel() {
+        Assertions.assertNull(firstColumn.getLabel());
+        Assertions.assertFalse(firstColumn.getElement().hasProperty("label"));
+
+        firstColumn.setLabel("Name");
+        Assertions.assertEquals("Name", firstColumn.getLabel());
+        Assertions.assertEquals("Name",
+                firstColumn.getElement().getProperty("label"));
+
+        firstColumn.setLabel(null);
+        Assertions.assertNull(firstColumn.getLabel());
+        Assertions.assertFalse(firstColumn.getElement().hasProperty("label"));
+    }
+
+    @Test
+    void setLabel_isChainable() {
+        Column<String> column = firstColumn.setLabel("Name").setFrozen(true);
+        Assertions.assertSame(firstColumn, column);
+    }
+
+    @Test
+    void setLabel_headerTextUnchanged() {
+        firstColumn.setHeader("Header");
+        firstColumn.setLabel("Name");
+        Assertions.assertEquals("Header", firstColumn.getHeaderText());
+    }
+
+    @Test
+    void setHideable_isHideable() {
+        Assertions.assertTrue(firstColumn.isHideable());
+        Assertions.assertFalse(
+                firstColumn.getElement().getProperty("hidingDisabled", false));
+
+        firstColumn.setHideable(false);
+        Assertions.assertFalse(firstColumn.isHideable());
+        Assertions.assertTrue(
+                firstColumn.getElement().getProperty("hidingDisabled", false));
+
+        firstColumn.setHideable(true);
+        Assertions.assertTrue(firstColumn.isHideable());
+        Assertions.assertFalse(
+                firstColumn.getElement().getProperty("hidingDisabled", false));
+    }
+
+    @Test
+    void setHideable_isChainable() {
+        Column<String> column = firstColumn.setHideable(false).setFrozen(true);
+        Assertions.assertSame(firstColumn, column);
+    }
+
+    @Test
+    void setHideableFalse_setVisible_visibilityChanged() {
+        firstColumn.setHideable(false);
+        firstColumn.setVisible(false);
+        Assertions.assertFalse(firstColumn.isVisible());
+    }
+
     private void assertEqualColumnClasses(Class columnClass, Class compareTo) {
         assertNotNull(columnClass);
         Assertions.assertEquals(compareTo, columnClass);
