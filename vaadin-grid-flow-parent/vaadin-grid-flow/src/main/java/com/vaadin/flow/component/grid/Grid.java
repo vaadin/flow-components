@@ -2023,6 +2023,17 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         };
         addListener(IdentifierProviderChangeEvent.class,
                 (ComponentEventListener) identifierProviderChangeListener);
+
+        // Keep the column elements in the order that the user sets in the
+        // browser. Registered here so that the application listeners already
+        // get the new order from getColumns().
+        ComponentEventListener<ColumnReorderEvent<T>> columnReorderListener = event -> {
+            if (event.isFromClient()) {
+                applyClientColumnOrder(event.getColumns());
+            }
+        };
+        addListener(ColumnReorderEvent.class,
+                (ComponentEventListener) columnReorderListener);
     }
 
     private void generateUniqueKeyData(T item, ObjectNode jsonObject) {
@@ -3868,19 +3879,76 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
 
     /**
      * Gets an unmodifiable list of all {@link Column}s currently in this
-     * {@link Grid}.
+     * {@link Grid}, in the order in which they are shown. Hidden columns are
+     * included, at the place where they would be shown.
      * <p>
-     * <strong>Note:</strong> If column reordering is enabled with
-     * {@link #setColumnReorderingAllowed(boolean)} and the user has reordered
-     * the columns, the order of the list returned by this method might be
-     * incorrect.
+     * The order is the order in which the columns were added, the order set
+     * with {@link #setColumnOrder(List)}, or the order that the user set by
+     * reordering the columns in the browser (see
+     * {@link #setColumnReorderingAllowed(boolean)}). In a
+     * {@link ColumnReorderEvent} listener, the list is already in the new
+     * order. The grid keeps the user's order when it is detached and attached
+     * again, and when columns are added or removed.
      *
-     * @return unmodifiable list of columns
+     * @return unmodifiable list of columns, in the order in which they are
+     *         shown
      */
     public List<Column<T>> getColumns() {
         List<Column<T>> ret = new ArrayList<>();
         getTopLevelColumns().forEach(column -> appendChildColumns(ret, column));
         return Collections.unmodifiableList(ret);
+    }
+
+    /**
+     * Moves the column elements into the order that the user set in the
+     * browser, so that the server and the browser have the same order.
+     *
+     * @param clientOrder
+     *            the columns in the order in which the browser shows them
+     */
+    private void applyClientColumnOrder(List<Column<T>> clientOrder) {
+        List<Column<T>> order = new ArrayList<>();
+        appendColumnsInOrder(order, getTopLevelColumns(), clientOrder);
+        if (!order.equals(getColumns())) {
+            new GridColumnOrderHelper<>(this).setColumnOrder(order);
+            updateClientSorterDirections(sortOrder);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void appendColumnsInOrder(List<Column<T>> list,
+            List<? extends ColumnBase<?>> siblings, List<Column<T>> order) {
+        // Only siblings change places, so the result is a valid order for
+        // GridColumnOrderHelper even if the order from the browser is not
+        siblings.stream()
+                .sorted(Comparator
+                        .comparingInt(column -> getOrderIndex(column, order)))
+                .forEach(column -> {
+                    if (column instanceof Column) {
+                        list.add((Column<T>) column);
+                    } else if (column instanceof ColumnGroup group) {
+                        appendColumnsInOrder(list, group.getChildColumns(),
+                                order);
+                    }
+                });
+    }
+
+    /**
+     * Gets the place of the column, or of the first column of the column group,
+     * in the given order. Columns that are not in the order, for example
+     * columns added after the browser sent it, come last.
+     */
+    private int getOrderIndex(ColumnBase<?> column, List<Column<T>> order) {
+        if (column instanceof Column) {
+            int index = order.indexOf(column);
+            return index < 0 ? Integer.MAX_VALUE : index;
+        }
+        if (column instanceof ColumnGroup group) {
+            return group.getBottomChildColumns().stream()
+                    .mapToInt(child -> getOrderIndex(child, order)).min()
+                    .orElse(Integer.MAX_VALUE);
+        }
+        return Integer.MAX_VALUE;
     }
 
     /**

@@ -83,8 +83,31 @@ public class GridOrderColumnsPage extends VerticalLayout {
                                 column2.getElement()));
         visualOrderButton.setId("button-visual-order");
 
+        Button reattachButton = new Button("Detach and attach", e -> {
+            int index = indexOf(grid);
+            remove(grid);
+            addComponentAtIndex(index, grid);
+        });
+        reattachButton.setId("button-reattach");
+
+        Button addColumnButton = new Button("Add column",
+                e -> grid.addColumn(value -> "col5 " + value).setHeader("Col5")
+                        .setKey("5"));
+        addColumnButton.setId("button-add-column");
+
+        Span columns = new Span();
+        columns.setId("columns");
+        Button getColumnsButton = new Button("Get columns",
+                e -> columns.setText(
+                        grid.getColumns().stream().map(Grid.Column::getKey)
+                                .collect(Collectors.joining(", "))));
+        getColumnsButton.setId("button-get-columns");
+
         add(new HorizontalLayout(orderCol123Button, orderCol321Button,
-                orderCol31Button, visualOrderButton));
+                orderCol31Button, visualOrderButton),
+                new HorizontalLayout(reattachButton, addColumnButton,
+                        getColumnsButton),
+                columns);
 
         Span columnOrder = new Span();
         columnOrder.setId("column-order");

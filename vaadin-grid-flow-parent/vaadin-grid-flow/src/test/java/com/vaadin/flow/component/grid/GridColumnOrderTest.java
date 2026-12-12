@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
@@ -38,10 +39,14 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.renderer.IconRenderer;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.node.ArrayNode;
 
 class GridColumnOrderTest {
+    @RegisterExtension
+    final MockUIExtension ui = new MockUIExtension();
+
     private Grid<String> grid;
     private Grid.Column<String> firstColumn;
     private Grid.Column<String> secondColumn;
@@ -373,6 +378,190 @@ class GridColumnOrderTest {
                 firstColumn);
         assertArrayEquals(new Object[] { fourthColumn, thirdColumn,
                 secondColumn, firstColumn }, grid.getColumns().toArray());
+    }
+
+    @Test
+    void clientColumnReorderEvent_getColumnsInClientOrder() {
+        secondColumn.setVisible(false);
+
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        assertEquals(
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_columnElementsInClientOrder() {
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        assertEquals("fourthColumn, secondColumn, firstColumn, thirdColumn",
+                dumpColumnHierarchyFromDOM());
+    }
+
+    @Test
+    void clientColumnReorderEvent_listenerGetsColumnsInClientOrder() {
+        final List<List<Grid.Column<String>>> orders = new ArrayList<>();
+        grid.addColumnReorderListener(event -> orders.add(grid.getColumns()));
+
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        assertEquals(List.of(
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn)),
+                orders);
+    }
+
+    @Test
+    void clientColumnReorderEvent_noServerColumnReorderEventFired() {
+        final List<ColumnReorderEvent<String>> events = new ArrayList<>();
+        grid.addColumnReorderListener(events::add);
+
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        assertEquals(1, events.size());
+        assertTrue(events.get(0).isFromClient());
+    }
+
+    @Test
+    void serverColumnReorderEvent_getColumnsUnchanged() {
+        ComponentUtil.fireEvent(grid, new ColumnReorderEvent<>(grid, false,
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn)));
+
+        assertEquals(
+                List.of(firstColumn, secondColumn, thirdColumn, fourthColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_setColumnOrder_getColumnsInNewOrder() {
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        grid.setColumnOrder(thirdColumn, firstColumn, secondColumn,
+                fourthColumn);
+
+        assertEquals(
+                List.of(thirdColumn, firstColumn, secondColumn, fourthColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void joinedHeaderCells_clientColumnReorderEvent_getColumnsInClientOrder() {
+        grid.appendHeaderRow();
+        grid.prependHeaderRow().join(firstColumn, secondColumn);
+
+        fireClientColumnReorderEvent(thirdColumn, fourthColumn, secondColumn,
+                firstColumn);
+
+        assertEquals(
+                List.of(thirdColumn, fourthColumn, secondColumn, firstColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void joinedHeaderCells_clientOrderSplitsGroup_getColumnsKeepsGroup() {
+        grid.appendHeaderRow();
+        grid.prependHeaderRow().join(firstColumn, secondColumn);
+
+        fireClientColumnReorderEvent(secondColumn, thirdColumn, firstColumn,
+                fourthColumn);
+
+        assertEquals(
+                List.of(secondColumn, firstColumn, thirdColumn, fourthColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_hideColumn_getColumnsInClientOrder() {
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        firstColumn.setVisible(false);
+
+        assertEquals(
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_addColumn_newColumnAfterClientOrder() {
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        Grid.Column<String> fifthColumn = grid.addColumn(str -> str);
+
+        assertEquals(List.of(fourthColumn, secondColumn, firstColumn,
+                thirdColumn, fifthColumn), grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_removeColumn_getColumnsInClientOrder() {
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        grid.removeColumn(secondColumn);
+
+        assertEquals(List.of(fourthColumn, firstColumn, thirdColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_joinHeaderCells_getColumnsInClientOrder() {
+        grid.appendHeaderRow();
+        HeaderRow headerRow = grid.prependHeaderRow();
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        headerRow.join(secondColumn, firstColumn);
+
+        assertEquals(
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_multiSelect_getColumnsInClientOrder() {
+        ui.add(grid);
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        grid.setSelectionMode(Grid.SelectionMode.MULTI);
+
+        assertEquals(
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn),
+                grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_withoutNewColumn_newColumnKeepsItsPlace() {
+        Grid.Column<String> fifthColumn = grid.addColumn(str -> str);
+
+        // The browser sent the order before it got the fifth column
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        assertEquals(List.of(fourthColumn, secondColumn, firstColumn,
+                thirdColumn, fifthColumn), grid.getColumns());
+    }
+
+    @Test
+    void clientColumnReorderEvent_reattach_columnElementsInClientOrder() {
+        ui.add(grid);
+        fireClientColumnReorderEvent(fourthColumn, secondColumn, firstColumn,
+                thirdColumn);
+
+        ui.remove(grid);
+        ui.add(grid);
+
+        assertEquals("fourthColumn, secondColumn, firstColumn, thirdColumn",
+                dumpColumnHierarchyFromDOM());
+        assertEquals(
+                List.of(fourthColumn, secondColumn, firstColumn, thirdColumn),
+                grid.getColumns());
     }
 
     @SafeVarargs

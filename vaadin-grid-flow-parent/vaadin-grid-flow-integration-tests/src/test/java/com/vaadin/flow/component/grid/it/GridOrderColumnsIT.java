@@ -89,6 +89,45 @@ public class GridOrderColumnsIT extends AbstractComponentIT {
                 $("span").id("column-order").getText());
     }
 
+    @Test
+    public void clientReorderColumns_getColumnsInClientOrder() {
+        reorderColumnsInBrowser();
+
+        assertColumnHeaders("Col2", "Col1", "Col3");
+        findElement(By.id("button-get-columns")).click();
+        Assert.assertEquals("2, 1, 3, 4", $("span").id("columns").getText());
+    }
+
+    @Test
+    public void clientReorderColumns_reattach_clientOrderKept() {
+        reorderColumnsInBrowser();
+
+        findElement(By.id("button-reattach")).click();
+        grid = $(GridElement.class).first();
+
+        assertColumnHeaders("Col2", "Col1", "Col3");
+    }
+
+    @Test
+    public void clientReorderColumns_addColumn_clientOrderKept() {
+        reorderColumnsInBrowser();
+
+        findElement(By.id("button-add-column")).click();
+
+        assertColumnHeaders("Col2", "Col1", "Col3", "Col5");
+    }
+
+    /**
+     * Reorders the columns in the browser and sends the new order to the
+     * server, as dragging a column header does.
+     */
+    private void reorderColumnsInBrowser() {
+        findElement(By.id("button-visual-order")).click();
+        executeScript(
+                "arguments[0].dispatchEvent(new CustomEvent('column-reorder'))",
+                grid);
+    }
+
     private void assertColumnHeaders(String... headers) {
         for (int i = 0; i < headers.length; i++) {
             Assert.assertEquals("Unexpected header for column " + i, headers[i],
