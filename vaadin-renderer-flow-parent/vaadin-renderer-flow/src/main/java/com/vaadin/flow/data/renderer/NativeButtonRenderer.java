@@ -43,6 +43,8 @@ import com.vaadin.flow.shared.Registration;
 public class NativeButtonRenderer<SOURCE> extends BasicRenderer<SOURCE, String>
         implements ClickableRenderer<SOURCE> {
 
+    private static final String TEMPLATE_EXPRESSION = "<button @click=${click} .disabled=${item.disabled}>${item.label}</button>";
+
     private List<ItemClickListener<SOURCE>> listeners = new CopyOnWriteArrayList<>();
 
     /**
@@ -138,11 +140,12 @@ public class NativeButtonRenderer<SOURCE> extends BasicRenderer<SOURCE, String>
 
     @Override
     protected String getTemplateExpression() {
-        return "<button @click=${click} .disabled=${item.disabled}>${item.label}</button>";
+        return TEMPLATE_EXPRESSION;
     }
 
     @Override
     protected CompiledLitTemplate getTemplate() {
-        return builtInTemplates().nativeButtonRenderer();
+        return builtInTemplateUnlessOverridden(TEMPLATE_EXPRESSION,
+                builtInTemplates().nativeButtonRenderer());
     }
 }
