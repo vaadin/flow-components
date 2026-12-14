@@ -8,10 +8,12 @@
  */
 package com.vaadin.flow.component.charts;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
 import com.vaadin.flow.component.charts.events.internal.AxisRescaledEvent;
 import com.vaadin.flow.component.charts.events.internal.DataAddedEvent;
@@ -30,6 +32,8 @@ import com.vaadin.flow.component.charts.model.XAxis;
 import com.vaadin.flow.component.charts.model.YAxis;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
+
+import tools.jackson.databind.JsonNode;
 
 /**
  * Unit tests for {@link ProxyChangeForwarder} verifying that calls to
@@ -69,8 +73,8 @@ class ProxyChangeForwarderTest {
         var expectedData = JacksonUtils.createArrayNode();
         expectedData.add(10);
         expectedData.add(5);
-        verify(chart.getElement()).callJsFunction("__callSeriesFunction",
-                "addPoint", 0, expectedData, true, true);
+        verify(chart.getElement()).callJsFunction(eq("__callSeriesFunction"),
+                eq("addPoint"), eq(0), json(expectedData), eq(true), eq(true));
     }
 
     @Test
@@ -116,8 +120,8 @@ class ProxyChangeForwarderTest {
         item.setY(7);
         DataUpdatedEvent event = new DataUpdatedEvent(series, item, 2);
         forwarder.dataUpdated(event);
-        verify(chart.getElement()).callJsFunction("__callPointFunction",
-                "update", 0, 2, JacksonUtils.createNode(7));
+        verify(chart.getElement()).callJsFunction(eq("__callPointFunction"),
+                eq("update"), eq(0), eq(2), json(JacksonUtils.createNode(7)));
     }
 
     @Test
@@ -185,8 +189,8 @@ class ProxyChangeForwarderTest {
 
         var expectedData = JacksonUtils
                 .readTree("{\"data\": [1,2,3],\"name\":\"name\"}");
-        verify(chart.getElement()).callJsFunction("__callChartFunction",
-                "addSeries", expectedData);
+        verify(chart.getElement()).callJsFunction(eq("__callChartFunction"),
+                eq("addSeries"), json(expectedData));
     }
 
     @Test
@@ -203,8 +207,8 @@ class ProxyChangeForwarderTest {
         forwarder.seriesChanged(event);
         var expectedData = JacksonUtils
                 .readTree("{\"data\": [1,2,3],\"name\":\"updated\"}");
-        verify(chart.getElement()).callJsFunction("__callSeriesFunction",
-                "update", 0, expectedData);
+        verify(chart.getElement()).callJsFunction(eq("__callSeriesFunction"),
+                eq("update"), eq(0), json(expectedData));
     }
 
     @Test
@@ -221,5 +225,12 @@ class ProxyChangeForwarderTest {
         // Last call corresponds to the Y-axis index 0
         verify(chart.getElement()).callJsFunction("__callAxisFunction",
                 "setExtremes", 1, 0, null, null, true, false);
+    }
+
+    /**
+     * Matches a serialized configuration object by its JSON.
+     */
+    private static Object json(JsonNode expected) {
+        return ArgumentMatchers.<Object> argThat(expected::equals);
     }
 }
