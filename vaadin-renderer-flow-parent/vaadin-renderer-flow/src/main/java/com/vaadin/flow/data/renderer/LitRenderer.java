@@ -15,7 +15,6 @@
  */
 package com.vaadin.flow.data.renderer;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -37,7 +36,6 @@ import com.vaadin.flow.function.ValueProvider;
 import com.vaadin.flow.internal.ContentSecurityPolicyViolationReporter;
 import com.vaadin.flow.internal.JacksonSerializer;
 import com.vaadin.flow.internal.JacksonUtils;
-import com.vaadin.flow.internal.ReflectionCache;
 import com.vaadin.flow.internal.StateTree;
 import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
@@ -72,14 +70,6 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
     static {
         UsageStatistics.markAsUsed("flow-components/LitRenderer", null);
     }
-
-    /**
-     * Whether a class renders with the template of {@link #getTemplate()}, or
-     * with the string of {@link #getTemplateExpression()} because a subclass
-     * overrides that without overriding {@link #getTemplate()}.
-     */
-    private static final ReflectionCache<Object, Boolean> USES_DECLARED_TEMPLATE = ReflectionCache
-            .clearedBeforeHotswap(LitRenderer::usesDeclaredTemplate);
 
     private final String templateExpression;
 
@@ -228,7 +218,7 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
 
         String appId = getElementUI(container).getInternals().getAppId();
 
-        CompiledLitTemplate declaredTemplate = resolveTemplate();
+        CompiledLitTemplate declaredTemplate = getTemplate();
         if (declaredTemplate != null) {
             container.executeJs(LitRendererJs.class).setCompiledLitRenderer(
                     rendererName, declaredTemplate, returnChannel,
@@ -253,38 +243,6 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
     }
 
     /**
-     * Gets the declared template to render with, or <code>null</code> to render
-     * with the string of {@link #getTemplateExpression()}.
-     */
-    private CompiledLitTemplate resolveTemplate() {
-        if (!USES_DECLARED_TEMPLATE.get(getClass())) {
-            return null;
-        }
-        return getTemplate();
-    }
-
-    private static boolean usesDeclaredTemplate(Class<?> type) {
-        Class<?> expressionDeclarer = findDeclarer(type,
-                "getTemplateExpression");
-        Class<?> templateDeclarer = findDeclarer(type, "getTemplate");
-        return expressionDeclarer.isAssignableFrom(templateDeclarer);
-    }
-
-    private static Class<?> findDeclarer(Class<?> type, String methodName) {
-        for (Class<?> current = type; current != null; current = current
-                .getSuperclass()) {
-            for (Method method : current.getDeclaredMethods()) {
-                if (method.getName().equals(methodName)
-                        && method.getParameterCount() == 0) {
-                    return current;
-                }
-            }
-        }
-        throw new IllegalStateException(
-                type.getName() + " has no " + methodName + "()");
-    }
-
-    /**
      * Returns the Lit template expression used to render items.
      *
      * @return the template expression
@@ -298,15 +256,37 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * Returns the declared template used to render items, or <code>null</code>
      * to render with the string of {@link #getTemplateExpression()}.
      * <p>
-     * A subclass that overrides {@link #getTemplateExpression()} without
-     * overriding this method renders with that string, so that existing
-     * subclasses of the built-in renderers keep working.
+     * A subclass of a built-in renderer that overrides
+     * {@link #getTemplateExpression()} to return a different string, without
+     * overriding this method, renders with that string, so that existing
+     * subclasses of the built-in renderers keep working. A subclass that
+     * overrides this method renders with the template that it returns.
      *
      * @return the declared template, or <code>null</code> if there is none
      * @since 25.4
      */
     protected CompiledLitTemplate getTemplate() {
         return template;
+    }
+
+    /**
+     * Gets the declared template of a built-in renderer, or <code>null</code>
+     * if a subclass overrides {@link #getTemplateExpression()} to return a
+     * different string, so that the subclass renders with its own string.
+     *
+     * @param builtInExpression
+     *            the string that the built-in renderer returns from
+     *            {@link #getTemplateExpression()}
+     * @param builtInTemplate
+     *            the declared template of the built-in renderer
+     * @return the declared template, or <code>null</code> if the template
+     *         expression is overridden
+     */
+    CompiledLitTemplate builtInTemplateUnlessOverridden(
+            String builtInExpression, CompiledLitTemplate builtInTemplate) {
+        return builtInExpression.equals(getTemplateExpression())
+                ? builtInTemplate
+                : null;
     }
 
     /**

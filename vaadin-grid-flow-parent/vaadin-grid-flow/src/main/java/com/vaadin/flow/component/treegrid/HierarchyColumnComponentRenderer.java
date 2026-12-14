@@ -51,6 +51,10 @@ public class HierarchyColumnComponentRenderer<COMPONENT extends Component, SOURC
 
     @Override
     protected String getTemplateExpression() {
+        return hierarchyTemplateExpression();
+    }
+
+    private String hierarchyTemplateExpression() {
         // The click listener needs to check if the event gets canceled (by
         // vaadin-grid-tree-toggle) and only invoke the callback if it does.
         // vaadin-grid-tree-toggle will cancel the event if the user clicks on
@@ -64,6 +68,11 @@ public class HierarchyColumnComponentRenderer<COMPONENT extends Component, SOURC
 
     @Override
     protected CompiledLitTemplate getTemplate() {
+        // A subclass that overrides the template expression renders with its
+        // own string
+        if (!hierarchyTemplateExpression().equals(getTemplateExpression())) {
+            return null;
+        }
         return JsSnippets.of(TreeGridTemplates.class)
                 .hierarchyColumnComponentRenderer();
     }
