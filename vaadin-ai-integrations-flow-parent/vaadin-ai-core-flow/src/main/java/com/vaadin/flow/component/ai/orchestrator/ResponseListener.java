@@ -108,7 +108,6 @@ public interface ResponseListener extends Serializable {
          * @param metadata
          *            the provider's metadata for the turn, or {@code null} when
          *            none was reported
-         * @since 25.3
          */
         public ResponseEvent(String response, Throwable error,
                 ResponseMetadata metadata) {
@@ -148,7 +147,6 @@ public interface ResponseListener extends Serializable {
          *
          * @return the response metadata, or empty when the provider reported
          *         none
-         * @since 25.3
          */
         public Optional<ResponseMetadata> getMetadata() {
             return Optional.ofNullable(metadata);

@@ -192,7 +192,6 @@ public interface LlmProvider {
          *
          * @return the session context for this turn, or {@code null} when there
          *         is none
-         * @since 25.3
          */
         default String sessionContext() {
             return null;
@@ -209,7 +208,6 @@ public interface LlmProvider {
          * discards the metadata.
          *
          * @return the metadata consumer, never {@code null}
-         * @since 25.3
          */
         default Consumer<ResponseMetadata> metadataSink() {
             return metadata -> {
