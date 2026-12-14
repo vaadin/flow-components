@@ -49,6 +49,8 @@ import com.vaadin.flow.shared.Registration;
 public class ComponentRenderer<COMPONENT extends Component, SOURCE>
         extends LitRenderer<SOURCE> {
 
+    private static final String TEMPLATE_EXPRESSION = "${Vaadin.FlowComponentHost.getNode(appId, item.nodeid)}";
+
     private Element container;
     private Element owner;
     private SerializableSupplier<COMPONENT> componentSupplier;
@@ -144,12 +146,13 @@ public class ComponentRenderer<COMPONENT extends Component, SOURCE>
 
     @Override
     protected String getTemplateExpression() {
-        return "${Vaadin.FlowComponentHost.getNode(appId, item.nodeid)}";
+        return TEMPLATE_EXPRESSION;
     }
 
     @Override
     protected CompiledLitTemplate getTemplate() {
-        return builtInTemplates().componentRenderer();
+        return builtInTemplateUnlessOverridden(TEMPLATE_EXPRESSION,
+                builtInTemplates().componentRenderer());
     }
 
     Element getOwner() {

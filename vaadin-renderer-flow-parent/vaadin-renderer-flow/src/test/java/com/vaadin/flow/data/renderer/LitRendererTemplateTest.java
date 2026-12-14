@@ -127,9 +127,75 @@ class LitRendererTemplateTest {
     }
 
     @Test
-    void subclassOverridingTemplateExpression_usesStringTemplate() {
+    void builtInSubclassOverridingTemplateExpression_usesStringTemplate() {
         ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.OFF);
+        String expression = "<b>${item.label}</b>";
+
+        List<LitRenderer<String>> renderers = List.of(
+                new ComponentRenderer<TestDiv, String>(item -> new TestDiv()) {
+                    @Override
+                    protected String getTemplateExpression() {
+                        return expression;
+                    }
+                }, new TextRenderer<>() {
+                    @Override
+                    protected String getTemplateExpression() {
+                        return expression;
+                    }
+                }, new NativeButtonRenderer<>("Click") {
+                    @Override
+                    protected String getTemplateExpression() {
+                        return expression;
+                    }
+                }, new NumberRenderer<String>(item -> 1,
+                        NumberFormat.getInstance()) {
+                    @Override
+                    protected String getTemplateExpression() {
+                        return expression;
+                    }
+                });
+
+        for (LitRenderer<String> renderer : renderers) {
+            render(renderer);
+            JsCall call = getSingleRendererCall();
+            String rendererName = renderer.getClass().getSuperclass()
+                    .getSimpleName();
+            Assertions.assertEquals("setLitRenderer", call.methodName(),
+                    rendererName + " subclass should render with its string");
+            Assertions.assertEquals(expression, call.arguments().get(1),
+                    rendererName);
+        }
+    }
+
+    @Test
+    void strictCsp_builtInSubclassReturningBuiltInTemplateExpression_usesDeclaredTemplate() {
+        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
         TextRenderer<String> renderer = new TextRenderer<>() {
+            @Override
+            protected String getTemplateExpression() {
+                return super.getTemplateExpression();
+            }
+        };
+
+        render(renderer);
+
+        JsCall call = getSingleRendererCall();
+        Assertions.assertEquals("setCompiledLitRenderer", call.methodName());
+        Assertions.assertEquals(LitRenderer.builtInTemplates().textRenderer(),
+                call.arguments().get(1));
+    }
+
+    @Test
+    void subclassOfRendererWithDeclaredTemplate_overridingTemplateExpression_usesInheritedDeclaredTemplate() {
+        CompiledLitTemplate template = JsSnippets.of(TestTemplates.class)
+                .name("Name");
+        class DeclaredTemplateRenderer extends TextRenderer<String> {
+            @Override
+            protected CompiledLitTemplate getTemplate() {
+                return template;
+            }
+        }
+        TextRenderer<String> renderer = new DeclaredTemplateRenderer() {
             @Override
             protected String getTemplateExpression() {
                 return "<b>${item.label}</b>";
@@ -139,9 +205,8 @@ class LitRendererTemplateTest {
         render(renderer);
 
         JsCall call = getSingleRendererCall();
-        Assertions.assertEquals("setLitRenderer", call.methodName());
-        Assertions.assertEquals("<b>${item.label}</b>",
-                call.arguments().get(1));
+        Assertions.assertEquals("setCompiledLitRenderer", call.methodName());
+        Assertions.assertSame(template, call.arguments().get(1));
     }
 
     @Test
