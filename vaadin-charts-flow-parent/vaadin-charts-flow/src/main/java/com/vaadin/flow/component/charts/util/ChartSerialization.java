@@ -9,10 +9,6 @@
 package com.vaadin.flow.component.charts.util;
 
 import java.io.Serializable;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -30,14 +26,12 @@ import com.vaadin.flow.component.charts.model.serializers.PaneListSerializer;
 import com.vaadin.flow.component.charts.model.serializers.SolidColorSerializer;
 import com.vaadin.flow.component.charts.model.serializers.StopSerializer;
 import com.vaadin.flow.component.charts.model.serializers.TimeUnitMultiplesSerializer;
-import com.vaadin.flow.internal.ContentSecurityPolicyViolationReporter;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.ObjectWriter;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.ser.SerializerFactory;
 import tools.jackson.databind.ser.ValueSerializerModifier;
 
@@ -138,90 +132,28 @@ public class ChartSerialization implements Serializable {
     }
 
     /**
-     * Serializes the given configuration object to a JSON tree, and gets its
-     * {@link ChartFunction} values separately, with the path of each in the
-     * tree. The tree does not have the functions.
+     * Serializes the given configuration object to a JSON tree, with each
+     * {@link ChartFunction} value in it as a POJO. Flow sends such a POJO as a
+     * function when the tree is an argument of a JavaScript call, also after
+     * the session was serialized while the call waited.
      * <p>
      * For internal use only. May be renamed or removed in a future release.
      *
      * @param object
      *            the object to serialize
-     * @return the JSON tree and the functions
+     * @return the JSON tree, with the functions
      * @since 25.4
      */
-    public static JsonWithFunctions toJsonWithFunctions(
+    public static JsonNode toJsonWithFunctions(
             AbstractConfigurationObject object) {
-        ChartFunctionSerializer.Collector collector = new ChartFunctionSerializer.Collector();
-        JsonNode json;
         try {
-            json = jsonWriter
-                    .withAttribute(ChartFunctionSerializer.Collector.class,
-                            collector)
+            return jsonWriter
+                    .withAttribute(ChartFunctionSerializer.WITH_FUNCTIONS,
+                            Boolean.TRUE)
                     .valueToTree(object);
         } catch (JacksonException e) {
             throw new RuntimeException("Error while serializing "
                     + object.getClass().getSimpleName(), e);
-        }
-        // Functions given as strings are only looked for when they are
-        // reported
-        collector.extract(json,
-                ContentSecurityPolicyViolationReporter.isEnabled());
-        return new JsonWithFunctions(json, collector.getPaths(),
-                List.copyOf(collector.getFunctions()),
-                Collections.unmodifiableMap(
-                        new LinkedHashMap<>(collector.getStringFunctions())));
-    }
-
-    /**
-     * A configuration object serialized to a JSON tree, and its
-     * {@link ChartFunction} values.
-     * <p>
-     * For internal use only. May be renamed or removed in a future release.
-     *
-     * @param json
-     *            the JSON tree, without the functions
-     * @param functionPaths
-     *            the path of each function in the tree, as an array of property
-     *            names and array indexes
-     * @param functions
-     *            the functions, in the order of their paths
-     * @param stringFunctions
-     *            the source code of each function given as a string, by the
-     *            path of its option in the serialized object, such as
-     *            <code>series[0].dataLabels.formatter</code> for a
-     *            configuration; only looked for when the CSP mode reports them
-     * @since 25.4
-     */
-    public record JsonWithFunctions(JsonNode json, ArrayNode functionPaths,
-            List<ChartFunction> functions,
-            Map<String, String> stringFunctions) implements Serializable {
-
-        /**
-         * Gets whether the JSON has a function given as a string, which is only
-         * looked for when the CSP mode reports it.
-         *
-         * @return <code>true</code> if there is a function as a string
-         */
-        public boolean hasStringFunction() {
-            return !stringFunctions.isEmpty();
-        }
-
-        /**
-         * Gets whether the configuration object has any functions.
-         *
-         * @return <code>true</code> if there are functions
-         */
-        public boolean hasFunctions() {
-            return !functions.isEmpty();
-        }
-
-        /**
-         * Gets the functions as an array, for a varargs parameter.
-         *
-         * @return the functions, not <code>null</code>
-         */
-        public ChartFunction[] functionArray() {
-            return functions.toArray(ChartFunction[]::new);
         }
     }
 }
