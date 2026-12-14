@@ -501,7 +501,7 @@ public class UploadManager implements Serializable {
      */
     @Tag("vaadin-upload-manager-connector")
     @JsModule("./vaadin-upload/uploadManagerConnector.ts")
-    @NpmPackage(value = "@vaadin/upload", version = "25.4.0-rc2")
+    @NpmPackage(value = "@vaadin/upload", version = "25.4.0")
     static class Connector extends Component {
     }
 
