@@ -168,6 +168,24 @@ class LitRendererTemplateTest {
     }
 
     @Test
+    void strictCsp_builtInSubclassReturningBuiltInTemplateExpression_usesDeclaredTemplate() {
+        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
+        TextRenderer<String> renderer = new TextRenderer<>() {
+            @Override
+            protected String getTemplateExpression() {
+                return super.getTemplateExpression();
+            }
+        };
+
+        render(renderer);
+
+        JsCall call = getSingleRendererCall();
+        Assertions.assertEquals("setCompiledLitRenderer", call.methodName());
+        Assertions.assertEquals(LitRenderer.builtInTemplates().textRenderer(),
+                call.arguments().get(1));
+    }
+
+    @Test
     void subclassOfRendererWithDeclaredTemplate_overridingTemplateExpression_usesInheritedDeclaredTemplate() {
         CompiledLitTemplate template = JsSnippets.of(TestTemplates.class)
                 .name("Name");
