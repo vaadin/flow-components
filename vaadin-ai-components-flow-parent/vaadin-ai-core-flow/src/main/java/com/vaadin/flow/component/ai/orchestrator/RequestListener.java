@@ -79,7 +79,6 @@ public interface RequestListener extends Serializable {
          *             if {@code userMessage}, {@code messageId} or
          *             {@code attachments} is {@code null}, or
          *             {@code attachments} contains {@code null} elements
-         * @since 25.3
          */
         public RequestEvent(String userMessage, String messageId,
                 List<AIAttachment> attachments) {

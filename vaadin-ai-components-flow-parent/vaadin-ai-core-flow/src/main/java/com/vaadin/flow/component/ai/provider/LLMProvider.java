@@ -180,7 +180,6 @@ public interface LLMProvider {
          *
          * @return the session context for this turn, or {@code null} when there
          *         is none
-         * @since 25.3
          */
         default String sessionContext() {
             return null;
@@ -197,7 +196,6 @@ public interface LLMProvider {
          * discards the metadata.
          *
          * @return the metadata consumer, never {@code null}
-         * @since 25.3
          */
         default Consumer<ResponseMetadata> metadataSink() {
             return metadata -> {
