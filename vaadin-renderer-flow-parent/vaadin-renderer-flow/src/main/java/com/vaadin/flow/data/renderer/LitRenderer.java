@@ -257,10 +257,12 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * to render with the string of {@link #getTemplateExpression()}.
      * <p>
      * A subclass of a built-in renderer that overrides
-     * {@link #getTemplateExpression()} to return a different string, without
-     * overriding this method, renders with that string, so that existing
-     * subclasses of the built-in renderers keep working. A subclass that
-     * overrides this method renders with the template that it returns.
+     * {@link #getTemplateExpression()} but not this method renders with that
+     * string. A subclass that overrides this method renders with the template
+     * that it returns, also in its own subclasses that override only
+     * {@link #getTemplateExpression()}. To let those render with their string,
+     * return <code>null</code> when {@link #getTemplateExpression()} differs
+     * from your own string.
      *
      * @return the declared template, or <code>null</code> if there is none
      * @since 25.4

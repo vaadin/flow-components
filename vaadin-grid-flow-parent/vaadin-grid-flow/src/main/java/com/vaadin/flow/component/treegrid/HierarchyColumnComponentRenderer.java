@@ -69,7 +69,8 @@ public class HierarchyColumnComponentRenderer<COMPONENT extends Component, SOURC
     @Override
     protected CompiledLitTemplate getTemplate() {
         // A subclass that overrides the template expression renders with its
-        // own string
+        // own string, as with LitRenderer.builtInTemplateUnlessOverridden,
+        // which is not visible from this package
         if (!hierarchyTemplateExpression().equals(getTemplateExpression())) {
             return null;
         }
