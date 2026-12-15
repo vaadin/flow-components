@@ -8,6 +8,16 @@ The following web components are covered:
 
 This project also contains `FlexLayout`, which is a server side layout component that implements CSS Flexbox.  
 
+It also contains `GridLayout`, a server side layout component that arranges components in columns and rows using CSS Grid Layout:
+
+```java
+GridLayout layout = new GridLayout();
+// As many columns of at least 200px as fit, but not more than 4
+layout.setResponsiveColumns("200px", 4);
+layout.add(header, first, second, third);
+layout.setColspanFull(header);
+```
+
 ## Using the component in a Flow application
 
 To use the component in an application using maven,
