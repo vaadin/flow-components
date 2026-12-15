@@ -32,7 +32,9 @@ import com.vaadin.flow.dom.Style;
 
 class GridLayoutTest {
 
-    private static final String DEFAULT_GAP = "var(--vaadin-gap-s, 8px)";
+    private static final String DEFAULT_SPACING = "var(--vaadin-gap-s, 8px)";
+    private static final String COLUMNS = "grid-template-columns";
+    private static final String ROWS = "grid-template-rows";
 
     private GridLayout layout;
     private Div item;
@@ -55,19 +57,22 @@ class GridLayoutTest {
     }
 
     @Test
-    void defaultConstructor_isGridWithDefaultGap() {
+    void defaultConstructor_isGridWithDefaultSpacing() {
         layout = new GridLayout();
         Assertions.assertEquals("div", layout.getElement().getTag());
-        Assertions.assertEquals("grid", layout.getStyle().get("display"));
-        Assertions.assertEquals(DEFAULT_GAP, layout.getStyle().get("gap"));
+        Assertions.assertEquals("grid", getStyle("display"));
+        Assertions.assertEquals(DEFAULT_SPACING, getStyle("column-gap"));
+        Assertions.assertEquals(DEFAULT_SPACING, getStyle("row-gap"));
+        Assertions.assertNull(getStyle(COLUMNS));
+        Assertions.assertNull(getStyle(ROWS));
         Assertions.assertEquals(0, layout.getChildren().count());
     }
 
     @Test
     void columnsConstructor_setsColumns() {
         layout = new GridLayout(3);
-        Assertions.assertEquals("repeat(3, minmax(0, 1fr))",
-                layout.getColumns());
+        Assertions.assertEquals(3, layout.getColumns());
+        Assertions.assertEquals("repeat(3, minmax(0, 1fr))", getStyle(COLUMNS));
         Assertions.assertEquals(0, layout.getChildren().count());
     }
 
@@ -84,30 +89,15 @@ class GridLayoutTest {
     @Test
     void setColumns_getColumns() {
         Assertions.assertNull(layout.getColumns());
-        Assertions.assertNull(getStyle("grid-template-columns"));
+        Assertions.assertNull(getStyle(COLUMNS));
 
         layout.setColumns(4);
-        Assertions.assertEquals("repeat(4, minmax(0, 1fr))",
-                layout.getColumns());
-        Assertions.assertEquals("repeat(4, minmax(0, 1fr))",
-                getStyle("grid-template-columns"));
+        Assertions.assertEquals(4, layout.getColumns());
+        Assertions.assertEquals("repeat(4, minmax(0, 1fr))", getStyle(COLUMNS));
 
-        layout.setColumns("200px", "1fr", "auto");
-        Assertions.assertEquals("200px 1fr auto", layout.getColumns());
-        Assertions.assertEquals("200px 1fr auto",
-                getStyle("grid-template-columns"));
-
-        layout.setColumns("repeat(2, 1fr)");
-        Assertions.assertEquals("repeat(2, 1fr)", layout.getColumns());
-
-        layout.setColumns();
+        layout.setColumns(null);
         Assertions.assertNull(layout.getColumns());
-        Assertions.assertNull(getStyle("grid-template-columns"));
-
-        layout.setColumns(2);
-        layout.setColumns((String[]) null);
-        Assertions.assertNull(layout.getColumns());
-        Assertions.assertNull(getStyle("grid-template-columns"));
+        Assertions.assertNull(getStyle(COLUMNS));
     }
 
     @Test
@@ -116,208 +106,413 @@ class GridLayoutTest {
                 () -> layout.setColumns(0));
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new GridLayout(-1));
-    }
-
-    @Test
-    void setColumns_nullSize_throws() {
-        Assertions.assertThrows(NullPointerException.class,
-                () -> layout.setColumns("1fr", null));
         Assertions.assertNull(layout.getColumns());
     }
 
     @Test
-    void setResponsiveColumns_setsColumns() {
-        layout.setResponsiveColumns("200px");
+    void setMinimumColumnWidth_getMinimumColumnWidth() {
+        Assertions.assertNull(layout.getMinimumColumnWidth());
+
+        layout.setMinimumColumnWidth("200px");
+        Assertions.assertEquals("200px", layout.getMinimumColumnWidth());
         Assertions.assertEquals(
                 "repeat(auto-fill, minmax(min(200px, 100%), 1fr))",
-                layout.getColumns());
-        Assertions.assertEquals(layout.getColumns(),
-                getStyle("grid-template-columns"));
+                getStyle(COLUMNS));
 
-        layout.setResponsiveColumns(15, Unit.REM);
+        layout.setMinimumColumnWidth(15, Unit.REM);
+        Assertions.assertEquals("15.0rem", layout.getMinimumColumnWidth());
         Assertions.assertEquals(
                 "repeat(auto-fill, minmax(min(15.0rem, 100%), 1fr))",
-                layout.getColumns());
+                getStyle(COLUMNS));
+
+        layout.setMinimumColumnWidth(null);
+        Assertions.assertNull(layout.getMinimumColumnWidth());
+        Assertions.assertNull(getStyle(COLUMNS));
     }
 
     @Test
-    void setResponsiveColumns_withMaxColumns_setsColumns() {
-        layout.setResponsiveColumns("200px", 3);
+    void setMinimumColumnWidth_withColumns_columnsAreTheMaximum() {
+        layout.setColumns(3);
+        layout.setMinimumColumnWidth("200px");
         Assertions.assertEquals(
                 "repeat(auto-fill, minmax(max(min(200px, 100%), 100% / 4 + 0.1%), 1fr))",
-                layout.getColumns());
+                getStyle(COLUMNS));
 
-        layout.setResponsiveColumns(15, Unit.REM, 1);
+        layout.setColumns(1);
         Assertions.assertEquals(
-                "repeat(auto-fill, minmax(max(min(15.0rem, 100%), 100% / 2 + 0.1%), 1fr))",
-                layout.getColumns());
-    }
+                "repeat(auto-fill, minmax(max(min(200px, 100%), 100% / 2 + 0.1%), 1fr))",
+                getStyle(COLUMNS));
 
-    @Test
-    void setResponsiveColumns_setColumns_columnsReplaced() {
-        layout.setResponsiveColumns("200px", 3);
+        layout.setColumns(null);
+        Assertions.assertEquals(
+                "repeat(auto-fill, minmax(min(200px, 100%), 1fr))",
+                getStyle(COLUMNS));
+
         layout.setColumns(2);
-        Assertions.assertEquals("repeat(2, minmax(0, 1fr))",
-                layout.getColumns());
+        layout.setMinimumColumnWidth(null);
+        Assertions.assertEquals("repeat(2, minmax(0, 1fr))", getStyle(COLUMNS));
     }
 
     @Test
-    void setResponsiveColumns_invalidArguments_throws() {
-        Assertions.assertThrows(NullPointerException.class,
-                () -> layout.setResponsiveColumns(null));
-        Assertions.assertThrows(NullPointerException.class,
-                () -> layout.setResponsiveColumns(null, 2));
-        Assertions.assertThrows(NullPointerException.class,
-                () -> layout.setResponsiveColumns(1, null));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> layout.setResponsiveColumns("200px", 0));
-        Assertions.assertNull(layout.getColumns());
+    void setMinimumColumnWidth_individualColumnSizesNotUsed() {
+        layout.setColumns(2);
+        layout.setColumnWidth(0, "100px");
+        layout.setColumnFlexGrow(1, 2);
+        layout.setMinimumColumnWidth("200px");
+        Assertions.assertEquals(
+                "repeat(auto-fill, minmax(max(min(200px, 100%), 100% / 3 + 0.1%), 1fr))",
+                getStyle(COLUMNS));
+
+        layout.setMinimumColumnWidth(null);
+        Assertions.assertEquals("100px minmax(0, 2fr)", getStyle(COLUMNS));
     }
 
     @Test
-    void setRows_getRows() {
-        Assertions.assertNull(layout.getRows());
-        Assertions.assertNull(getStyle("grid-template-rows"));
+    void setColumnWidth_getColumnWidth() {
+        layout.setColumns(3);
+        Assertions.assertNull(layout.getColumnWidth(0));
 
-        layout.setRows(2);
-        Assertions.assertEquals("repeat(2, minmax(0, 1fr))", layout.getRows());
-        Assertions.assertEquals("repeat(2, minmax(0, 1fr))",
-                getStyle("grid-template-rows"));
+        layout.setColumnWidth(0, "200px");
+        Assertions.assertEquals("200px", layout.getColumnWidth(0));
+        Assertions.assertNull(layout.getColumnWidth(1));
+        Assertions.assertEquals("200px minmax(0, 1fr) minmax(0, 1fr)",
+                getStyle(COLUMNS));
 
-        layout.setRows("auto", "1fr", "auto");
-        Assertions.assertEquals("auto 1fr auto", layout.getRows());
-        Assertions.assertEquals("auto 1fr auto",
-                getStyle("grid-template-rows"));
+        layout.setColumnWidth(2, 10, Unit.REM);
+        Assertions.assertEquals("10.0rem", layout.getColumnWidth(2));
+        Assertions.assertEquals("200px minmax(0, 1fr) 10.0rem",
+                getStyle(COLUMNS));
 
-        layout.setRows();
-        Assertions.assertNull(layout.getRows());
-        Assertions.assertNull(getStyle("grid-template-rows"));
+        layout.setColumnWidth(0, null);
+        layout.setColumnWidth(2, null);
+        Assertions.assertNull(layout.getColumnWidth(0));
+        Assertions.assertEquals("repeat(3, minmax(0, 1fr))", getStyle(COLUMNS));
     }
 
     @Test
-    void setRows_invalidCount_throws() {
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> layout.setRows(0));
+    void setColumnFlexGrow_getColumnFlexGrow() {
+        layout.setColumns(3);
+        Assertions.assertEquals(1, layout.getColumnFlexGrow(1));
+
+        layout.setColumnFlexGrow(1, 2);
+        Assertions.assertEquals(2, layout.getColumnFlexGrow(1));
+        Assertions.assertEquals(1, layout.getColumnFlexGrow(0));
+        Assertions.assertEquals("minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)",
+                getStyle(COLUMNS));
+
+        layout.setColumnFlexGrow(0, 0);
+        layout.setColumnFlexGrow(2, 0.5);
+        Assertions.assertEquals(0, layout.getColumnFlexGrow(0));
+        Assertions.assertEquals("auto minmax(0, 2fr) minmax(0, 0.5fr)",
+                getStyle(COLUMNS));
+
+        layout.setColumnFlexGrow(0, 1);
+        layout.setColumnFlexGrow(1, 1);
+        layout.setColumnFlexGrow(2, 1);
+        Assertions.assertEquals(1, layout.getColumnFlexGrow(1));
+        Assertions.assertEquals("repeat(3, minmax(0, 1fr))", getStyle(COLUMNS));
     }
 
     @Test
-    void setAutoRows_getAutoRows() {
-        Assertions.assertNull(layout.getAutoRows());
+    void setColumnWidthAndFlexGrow_widthWins() {
+        layout.setColumns(2);
+        layout.setColumnFlexGrow(0, 3);
+        layout.setColumnWidth(0, "200px");
+        Assertions.assertEquals("200px minmax(0, 1fr)", getStyle(COLUMNS));
+    }
+
+    @Test
+    void columnSizes_columnsNotSet_appliedToSingleColumn() {
+        layout.setColumnWidth(0, "300px");
+        layout.setColumnWidth(1, "100px");
+        Assertions.assertEquals("300px", getStyle(COLUMNS));
+    }
+
+    @Test
+    void columnSizes_setBeforeColumns_appliedWhenColumnExists() {
+        layout.setColumnWidth(1, "100px");
+        Assertions.assertNull(getStyle(COLUMNS));
+
+        layout.setColumns(2);
+        Assertions.assertEquals("minmax(0, 1fr) 100px", getStyle(COLUMNS));
+
+        layout.setColumns(1);
+        Assertions.assertEquals("repeat(1, minmax(0, 1fr))", getStyle(COLUMNS));
+        Assertions.assertEquals("100px", layout.getColumnWidth(1));
+    }
+
+    @Test
+    void setRowHeight_getRowHeight() {
+        Assertions.assertNull(layout.getRowHeight(0));
+        Assertions.assertNull(getStyle(ROWS));
+
+        layout.setRowHeight(0, "64px");
+        Assertions.assertEquals("64px", layout.getRowHeight(0));
+        Assertions.assertEquals("64px", getStyle(ROWS));
+
+        layout.setRowHeight(2, 4, Unit.REM);
+        Assertions.assertEquals("4.0rem", layout.getRowHeight(2));
+        Assertions.assertEquals("64px auto 4.0rem", getStyle(ROWS));
+
+        layout.setRowHeight(2, null);
+        Assertions.assertEquals("64px", getStyle(ROWS));
+
+        layout.setRowHeight(0, null);
+        Assertions.assertNull(layout.getRowHeight(0));
+        Assertions.assertNull(getStyle(ROWS));
+    }
+
+    @Test
+    void setRowFlexGrow_getRowFlexGrow() {
+        Assertions.assertEquals(0, layout.getRowFlexGrow(1));
+
+        layout.setRowFlexGrow(1, 1);
+        Assertions.assertEquals(1, layout.getRowFlexGrow(1));
+        Assertions.assertEquals(0, layout.getRowFlexGrow(0));
+        Assertions.assertEquals("auto minmax(0, 1fr)", getStyle(ROWS));
+
+        layout.setRowFlexGrow(0, 2.5);
+        Assertions.assertEquals("minmax(0, 2.5fr) minmax(0, 1fr)",
+                getStyle(ROWS));
+
+        layout.setRowFlexGrow(0, 0);
+        layout.setRowFlexGrow(1, 0);
+        Assertions.assertEquals(0, layout.getRowFlexGrow(1));
+        Assertions.assertNull(getStyle(ROWS));
+    }
+
+    @Test
+    void setRowHeightAndFlexGrow_heightWins() {
+        layout.setRowFlexGrow(0, 1);
+        layout.setRowHeight(0, "64px");
+        Assertions.assertEquals("64px", getStyle(ROWS));
+    }
+
+    @Test
+    void setMinimumRowHeight_getMinimumRowHeight() {
+        Assertions.assertNull(layout.getMinimumRowHeight());
         Assertions.assertNull(getStyle("grid-auto-rows"));
 
-        layout.setAutoRows("minmax(100px, auto)");
-        Assertions.assertEquals("minmax(100px, auto)", layout.getAutoRows());
+        layout.setMinimumRowHeight("100px");
+        Assertions.assertEquals("100px", layout.getMinimumRowHeight());
         Assertions.assertEquals("minmax(100px, auto)",
                 getStyle("grid-auto-rows"));
+        Assertions.assertNull(getStyle(ROWS));
 
-        layout.setAutoRows(null);
-        Assertions.assertNull(layout.getAutoRows());
+        layout.setMinimumRowHeight(6, Unit.REM);
+        Assertions.assertEquals("6.0rem", layout.getMinimumRowHeight());
+        Assertions.assertEquals("minmax(6.0rem, auto)",
+                getStyle("grid-auto-rows"));
+
+        layout.setMinimumRowHeight(null);
+        Assertions.assertNull(layout.getMinimumRowHeight());
         Assertions.assertNull(getStyle("grid-auto-rows"));
     }
 
     @Test
-    void setDensePacking_isDensePacking() {
-        Assertions.assertFalse(layout.isDensePacking());
+    void setMinimumRowHeight_appliedToRowsWithoutOwnSize() {
+        layout.setRowHeight(0, "64px");
+        layout.setRowFlexGrow(2, 1);
+        layout.setMinimumRowHeight("100px");
+        Assertions.assertEquals("64px minmax(100px, auto) minmax(0, 1fr)",
+                getStyle(ROWS));
+
+        layout.setMinimumRowHeight(null);
+        Assertions.assertEquals("64px auto minmax(0, 1fr)", getStyle(ROWS));
+    }
+
+    @Test
+    void columnOrRowSettings_invalidArguments_throws() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setColumnWidth(-1, "1px"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.getColumnWidth(-1));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setColumnFlexGrow(-1, 1));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setColumnFlexGrow(0, -1));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setColumnFlexGrow(0, Double.NaN));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setRowHeight(-1, "1px"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setRowFlexGrow(-1, 1));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> layout.setRowFlexGrow(0, -1));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> layout.setColumnWidth(0, 1, null));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> layout.setMinimumColumnWidth(1, null));
+        Assertions.assertNull(getStyle(COLUMNS));
+        Assertions.assertNull(getStyle(ROWS));
+    }
+
+    @Test
+    void setDenseLayout_isDenseLayout() {
+        Assertions.assertFalse(layout.isDenseLayout());
         Assertions.assertNull(getStyle("grid-auto-flow"));
 
-        layout.setDensePacking(true);
-        Assertions.assertTrue(layout.isDensePacking());
+        layout.setDenseLayout(true);
+        Assertions.assertTrue(layout.isDenseLayout());
         Assertions.assertEquals("dense", getStyle("grid-auto-flow"));
 
-        layout.setDensePacking(false);
-        Assertions.assertFalse(layout.isDensePacking());
+        layout.setDenseLayout(false);
+        Assertions.assertFalse(layout.isDenseLayout());
         Assertions.assertNull(getStyle("grid-auto-flow"));
     }
 
     @Test
-    void setGap_getGap() {
-        Assertions.assertEquals(DEFAULT_GAP, layout.getGap());
-        Assertions.assertEquals(DEFAULT_GAP, getStyle("gap"));
+    void setSpacing_getSpacing() {
+        Assertions.assertEquals(DEFAULT_SPACING, layout.getSpacing());
 
-        layout.setGap("1rem 2rem");
-        Assertions.assertEquals("1rem 2rem", layout.getGap());
-        Assertions.assertEquals("1rem 2rem", getStyle("gap"));
+        layout.setSpacing("1rem");
+        Assertions.assertEquals("1rem", layout.getSpacing());
+        Assertions.assertEquals("1rem", getStyle("column-gap"));
+        Assertions.assertEquals("1rem", getStyle("row-gap"));
 
-        layout.setGap(10, Unit.PIXELS);
-        Assertions.assertEquals("10.0px", layout.getGap());
-        Assertions.assertEquals("10.0px", getStyle("gap"));
+        layout.setSpacing(0, Unit.PIXELS);
+        Assertions.assertEquals("0.0px", layout.getSpacing());
+        Assertions.assertEquals("0.0px", getStyle("column-gap"));
+        Assertions.assertEquals("0.0px", getStyle("row-gap"));
 
-        layout.setGap("0");
-        Assertions.assertEquals("0", layout.getGap());
-        Assertions.assertEquals("0", getStyle("gap"));
-
-        layout.setGap(null);
-        Assertions.assertEquals(DEFAULT_GAP, layout.getGap());
-        Assertions.assertEquals(DEFAULT_GAP, getStyle("gap"));
+        layout.setSpacing(null);
+        Assertions.assertEquals(DEFAULT_SPACING, layout.getSpacing());
+        Assertions.assertEquals(DEFAULT_SPACING, getStyle("column-gap"));
+        Assertions.assertEquals(DEFAULT_SPACING, getStyle("row-gap"));
     }
 
     @Test
-    void setGap_nullUnit_throws() {
+    void setColumnSpacing_getColumnSpacing() {
+        Assertions.assertNull(layout.getColumnSpacing());
+
+        layout.setColumnSpacing("2rem");
+        Assertions.assertEquals("2rem", layout.getColumnSpacing());
+        Assertions.assertEquals("2rem", getStyle("column-gap"));
+        Assertions.assertEquals(DEFAULT_SPACING, getStyle("row-gap"));
+
+        layout.setSpacing("4px");
+        Assertions.assertEquals("2rem", getStyle("column-gap"));
+        Assertions.assertEquals("4px", getStyle("row-gap"));
+
+        layout.setColumnSpacing(10, Unit.PIXELS);
+        Assertions.assertEquals("10.0px", layout.getColumnSpacing());
+        Assertions.assertEquals("10.0px", getStyle("column-gap"));
+
+        layout.setColumnSpacing(null);
+        Assertions.assertNull(layout.getColumnSpacing());
+        Assertions.assertEquals("4px", getStyle("column-gap"));
+    }
+
+    @Test
+    void setRowSpacing_getRowSpacing() {
+        Assertions.assertNull(layout.getRowSpacing());
+
+        layout.setRowSpacing("2rem");
+        Assertions.assertEquals("2rem", layout.getRowSpacing());
+        Assertions.assertEquals("2rem", getStyle("row-gap"));
+        Assertions.assertEquals(DEFAULT_SPACING, getStyle("column-gap"));
+
+        layout.setSpacing("4px");
+        Assertions.assertEquals("2rem", getStyle("row-gap"));
+        Assertions.assertEquals("4px", getStyle("column-gap"));
+
+        layout.setRowSpacing(10, Unit.PIXELS);
+        Assertions.assertEquals("10.0px", layout.getRowSpacing());
+        Assertions.assertEquals("10.0px", getStyle("row-gap"));
+
+        layout.setRowSpacing(null);
+        Assertions.assertNull(layout.getRowSpacing());
+        Assertions.assertEquals("4px", getStyle("row-gap"));
+    }
+
+    @Test
+    void setSpacing_nullUnit_throws() {
         Assertions.assertThrows(NullPointerException.class,
-                () -> layout.setGap(1, null));
+                () -> layout.setSpacing(1, null));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> layout.setColumnSpacing(1, null));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> layout.setRowSpacing(1, null));
     }
 
     @Test
-    void setAlignItems_getAlignItems() {
-        Assertions.assertEquals(Alignment.STRETCH, layout.getAlignItems());
-        Assertions.assertNull(getStyle("align-items"));
-
-        layout.setAlignItems(Alignment.CENTER);
-        Assertions.assertEquals(Alignment.CENTER, layout.getAlignItems());
-        Assertions.assertEquals("center", getStyle("align-items"));
-
-        layout.setAlignItems(null);
-        Assertions.assertEquals(Alignment.STRETCH, layout.getAlignItems());
-        Assertions.assertNull(getStyle("align-items"));
-    }
-
-    @Test
-    void setJustifyItems_getJustifyItems() {
-        Assertions.assertEquals(Alignment.STRETCH, layout.getJustifyItems());
+    void setDefaultHorizontalComponentAlignment_getDefaultHorizontalComponentAlignment() {
+        Assertions.assertEquals(Alignment.STRETCH,
+                layout.getDefaultHorizontalComponentAlignment());
         Assertions.assertNull(getStyle("justify-items"));
 
-        layout.setJustifyItems(Alignment.END);
-        Assertions.assertEquals(Alignment.END, layout.getJustifyItems());
+        layout.setDefaultHorizontalComponentAlignment(Alignment.END);
+        Assertions.assertEquals(Alignment.END,
+                layout.getDefaultHorizontalComponentAlignment());
         Assertions.assertEquals("flex-end", getStyle("justify-items"));
+        Assertions.assertNull(getStyle("align-items"));
 
-        layout.setJustifyItems(null);
-        Assertions.assertEquals(Alignment.STRETCH, layout.getJustifyItems());
+        layout.setDefaultHorizontalComponentAlignment(null);
+        Assertions.assertEquals(Alignment.STRETCH,
+                layout.getDefaultHorizontalComponentAlignment());
         Assertions.assertNull(getStyle("justify-items"));
     }
 
     @Test
-    void setAlignSelf_getAlignSelf() {
-        Assertions.assertEquals(Alignment.AUTO, layout.getAlignSelf(item));
+    void setDefaultVerticalComponentAlignment_getDefaultVerticalComponentAlignment() {
+        Assertions.assertEquals(Alignment.STRETCH,
+                layout.getDefaultVerticalComponentAlignment());
+        Assertions.assertNull(getStyle("align-items"));
+
+        layout.setDefaultVerticalComponentAlignment(Alignment.CENTER);
+        Assertions.assertEquals(Alignment.CENTER,
+                layout.getDefaultVerticalComponentAlignment());
+        Assertions.assertEquals("center", getStyle("align-items"));
+        Assertions.assertNull(getStyle("justify-items"));
+
+        layout.setDefaultVerticalComponentAlignment(null);
+        Assertions.assertEquals(Alignment.STRETCH,
+                layout.getDefaultVerticalComponentAlignment());
+        Assertions.assertNull(getStyle("align-items"));
+    }
+
+    @Test
+    void setHorizontalComponentAlignment_getHorizontalComponentAlignment() {
+        Assertions.assertEquals(Alignment.AUTO,
+                layout.getHorizontalComponentAlignment(item));
+        Assertions.assertNull(item.getStyle().get("justify-self"));
+
+        layout.setHorizontalComponentAlignment(Alignment.CENTER, item,
+                otherItem);
+        Assertions.assertEquals(Alignment.CENTER,
+                layout.getHorizontalComponentAlignment(item));
+        Assertions.assertEquals("center", item.getStyle().get("justify-self"));
+        Assertions.assertNull(item.getStyle().get("align-self"));
+        Assertions.assertEquals(Alignment.CENTER,
+                layout.getHorizontalComponentAlignment(otherItem));
+
+        layout.setHorizontalComponentAlignment(null, item);
+        Assertions.assertEquals(Alignment.AUTO,
+                layout.getHorizontalComponentAlignment(item));
+        Assertions.assertNull(item.getStyle().get("justify-self"));
+        Assertions.assertEquals(Alignment.CENTER,
+                layout.getHorizontalComponentAlignment(otherItem));
+    }
+
+    @Test
+    void setVerticalComponentAlignment_getVerticalComponentAlignment() {
+        Assertions.assertEquals(Alignment.AUTO,
+                layout.getVerticalComponentAlignment(item));
         Assertions.assertNull(item.getStyle().get("align-self"));
 
-        layout.setAlignSelf(Alignment.START, item, otherItem);
-        Assertions.assertEquals(Alignment.START, layout.getAlignSelf(item));
+        layout.setVerticalComponentAlignment(Alignment.START, item, otherItem);
+        Assertions.assertEquals(Alignment.START,
+                layout.getVerticalComponentAlignment(item));
         Assertions.assertEquals("flex-start",
                 item.getStyle().get("align-self"));
+        Assertions.assertNull(item.getStyle().get("justify-self"));
         Assertions.assertEquals(Alignment.START,
-                layout.getAlignSelf(otherItem));
+                layout.getVerticalComponentAlignment(otherItem));
 
-        layout.setAlignSelf(null, item);
-        Assertions.assertEquals(Alignment.AUTO, layout.getAlignSelf(item));
+        layout.setVerticalComponentAlignment(null, item);
+        Assertions.assertEquals(Alignment.AUTO,
+                layout.getVerticalComponentAlignment(item));
         Assertions.assertNull(item.getStyle().get("align-self"));
-        Assertions.assertEquals(Alignment.START,
-                layout.getAlignSelf(otherItem));
-    }
-
-    @Test
-    void setJustifySelf_getJustifySelf() {
-        Assertions.assertEquals(Alignment.AUTO, layout.getJustifySelf(item));
-        Assertions.assertNull(item.getStyle().get("justify-self"));
-
-        layout.setJustifySelf(Alignment.CENTER, item, otherItem);
-        Assertions.assertEquals(Alignment.CENTER, layout.getJustifySelf(item));
-        Assertions.assertEquals("center", item.getStyle().get("justify-self"));
-        Assertions.assertEquals(Alignment.CENTER,
-                layout.getJustifySelf(otherItem));
-
-        layout.setJustifySelf(null, item);
-        Assertions.assertEquals(Alignment.AUTO, layout.getJustifySelf(item));
-        Assertions.assertNull(item.getStyle().get("justify-self"));
     }
 
     @Test
@@ -325,22 +520,21 @@ class GridLayoutTest {
         Assertions.assertEquals(1, layout.getColspan(item));
         Assertions.assertNull(item.getStyle().get("grid-column-end"));
 
-        layout.setColspan(3, item, otherItem);
+        layout.setColspan(item, 3);
         Assertions.assertEquals(3, layout.getColspan(item));
         Assertions.assertEquals("span 3",
                 item.getStyle().get("grid-column-end"));
-        Assertions.assertEquals(3, layout.getColspan(otherItem));
+        Assertions.assertEquals(1, layout.getColspan(otherItem));
 
-        layout.setColspan(1, item);
+        layout.setColspan(item, 1);
         Assertions.assertEquals(1, layout.getColspan(item));
         Assertions.assertNull(item.getStyle().get("grid-column-end"));
-        Assertions.assertEquals(3, layout.getColspan(otherItem));
     }
 
     @Test
     void setColspan_invalidColspan_throws() {
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> layout.setColspan(0, item));
+                () -> layout.setColspan(item, 0));
     }
 
     @Test
@@ -353,17 +547,17 @@ class GridLayoutTest {
         Assertions.assertEquals("1", item.getStyle().get("grid-column-start"));
         Assertions.assertEquals("-1", item.getStyle().get("grid-column-end"));
         Assertions.assertEquals(1, layout.getColspan(item));
-        Assertions.assertEquals(1, layout.getColumn(item));
+        Assertions.assertEquals(0, layout.getColumn(item));
     }
 
     @Test
     void setColspanFull_setColspan_noLongerFull() {
         layout.setColspanFull(item);
-        layout.setColspan(2, item);
+        layout.setColspan(item, 2);
 
         Assertions.assertFalse(layout.isColspanFull(item));
         Assertions.assertEquals(2, layout.getColspan(item));
-        Assertions.assertEquals(0, layout.getColumn(item));
+        Assertions.assertNull(layout.getColumn(item));
         Assertions.assertNull(item.getStyle().get("grid-column-start"));
         Assertions.assertEquals("span 2",
                 item.getStyle().get("grid-column-end"));
@@ -372,7 +566,7 @@ class GridLayoutTest {
     @Test
     void setColspanFull_setColspanToOne_noLongerFull() {
         layout.setColspanFull(item);
-        layout.setColspan(1, item);
+        layout.setColspan(item, 1);
 
         Assertions.assertFalse(layout.isColspanFull(item));
         Assertions.assertNull(item.getStyle().get("grid-column-start"));
@@ -382,10 +576,10 @@ class GridLayoutTest {
     @Test
     void setColspanFull_setColumn_noLongerFull() {
         layout.setColspanFull(item);
-        layout.setColumn(2, item);
+        layout.setColumn(item, 1);
 
         Assertions.assertFalse(layout.isColspanFull(item));
-        Assertions.assertEquals(2, layout.getColumn(item));
+        Assertions.assertEquals(1, layout.getColumn(item));
         Assertions.assertEquals(1, layout.getColspan(item));
         Assertions.assertEquals("2", item.getStyle().get("grid-column-start"));
         Assertions.assertNull(item.getStyle().get("grid-column-end"));
@@ -393,8 +587,8 @@ class GridLayoutTest {
 
     @Test
     void setColumnAndColspan_setColspanFull_isFull() {
-        layout.setColumn(2, item);
-        layout.setColspan(2, item);
+        layout.setColumn(item, 1);
+        layout.setColspan(item, 2);
         layout.setColspanFull(item);
 
         Assertions.assertTrue(layout.isColspanFull(item));
@@ -407,12 +601,12 @@ class GridLayoutTest {
         Assertions.assertEquals(1, layout.getRowspan(item));
         Assertions.assertNull(item.getStyle().get("grid-row-end"));
 
-        layout.setRowspan(2, item, otherItem);
+        layout.setRowspan(item, 2);
         Assertions.assertEquals(2, layout.getRowspan(item));
         Assertions.assertEquals("span 2", item.getStyle().get("grid-row-end"));
-        Assertions.assertEquals(2, layout.getRowspan(otherItem));
+        Assertions.assertEquals(1, layout.getRowspan(otherItem));
 
-        layout.setRowspan(1, item);
+        layout.setRowspan(item, 1);
         Assertions.assertEquals(1, layout.getRowspan(item));
         Assertions.assertNull(item.getStyle().get("grid-row-end"));
     }
@@ -420,53 +614,62 @@ class GridLayoutTest {
     @Test
     void setRowspan_invalidRowspan_throws() {
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> layout.setRowspan(0, item));
+                () -> layout.setRowspan(item, 0));
     }
 
     @Test
     void setColumn_getColumn() {
-        Assertions.assertEquals(0, layout.getColumn(item));
+        Assertions.assertNull(layout.getColumn(item));
         Assertions.assertNull(item.getStyle().get("grid-column-start"));
 
-        layout.setColumn(2, item, otherItem);
-        Assertions.assertEquals(2, layout.getColumn(item));
-        Assertions.assertEquals("2", item.getStyle().get("grid-column-start"));
-        Assertions.assertEquals(2, layout.getColumn(otherItem));
-
-        layout.setColumn(0, item);
+        layout.setColumn(item, 0);
         Assertions.assertEquals(0, layout.getColumn(item));
+        Assertions.assertEquals("1", item.getStyle().get("grid-column-start"));
+
+        layout.setColumn(item, 2);
+        Assertions.assertEquals(2, layout.getColumn(item));
+        Assertions.assertEquals("3", item.getStyle().get("grid-column-start"));
+        Assertions.assertNull(layout.getColumn(otherItem));
+
+        layout.setColumn(item, null);
+        Assertions.assertNull(layout.getColumn(item));
         Assertions.assertNull(item.getStyle().get("grid-column-start"));
     }
 
     @Test
     void setRow_getRow() {
-        Assertions.assertEquals(0, layout.getRow(item));
+        Assertions.assertNull(layout.getRow(item));
         Assertions.assertNull(item.getStyle().get("grid-row-start"));
 
-        layout.setRow(3, item, otherItem);
-        Assertions.assertEquals(3, layout.getRow(item));
-        Assertions.assertEquals("3", item.getStyle().get("grid-row-start"));
-        Assertions.assertEquals(3, layout.getRow(otherItem));
-
-        layout.setRow(0, item);
+        layout.setRow(item, 0);
         Assertions.assertEquals(0, layout.getRow(item));
+        Assertions.assertEquals("1", item.getStyle().get("grid-row-start"));
+
+        layout.setRow(item, 3);
+        Assertions.assertEquals(3, layout.getRow(item));
+        Assertions.assertEquals("4", item.getStyle().get("grid-row-start"));
+
+        layout.setRow(item, null);
+        Assertions.assertNull(layout.getRow(item));
         Assertions.assertNull(item.getStyle().get("grid-row-start"));
     }
 
     @Test
     void setColumnOrRow_negative_throws() {
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> layout.setColumn(-1, item));
+                () -> layout.setColumn(item, -1));
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> layout.setRow(-1, item));
+                () -> layout.setRow(item, -1));
+        Assertions.assertNull(layout.getColumn(item));
+        Assertions.assertNull(layout.getRow(item));
     }
 
     @Test
     void columnAndColspan_areIndependent() {
-        layout.setColumn(2, item);
-        layout.setColspan(3, item);
-        layout.setRow(4, item);
-        layout.setRowspan(5, item);
+        layout.setColumn(item, 1);
+        layout.setColspan(item, 3);
+        layout.setRow(item, 3);
+        layout.setRowspan(item, 5);
 
         Style style = item.getStyle();
         Assertions.assertEquals("2", style.get("grid-column-start"));
@@ -474,31 +677,35 @@ class GridLayoutTest {
         Assertions.assertEquals("4", style.get("grid-row-start"));
         Assertions.assertEquals("span 5", style.get("grid-row-end"));
 
-        layout.setColumn(0, item);
+        layout.setColumn(item, null);
         Assertions.assertEquals(3, layout.getColspan(item));
-        layout.setRowspan(1, item);
-        Assertions.assertEquals(4, layout.getRow(item));
+        layout.setRowspan(item, 1);
+        Assertions.assertEquals(3, layout.getRow(item));
     }
 
     @Test
     void placementSetThroughStyleApi_gettersFallBackToDefaults() {
         item.getStyle().set("grid-column-start", "sidebar");
         item.getStyle().set("grid-column-end", "span sidebar");
+        item.getStyle().set("grid-row-start", "-1");
         item.getStyle().set("grid-row-end", "3");
 
-        Assertions.assertEquals(0, layout.getColumn(item));
+        Assertions.assertNull(layout.getColumn(item));
         Assertions.assertEquals(1, layout.getColspan(item));
+        Assertions.assertNull(layout.getRow(item));
         Assertions.assertEquals(1, layout.getRowspan(item));
     }
 
     @Test
-    void itemSettings_nullComponent_throws() {
+    void componentSettings_nullComponent_throws() {
         Assertions.assertThrows(NullPointerException.class,
-                () -> layout.setColspan(2, (Div) null));
+                () -> layout.setColspan(null, 2));
         Assertions.assertThrows(NullPointerException.class,
                 () -> layout.getColspan(null));
         Assertions.assertThrows(NullPointerException.class,
-                () -> layout.getAlignSelf(null));
+                () -> layout.setColumn(null, 1));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> layout.getVerticalComponentAlignment(null));
     }
 
     private String getStyle(String property) {

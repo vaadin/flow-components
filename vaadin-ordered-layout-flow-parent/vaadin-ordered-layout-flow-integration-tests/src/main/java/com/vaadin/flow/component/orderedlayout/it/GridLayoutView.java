@@ -29,9 +29,10 @@ public class GridLayoutView extends Div {
     public GridLayoutView() {
         GridLayout layout = new GridLayout();
         layout.setId("grid-layout");
-        layout.setResponsiveColumns("200px", 4);
-        layout.setAutoRows("minmax(80px, auto)");
-        layout.setDensePacking(true);
+        layout.setColumns(4);
+        layout.setMinimumColumnWidth("200px");
+        layout.setMinimumRowHeight("80px");
+        layout.setDenseLayout(true);
 
         Div header = createItem("Header (full row)");
         layout.add(header);
@@ -39,7 +40,7 @@ public class GridLayoutView extends Div {
 
         Div tall = createItem("Tall (2 rows)");
         layout.add(tall);
-        layout.setRowspan(2, tall);
+        layout.setRowspan(tall, 2);
 
         for (int i = 1; i <= 5; i++) {
             layout.add(createItem("Item " + i));
@@ -47,8 +48,8 @@ public class GridLayoutView extends Div {
 
         Div centered = createItem("Centered");
         layout.add(centered);
-        layout.setAlignSelf(Alignment.CENTER, centered);
-        layout.setJustifySelf(Alignment.CENTER, centered);
+        layout.setVerticalComponentAlignment(Alignment.CENTER, centered);
+        layout.setHorizontalComponentAlignment(Alignment.CENTER, centered);
 
         add(layout);
     }

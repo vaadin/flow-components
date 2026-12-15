@@ -15,12 +15,13 @@
  */
 package com.vaadin.flow.component.orderedlayout;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 import com.vaadin.flow.component.ClickNotifier;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
-import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
@@ -30,63 +31,64 @@ import com.vaadin.flow.dom.Style;
 
 /**
  * A layout component that arranges its components in a two-dimensional grid of
- * columns and rows, using CSS Grid Layout.
+ * columns and rows.
  * <p>
- * Components are placed into the grid cells automatically, in the order they
- * were added, from the start of a row to its end, starting a new row when the
- * previous one is full. Without any configuration the layout has a single
- * column.
+ * Components are placed into the cells of the grid automatically, in the order
+ * they were added, from the start of a row to its end. The layout adds a new
+ * row when the previous one is full. Without any configuration the layout has a
+ * single column.
  * <p>
- * Use {@link #setColumns(int)} for a fixed number of equally wide columns:
+ * Use {@link #setColumns(Integer)} for a fixed number of equally wide columns:
  *
  * <pre>
  * GridLayout layout = new GridLayout(3);
  * layout.add(first, second, third, fourth);
  * </pre>
  *
- * Use {@link #setResponsiveColumns(String)} to create as many columns as fit
- * into the available width:
+ * Use {@link #setMinimumColumnWidth(String)} to make the number of columns
+ * depend on the width of the layout:
  *
  * <pre>
  * GridLayout layout = new GridLayout();
- * layout.setResponsiveColumns("200px");
+ * layout.setMinimumColumnWidth("200px");
  * </pre>
  *
- * Use {@link #setColumns(String...)} and {@link #setRows(String...)} to size
- * each column or row individually:
+ * Columns are equally wide and rows are as high as their content by default.
+ * Use {@link #setColumnWidth(int, String)},
+ * {@link #setColumnFlexGrow(int, double)}, {@link #setRowHeight(int, String)}
+ * and {@link #setRowFlexGrow(int, double)} to size individual columns and rows:
  *
  * <pre>
- * GridLayout layout = new GridLayout();
- * layout.setColumns("200px", "1fr");
- * layout.setRows("auto", "1fr", "auto");
+ * GridLayout layout = new GridLayout(2);
+ * layout.setColumnWidth(0, "200px");
  * </pre>
  *
  * A component can span several columns or rows, see
- * {@link #setColspan(int, HasElement...)},
- * {@link #setColspanFull(HasElement...)} and
- * {@link #setRowspan(int, HasElement...)}, and it can be placed into a specific
- * cell with {@link #setColumn(int, HasElement...)} and
- * {@link #setRow(int, HasElement...)}.
+ * {@link #setColspan(Component, int)}, {@link #setColspanFull(Component...)}
+ * and {@link #setRowspan(Component, int)}, and it can be placed into a specific
+ * cell with {@link #setColumn(Component, Integer)} and
+ * {@link #setRow(Component, Integer)}.
+ * <p>
+ * Columns and rows are numbered from {@code 0}.
  * <p>
  * The settings for a component are stored in the component itself. They are
  * kept when you remove the component from the layout.
  *
- * @see <a href=
- *      "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout">CSS
- *      grid layout on MDN</a>
  * @since 25.5
  */
 @Tag(Tag.DIV)
 public class GridLayout extends Component
         implements HasComponents, HasSize, HasStyle, ClickNotifier<GridLayout> {
 
-    private static final String DEFAULT_GAP = "var(--vaadin-gap-s, 8px)";
+    private static final String DEFAULT_SPACING = "var(--vaadin-gap-s, 8px)";
+    private static final String FLEXIBLE_TRACK = "minmax(0, %sfr)";
 
     private static final String COLUMNS_PROPERTY = "grid-template-columns";
     private static final String ROWS_PROPERTY = "grid-template-rows";
     private static final String AUTO_ROWS_PROPERTY = "grid-auto-rows";
     private static final String AUTO_FLOW_PROPERTY = "grid-auto-flow";
-    private static final String GAP_PROPERTY = "gap";
+    private static final String COLUMN_GAP_PROPERTY = "column-gap";
+    private static final String ROW_GAP_PROPERTY = "row-gap";
     private static final String ALIGN_ITEMS_PROPERTY = "align-items";
     private static final String JUSTIFY_ITEMS_PROPERTY = "justify-items";
     private static final String ALIGN_SELF_PROPERTY = "align-self";
@@ -100,12 +102,26 @@ public class GridLayout extends Component
     private static final String SPAN_PREFIX = "span ";
     private static final String LAST_LINE = "-1";
 
+    private static final double DEFAULT_COLUMN_FLEX_GROW = 1;
+    private static final double DEFAULT_ROW_FLEX_GROW = 0;
+
+    private Integer columns;
+    private String minimumColumnWidth;
+    private String minimumRowHeight;
+    private String spacing = DEFAULT_SPACING;
+    private String columnSpacing;
+    private String rowSpacing;
+    private final Map<Integer, String> columnWidths = new HashMap<>();
+    private final Map<Integer, Double> columnFlexGrows = new HashMap<>();
+    private final Map<Integer, String> rowHeights = new HashMap<>();
+    private final Map<Integer, Double> rowFlexGrows = new HashMap<>();
+
     /**
      * Creates an empty layout with a single column.
      */
     public GridLayout() {
         getStyle().set("display", "grid");
-        getStyle().set(GAP_PROPERTY, DEFAULT_GAP);
+        updateSpacing();
     }
 
     /**
@@ -115,7 +131,7 @@ public class GridLayout extends Component
      *            the number of columns, at least {@code 1}
      * @throws IllegalArgumentException
      *             if the number of columns is less than {@code 1}
-     * @see #setColumns(int)
+     * @see #setColumns(Integer)
      */
     public GridLayout(int columns) {
         this();
@@ -135,355 +151,489 @@ public class GridLayout extends Component
     }
 
     /**
-     * Gets the columns of the layout as a CSS {@code grid-template-columns}
-     * value, as set by {@link #setColumns(int)},
-     * {@link #setColumns(String...)}, or one of the
-     * {@code setResponsiveColumns} methods.
+     * Gets the number of columns, as set with {@link #setColumns(Integer)}.
      * <p>
-     * By default no columns are set, and the layout has a single column that
-     * takes the full width of the layout.
+     * By default the number of columns is not set.
      *
-     * @return the CSS value that defines the columns, or {@code null} if no
-     *         columns are set
+     * @return the number of columns, or {@code null} if it is not set
      */
-    public String getColumns() {
-        return getStyle().get(COLUMNS_PROPERTY);
+    public Integer getColumns() {
+        return columns;
     }
 
     /**
      * Sets the number of columns. The columns share the width of the layout
-     * equally, regardless of their content.
+     * equally, regardless of their content, unless you size them individually
+     * with {@link #setColumnWidth(int, String)} or
+     * {@link #setColumnFlexGrow(int, double)}.
      * <p>
-     * This replaces columns set with {@link #setColumns(String...)} or one of
-     * the {@code setResponsiveColumns} methods.
+     * If a {@link #setMinimumColumnWidth(String) minimum column width} is set,
+     * this is the maximum number of columns: the layout has fewer columns when
+     * it is too narrow for all of them.
+     * <p>
+     * If the number of columns is not set, the layout has as many columns as
+     * fit with the minimum column width, or a single column if no minimum
+     * column width is set either.
      *
      * @param columns
-     *            the number of columns, at least {@code 1}
+     *            the number of columns, at least {@code 1}, or {@code null} to
+     *            not set it
      * @throws IllegalArgumentException
      *             if the number of columns is less than {@code 1}
      */
-    public void setColumns(int columns) {
-        getStyle().set(COLUMNS_PROPERTY, equalTracks(columns, "columns"));
-    }
-
-    /**
-     * Sets the size of each column. The layout gets one column for each given
-     * size.
-     * <p>
-     * A size is any CSS grid track size, for example:
-     * <ul>
-     * <li>{@code "200px"} or {@code "10rem"}: a fixed width
-     * <li>{@code "1fr"}: a share of the space that the other columns leave
-     * free. A {@code "2fr"} column gets twice the space of a {@code "1fr"}
-     * column
-     * <li>{@code "auto"}: the width of the widest component in the column
-     * <li>{@code "minmax(100px, 1fr)"}: a share of the free space, but never
-     * less than the given minimum
-     * </ul>
-     * You can also pass a complete CSS {@code grid-template-columns} value as a
-     * single argument, such as {@code "repeat(4, 1fr)"}.
-     * <p>
-     * This replaces columns set with {@link #setColumns(int)} or one of the
-     * {@code setResponsiveColumns} methods.
-     *
-     * @param columns
-     *            the sizes of the columns. Pass no sizes or {@code null} to
-     *            remove the columns, so that the layout has a single column
-     */
-    public void setColumns(String... columns) {
-        setTracks(COLUMNS_PROPERTY, columns);
-    }
-
-    /**
-     * Makes the number of columns depend on the width of the layout: the layout
-     * gets as many equally wide columns as fit, when each column is at least
-     * the given width. The columns then grow to share the width that is left
-     * over. A layout that is narrower than the given width has a single column
-     * that takes the full width of the layout.
-     * <p>
-     * This replaces columns set with {@link #setColumns(int)} or
-     * {@link #setColumns(String...)}. Use {@link #getColumns()} to get the
-     * resulting columns.
-     * <p>
-     * A component that spans more columns than fit makes the layout add
-     * columns, which can break the layout on narrow screens. Prefer
-     * {@link #setColspanFull(HasElement...)} for components that should take a
-     * full row.
-     *
-     * @param minColumnWidth
-     *            the minimum width of a column as a CSS length, such as
-     *            {@code "200px"} or {@code "15rem"}, not {@code null}
-     * @see #setResponsiveColumns(String, int)
-     */
-    public void setResponsiveColumns(String minColumnWidth) {
-        Objects.requireNonNull(minColumnWidth,
-                "The minimum column width can not be null");
-        getStyle().set(COLUMNS_PROPERTY,
-                "repeat(auto-fill, minmax(min(%s, 100%%), 1fr))"
-                        .formatted(minColumnWidth));
-    }
-
-    /**
-     * Makes the number of columns depend on the width of the layout, like
-     * {@link #setResponsiveColumns(String)}.
-     *
-     * @param minColumnWidth
-     *            the minimum width of a column
-     * @param unit
-     *            the unit of the minimum width, not {@code null}
-     */
-    public void setResponsiveColumns(float minColumnWidth, Unit unit) {
-        setResponsiveColumns(toCssSize(minColumnWidth, unit));
-    }
-
-    /**
-     * Makes the number of columns depend on the width of the layout, like
-     * {@link #setResponsiveColumns(String)}, but never creates more than the
-     * given number of columns.
-     * <p>
-     * For example, {@code setResponsiveColumns("300px", 3)} gives three columns
-     * on a wide screen, two columns when three columns of 300 pixels no longer
-     * fit, and a single column on a phone.
-     *
-     * @param minColumnWidth
-     *            the minimum width of a column as a CSS length, such as
-     *            {@code "200px"} or {@code "15rem"}, not {@code null}
-     * @param maxColumns
-     *            the maximum number of columns, at least {@code 1}
-     * @throws IllegalArgumentException
-     *             if the maximum number of columns is less than {@code 1}
-     */
-    public void setResponsiveColumns(String minColumnWidth, int maxColumns) {
-        Objects.requireNonNull(minColumnWidth,
-                "The minimum column width can not be null");
-        if (maxColumns < 1) {
+    public void setColumns(Integer columns) {
+        if (columns != null && columns < 1) {
             throw new IllegalArgumentException(
-                    "The maximum number of columns must be at least 1");
+                    "The number of columns must be at least 1");
         }
-        // A column that is wider than 1 / (maxColumns + 1) of the layout fits
-        // at most maxColumns times, whatever the gap is.
-        getStyle().set(COLUMNS_PROPERTY,
-                "repeat(auto-fill, minmax(max(min(%s, 100%%), 100%% / %d + 0.1%%), 1fr))"
-                        .formatted(minColumnWidth, maxColumns + 1));
+        this.columns = columns;
+        updateColumns();
     }
 
     /**
-     * Makes the number of columns depend on the width of the layout, like
-     * {@link #setResponsiveColumns(String, int)}.
+     * Gets the minimum width of the columns.
+     * <p>
+     * By default no minimum column width is set.
      *
-     * @param minColumnWidth
-     *            the minimum width of a column
+     * @return the minimum column width, or {@code null} if it is not set
+     */
+    public String getMinimumColumnWidth() {
+        return minimumColumnWidth;
+    }
+
+    /**
+     * Sets the minimum width of the columns. This makes the number of columns
+     * depend on the width of the layout: the layout has as many equally wide
+     * columns as fit when each of them is at least this wide, but not more than
+     * the {@link #setColumns(Integer) number of columns}, if that is set. The
+     * columns grow to share the width that is left over. A layout that is
+     * narrower than the minimum column width has a single column that takes the
+     * full width of the layout.
+     * <p>
+     * For example, a layout with three columns and a minimum column width of
+     * 300 pixels has three columns on a wide screen, two columns when three no
+     * longer fit, and a single column on a phone.
+     * <p>
+     * While a minimum column width is set, all columns are equally wide:
+     * {@link #setColumnWidth(int, String)} and
+     * {@link #setColumnFlexGrow(int, double)} have no effect.
+     * <p>
+     * A component that spans more columns than fit makes the layout wider than
+     * the available space. Use {@link #setColspanFull(Component...)} for
+     * components that should take a full row.
+     *
+     * @param minimumColumnWidth
+     *            the minimum column width as a CSS length, such as
+     *            {@code "200px"} or {@code "15rem"}, or {@code null} to remove
+     *            it
+     */
+    public void setMinimumColumnWidth(String minimumColumnWidth) {
+        this.minimumColumnWidth = minimumColumnWidth;
+        updateColumns();
+    }
+
+    /**
+     * Sets the minimum width of the columns, see
+     * {@link #setMinimumColumnWidth(String)}.
+     *
+     * @param minimumColumnWidth
+     *            the minimum column width
      * @param unit
-     *            the unit of the minimum width, not {@code null}
-     * @param maxColumns
-     *            the maximum number of columns, at least {@code 1}
+     *            the unit of the minimum column width, not {@code null}
+     */
+    public void setMinimumColumnWidth(float minimumColumnWidth, Unit unit) {
+        setMinimumColumnWidth(toCssSize(minimumColumnWidth, unit));
+    }
+
+    /**
+     * Gets the width of the given column, as set with
+     * {@link #setColumnWidth(int, String)}.
+     * <p>
+     * By default a column has no set width.
+     *
+     * @param column
+     *            the index of the column, where {@code 0} is the first column
+     * @return the width of the column, or {@code null} if it has no set width
+     */
+    public String getColumnWidth(int column) {
+        return columnWidths.get(checkIndex(column));
+    }
+
+    /**
+     * Sets the width of the given column. A column with a set width does not
+     * grow or shrink with the layout, so
+     * {@link #setColumnFlexGrow(int, double)} has no effect for it.
+     * <p>
+     * For example, to get a sidebar of 200 pixels and a second column that
+     * takes the rest of the width:
+     *
+     * <pre>
+     * GridLayout layout = new GridLayout(2);
+     * layout.setColumnWidth(0, "200px");
+     * </pre>
+     *
+     * This has no effect for a column that the layout does not have, see
+     * {@link #setColumns(Integer)}, and while a
+     * {@link #setMinimumColumnWidth(String) minimum column width} is set.
+     *
+     * @param column
+     *            the index of the column, where {@code 0} is the first column
+     * @param width
+     *            the width as a CSS length, such as {@code "200px"} or
+     *            {@code "15rem"}, or {@code null} to remove the set width
      * @throws IllegalArgumentException
-     *             if the maximum number of columns is less than {@code 1}
+     *             if the column index is negative
      */
-    public void setResponsiveColumns(float minColumnWidth, Unit unit,
-            int maxColumns) {
-        setResponsiveColumns(toCssSize(minColumnWidth, unit), maxColumns);
+    public void setColumnWidth(int column, String width) {
+        setOrRemove(columnWidths, checkIndex(column), width);
+        updateColumns();
     }
 
     /**
-     * Gets the rows of the layout as a CSS {@code grid-template-rows} value, as
-     * set by {@link #setRows(int)} or {@link #setRows(String...)}.
-     * <p>
-     * By default no rows are set. The layout creates rows as needed and sizes
-     * them according to {@link #getAutoRows()}.
+     * Sets the width of the given column, see
+     * {@link #setColumnWidth(int, String)}.
      *
-     * @return the CSS value that defines the rows, or {@code null} if no rows
-     *         are set
-     */
-    public String getRows() {
-        return getStyle().get(ROWS_PROPERTY);
-    }
-
-    /**
-     * Sets the number of rows. The rows share the height of the layout equally.
-     * If the layout has no height set, all rows are as high as the highest row
-     * needs to be.
-     * <p>
-     * You do not need to set rows to have several rows: the layout creates a
-     * new row whenever the previous one is full. Rows that are needed in
-     * addition to the given number are sized according to
-     * {@link #getAutoRows()}.
-     * <p>
-     * This replaces rows set with {@link #setRows(String...)}.
-     *
-     * @param rows
-     *            the number of rows, at least {@code 1}
+     * @param column
+     *            the index of the column, where {@code 0} is the first column
+     * @param width
+     *            the width
+     * @param unit
+     *            the unit of the width, not {@code null}
      * @throws IllegalArgumentException
-     *             if the number of rows is less than {@code 1}
+     *             if the column index is negative
      */
-    public void setRows(int rows) {
-        getStyle().set(ROWS_PROPERTY, equalTracks(rows, "rows"));
+    public void setColumnWidth(int column, float width, Unit unit) {
+        setColumnWidth(column, toCssSize(width, unit));
     }
 
     /**
-     * Sets the size of each row. A size is any CSS grid track size, such as
-     * {@code "100px"}, {@code "auto"}, {@code "1fr"} or
-     * {@code "minmax(100px, auto)"}, see {@link #setColumns(String...)}. You
-     * can also pass a complete CSS {@code grid-template-rows} value as a single
-     * argument.
+     * Gets the flex grow of the given column.
      * <p>
-     * For example, {@code setRows("auto", "1fr", "auto")} on a layout with a
-     * set height gives a header and a footer row that are as high as their
-     * content, and a row between them that takes the rest of the height.
-     * <p>
-     * You do not need to set rows to have several rows: the layout creates a
-     * new row whenever the previous one is full. Rows that are needed in
-     * addition to the given ones are sized according to {@link #getAutoRows()}.
-     * <p>
-     * This replaces rows set with {@link #setRows(int)}.
+     * The default is {@code 1}.
      *
-     * @param rows
-     *            the sizes of the rows. Pass no sizes or {@code null} to remove
-     *            the rows
+     * @param column
+     *            the index of the column, where {@code 0} is the first column
+     * @return the flex grow of the column
      */
-    public void setRows(String... rows) {
-        setTracks(ROWS_PROPERTY, rows);
+    public double getColumnFlexGrow(int column) {
+        return columnFlexGrows.getOrDefault(checkIndex(column),
+                DEFAULT_COLUMN_FLEX_GROW);
     }
 
     /**
-     * Gets the size of the rows that the layout creates automatically.
+     * Sets the flex grow of the given column. It defines how much of the width
+     * of the layout the column takes, in proportion to the other columns: a
+     * column with a flex grow of {@code 2} is twice as wide as a column with a
+     * flex grow of {@code 1}. Columns with a
+     * {@link #setColumnWidth(int, String) set width} are left out of the
+     * calculation.
      * <p>
-     * By default no size is set, and each such row is as high as its highest
+     * A column with a flex grow of {@code 0} is as wide as its widest
      * component.
+     * <p>
+     * This has no effect for a column that the layout does not have, see
+     * {@link #setColumns(Integer)}, and while a
+     * {@link #setMinimumColumnWidth(String) minimum column width} is set.
      *
-     * @return the size of automatically created rows, or {@code null} if no
-     *         size is set
+     * @param column
+     *            the index of the column, where {@code 0} is the first column
+     * @param flexGrow
+     *            the flex grow, not negative
+     * @throws IllegalArgumentException
+     *             if the column index or the flex grow is negative
      */
-    public String getAutoRows() {
-        return getStyle().get(AUTO_ROWS_PROPERTY);
+    public void setColumnFlexGrow(int column, double flexGrow) {
+        setOrRemove(columnFlexGrows, checkIndex(column),
+                checkFlexGrow(flexGrow) == DEFAULT_COLUMN_FLEX_GROW ? null
+                        : flexGrow);
+        updateColumns();
     }
 
     /**
-     * Sets the size of the rows that the layout creates automatically. These
-     * are all rows that are not defined with {@link #setRows(int)} or
-     * {@link #setRows(String...)}.
+     * Gets the height of the given row, as set with
+     * {@link #setRowHeight(int, String)}.
      * <p>
-     * The size is any CSS grid track size, for example:
-     * <ul>
-     * <li>{@code "150px"}: all rows have the same fixed height
-     * <li>{@code "1fr"}: all rows have the same height, which is the height
-     * that the highest row needs
-     * <li>{@code "minmax(100px, auto)"}: each row is as high as its content,
-     * but at least 100 pixels
-     * </ul>
+     * By default a row has no set height.
      *
-     * @param autoRows
-     *            the size of automatically created rows, or {@code null} to
-     *            make each row as high as its highest component
+     * @param row
+     *            the index of the row, where {@code 0} is the first row
+     * @return the height of the row, or {@code null} if it has no set height
      */
-    public void setAutoRows(String autoRows) {
-        setOrRemove(getStyle(), AUTO_ROWS_PROPERTY, autoRows);
+    public String getRowHeight(int row) {
+        return rowHeights.get(checkIndex(row));
     }
 
     /**
-     * Gets whether components are packed densely.
+     * Sets the height of the given row. A row with a set height does not grow
+     * with its content or with the layout, so
+     * {@link #setRowFlexGrow(int, double)} and
+     * {@link #setMinimumRowHeight(String)} have no effect for it.
+     *
+     * @param row
+     *            the index of the row, where {@code 0} is the first row
+     * @param height
+     *            the height as a CSS length, such as {@code "64px"} or
+     *            {@code "4rem"}, or {@code null} to remove the set height
+     * @throws IllegalArgumentException
+     *             if the row index is negative
+     */
+    public void setRowHeight(int row, String height) {
+        setOrRemove(rowHeights, checkIndex(row), height);
+        updateRows();
+    }
+
+    /**
+     * Sets the height of the given row, see {@link #setRowHeight(int, String)}.
+     *
+     * @param row
+     *            the index of the row, where {@code 0} is the first row
+     * @param height
+     *            the height
+     * @param unit
+     *            the unit of the height, not {@code null}
+     * @throws IllegalArgumentException
+     *             if the row index is negative
+     */
+    public void setRowHeight(int row, float height, Unit unit) {
+        setRowHeight(row, toCssSize(height, unit));
+    }
+
+    /**
+     * Gets the flex grow of the given row.
      * <p>
-     * By default components are not packed densely.
+     * The default is {@code 0}.
+     *
+     * @param row
+     *            the index of the row, where {@code 0} is the first row
+     * @return the flex grow of the row
+     */
+    public double getRowFlexGrow(int row) {
+        return rowFlexGrows.getOrDefault(checkIndex(row),
+                DEFAULT_ROW_FLEX_GROW);
+    }
+
+    /**
+     * Sets the flex grow of the given row. A row with a flex grow of {@code 0}
+     * is as high as its highest component. The other rows share the height of
+     * the layout that is left over, in proportion to their flex grow. This
+     * requires that the layout has a set height.
+     * <p>
+     * For example, to get a header and a footer that are as high as their
+     * content, and a row between them that takes the rest of the height:
+     *
+     * <pre>
+     * GridLayout layout = new GridLayout(header, content, footer);
+     * layout.setHeightFull();
+     * layout.setRowFlexGrow(1, 1);
+     * </pre>
+     *
+     * @param row
+     *            the index of the row, where {@code 0} is the first row
+     * @param flexGrow
+     *            the flex grow, not negative
+     * @throws IllegalArgumentException
+     *             if the row index or the flex grow is negative
+     */
+    public void setRowFlexGrow(int row, double flexGrow) {
+        setOrRemove(rowFlexGrows, checkIndex(row),
+                checkFlexGrow(flexGrow) == DEFAULT_ROW_FLEX_GROW ? null
+                        : flexGrow);
+        updateRows();
+    }
+
+    /**
+     * Gets the minimum height of the rows.
+     * <p>
+     * By default no minimum row height is set.
+     *
+     * @return the minimum row height, or {@code null} if it is not set
+     */
+    public String getMinimumRowHeight() {
+        return minimumRowHeight;
+    }
+
+    /**
+     * Sets the minimum height of the rows. A row is still higher than this if
+     * its content needs more space.
+     * <p>
+     * This has no effect for rows with a {@link #setRowHeight(int, String) set
+     * height} or a {@link #setRowFlexGrow(int, double) flex grow}.
+     *
+     * @param minimumRowHeight
+     *            the minimum row height as a CSS length, such as
+     *            {@code "100px"} or {@code "6rem"}, or {@code null} to remove
+     *            it
+     */
+    public void setMinimumRowHeight(String minimumRowHeight) {
+        this.minimumRowHeight = minimumRowHeight;
+        updateRows();
+    }
+
+    /**
+     * Sets the minimum height of the rows, see
+     * {@link #setMinimumRowHeight(String)}.
+     *
+     * @param minimumRowHeight
+     *            the minimum row height
+     * @param unit
+     *            the unit of the minimum row height, not {@code null}
+     */
+    public void setMinimumRowHeight(float minimumRowHeight, Unit unit) {
+        setMinimumRowHeight(toCssSize(minimumRowHeight, unit));
+    }
+
+    /**
+     * Gets whether the layout is dense.
+     * <p>
+     * By default the layout is not dense.
      *
      * @return {@code true} if components fill empty cells that come before
      *         them, {@code false} if they keep their order
-     * @see #setDensePacking(boolean)
+     * @see #setDenseLayout(boolean)
      */
-    public boolean isDensePacking() {
+    public boolean isDenseLayout() {
         return DENSE.equals(getStyle().get(AUTO_FLOW_PROPERTY));
     }
 
     /**
-     * Sets whether components are packed densely.
+     * Sets whether the layout is dense.
      * <p>
      * When components span several columns or rows, a component may not fit
-     * into the rest of a row, which leaves empty cells. With dense packing,
+     * into the rest of a row, which leaves empty cells. In a dense layout,
      * components that come later fill these cells. This avoids holes in the
      * layout, but components can show up in a different order than they were
      * added in. Keyboard navigation and screen readers still use the order in
      * which the components were added.
      *
-     * @param densePacking
+     * @param denseLayout
      *            {@code true} to let components fill empty cells that come
      *            before them, {@code false} to always keep the order of the
      *            components
      */
-    public void setDensePacking(boolean densePacking) {
-        setOrRemove(getStyle(), AUTO_FLOW_PROPERTY,
-                densePacking ? DENSE : null);
+    public void setDenseLayout(boolean denseLayout) {
+        setOrRemove(getStyle(), AUTO_FLOW_PROPERTY, denseLayout ? DENSE : null);
     }
 
     /**
-     * Gets the gap between the columns and between the rows.
+     * Gets the spacing between the components, as set with
+     * {@link #setSpacing(String)}.
      * <p>
      * The default is {@code "var(--vaadin-gap-s, 8px)"}, which is the same
-     * space that {@link HorizontalLayout} and {@link VerticalLayout} have
-     * between their components by default.
+     * spacing that {@link HorizontalLayout} and {@link VerticalLayout} have by
+     * default.
      *
-     * @return the gap as a CSS value, never {@code null}
+     * @return the spacing, never {@code null}
      */
-    public String getGap() {
-        return getStyle().get(GAP_PROPERTY);
+    public String getSpacing() {
+        return spacing;
     }
 
     /**
-     * Sets the gap between the columns and between the rows. There is no gap
-     * around the outer edges of the layout.
+     * Sets the spacing between the components, which is the space between the
+     * columns and between the rows. There is no spacing around the outer edges
+     * of the layout.
      * <p>
-     * To use different gaps between the rows and between the columns, pass both
-     * values separated by a space, the gap between the rows first:
-     * {@code setGap("2rem 1rem")}.
+     * Use {@link #setColumnSpacing(String)} and {@link #setRowSpacing(String)}
+     * to use a different spacing between the columns or between the rows.
      *
-     * @param gap
-     *            the gap as a CSS length, such as {@code "1rem"} or
-     *            {@code "var(--vaadin-gap-l)"}. Use {@code "0"} for no gap, and
-     *            {@code null} to reset the gap to its default
+     * @param spacing
+     *            the spacing as a CSS length, such as {@code "1rem"} or
+     *            {@code "var(--vaadin-gap-l)"}, or {@code null} to reset it to
+     *            its default
      */
-    public void setGap(String gap) {
-        getStyle().set(GAP_PROPERTY, gap == null ? DEFAULT_GAP : gap);
+    public void setSpacing(String spacing) {
+        this.spacing = spacing == null ? DEFAULT_SPACING : spacing;
+        updateSpacing();
     }
 
     /**
-     * Sets the gap between the columns and between the rows. There is no gap
-     * around the outer edges of the layout.
+     * Sets the spacing between the components, see {@link #setSpacing(String)}.
+     * Use a spacing of {@code 0} to remove the spacing.
      *
-     * @param gap
-     *            the gap
+     * @param spacing
+     *            the spacing
      * @param unit
-     *            the unit of the gap, not {@code null}
+     *            the unit of the spacing, not {@code null}
      */
-    public void setGap(float gap, Unit unit) {
-        setGap(toCssSize(gap, unit));
+    public void setSpacing(float spacing, Unit unit) {
+        setSpacing(toCssSize(spacing, unit));
     }
 
     /**
-     * Gets the vertical alignment that components have inside their cells,
-     * unless they have an individual alignment.
+     * Gets the spacing between the columns, as set with
+     * {@link #setColumnSpacing(String)}.
      * <p>
-     * The default alignment is {@link Alignment#STRETCH}.
+     * By default no column spacing is set, and the columns use the spacing from
+     * {@link #getSpacing()}.
      *
-     * @return the vertical alignment, never {@code null}
+     * @return the column spacing, or {@code null} if it is not set
      */
-    public Alignment getAlignItems() {
-        return Alignment.toAlignment(getStyle().get(ALIGN_ITEMS_PROPERTY),
-                Alignment.STRETCH);
+    public String getColumnSpacing() {
+        return columnSpacing;
     }
 
     /**
-     * Sets the vertical alignment that components have inside their cells. Use
-     * {@link #setAlignSelf(Alignment, HasElement...)} to align individual
-     * components differently.
-     * <p>
-     * With {@link Alignment#STRETCH}, a component without a set height is as
-     * high as its cell. With the other alignments, it is as high as its
-     * content.
+     * Sets the spacing between the columns. This overrides the spacing set with
+     * {@link #setSpacing(String)} for the columns.
      *
-     * @param alignment
-     *            the vertical alignment, or {@code null} to reset it to its
-     *            default
+     * @param columnSpacing
+     *            the column spacing as a CSS length, or {@code null} to use the
+     *            spacing from {@link #getSpacing()}
      */
-    public void setAlignItems(Alignment alignment) {
-        setAlignment(getStyle(), ALIGN_ITEMS_PROPERTY, alignment);
+    public void setColumnSpacing(String columnSpacing) {
+        this.columnSpacing = columnSpacing;
+        updateSpacing();
+    }
+
+    /**
+     * Sets the spacing between the columns, see
+     * {@link #setColumnSpacing(String)}.
+     *
+     * @param columnSpacing
+     *            the column spacing
+     * @param unit
+     *            the unit of the column spacing, not {@code null}
+     */
+    public void setColumnSpacing(float columnSpacing, Unit unit) {
+        setColumnSpacing(toCssSize(columnSpacing, unit));
+    }
+
+    /**
+     * Gets the spacing between the rows, as set with
+     * {@link #setRowSpacing(String)}.
+     * <p>
+     * By default no row spacing is set, and the rows use the spacing from
+     * {@link #getSpacing()}.
+     *
+     * @return the row spacing, or {@code null} if it is not set
+     */
+    public String getRowSpacing() {
+        return rowSpacing;
+    }
+
+    /**
+     * Sets the spacing between the rows. This overrides the spacing set with
+     * {@link #setSpacing(String)} for the rows.
+     *
+     * @param rowSpacing
+     *            the row spacing as a CSS length, or {@code null} to use the
+     *            spacing from {@link #getSpacing()}
+     */
+    public void setRowSpacing(String rowSpacing) {
+        this.rowSpacing = rowSpacing;
+        updateSpacing();
+    }
+
+    /**
+     * Sets the spacing between the rows, see {@link #setRowSpacing(String)}.
+     *
+     * @param rowSpacing
+     *            the row spacing
+     * @param unit
+     *            the unit of the row spacing, not {@code null}
+     */
+    public void setRowSpacing(float rowSpacing, Unit unit) {
+        setRowSpacing(toCssSize(rowSpacing, unit));
     }
 
     /**
@@ -492,75 +642,72 @@ public class GridLayout extends Component
      * <p>
      * The default alignment is {@link Alignment#STRETCH}.
      *
-     * @return the horizontal alignment, never {@code null}
+     * @return the default horizontal alignment, never {@code null}
      */
-    public Alignment getJustifyItems() {
+    public Alignment getDefaultHorizontalComponentAlignment() {
         return Alignment.toAlignment(getStyle().get(JUSTIFY_ITEMS_PROPERTY),
                 Alignment.STRETCH);
     }
 
     /**
      * Sets the horizontal alignment that components have inside their cells.
-     * Use {@link #setJustifySelf(Alignment, HasElement...)} to align individual
-     * components differently.
+     * Use {@link #setHorizontalComponentAlignment(Alignment, Component...)} to
+     * align individual components differently.
      * <p>
      * With {@link Alignment#STRETCH}, a component without a set width is as
      * wide as its cell. With the other alignments, it is as wide as its
      * content.
      *
      * @param alignment
-     *            the horizontal alignment, or {@code null} to reset it to its
-     *            default
+     *            the default horizontal alignment, or {@code null} to reset it
+     *            to its default
      */
-    public void setJustifyItems(Alignment alignment) {
+    public void setDefaultHorizontalComponentAlignment(Alignment alignment) {
         setAlignment(getStyle(), JUSTIFY_ITEMS_PROPERTY, alignment);
     }
 
     /**
-     * Gets the individual vertical alignment of the given component.
+     * Gets the vertical alignment that components have inside their cells,
+     * unless they have an individual alignment.
      * <p>
-     * The default is {@link Alignment#AUTO}, which means that the component
-     * uses the alignment of the layout, see {@link #getAlignItems()}.
+     * The default alignment is {@link Alignment#STRETCH}.
      *
-     * @param component
-     *            the component to get the alignment of, not {@code null}
-     * @return the vertical alignment of the component, never {@code null}
+     * @return the default vertical alignment, never {@code null}
      */
-    public Alignment getAlignSelf(HasElement component) {
-        return Alignment.toAlignment(
-                getItemStyle(component).get(ALIGN_SELF_PROPERTY),
-                Alignment.AUTO);
+    public Alignment getDefaultVerticalComponentAlignment() {
+        return Alignment.toAlignment(getStyle().get(ALIGN_ITEMS_PROPERTY),
+                Alignment.STRETCH);
     }
 
     /**
-     * Sets the vertical alignment of individual components inside their cells.
-     * This overrides the alignment set with {@link #setAlignItems(Alignment)}
-     * for these components.
+     * Sets the vertical alignment that components have inside their cells. Use
+     * {@link #setVerticalComponentAlignment(Alignment, Component...)} to align
+     * individual components differently.
+     * <p>
+     * With {@link Alignment#STRETCH}, a component without a set height is as
+     * high as its cell. With the other alignments, it is as high as its
+     * content.
      *
      * @param alignment
-     *            the vertical alignment, or {@code null} to make the components
-     *            use the alignment of the layout again
-     * @param components
-     *            the components to align
+     *            the default vertical alignment, or {@code null} to reset it to
+     *            its default
      */
-    public void setAlignSelf(Alignment alignment, HasElement... components) {
-        for (HasElement component : components) {
-            setAlignment(getItemStyle(component), ALIGN_SELF_PROPERTY,
-                    alignment);
-        }
+    public void setDefaultVerticalComponentAlignment(Alignment alignment) {
+        setAlignment(getStyle(), ALIGN_ITEMS_PROPERTY, alignment);
     }
 
     /**
      * Gets the individual horizontal alignment of the given component.
      * <p>
      * The default is {@link Alignment#AUTO}, which means that the component
-     * uses the alignment of the layout, see {@link #getJustifyItems()}.
+     * uses the alignment of the layout, see
+     * {@link #getDefaultHorizontalComponentAlignment()}.
      *
      * @param component
      *            the component to get the alignment of, not {@code null}
      * @return the horizontal alignment of the component, never {@code null}
      */
-    public Alignment getJustifySelf(HasElement component) {
+    public Alignment getHorizontalComponentAlignment(Component component) {
         return Alignment.toAlignment(
                 getItemStyle(component).get(JUSTIFY_SELF_PROPERTY),
                 Alignment.AUTO);
@@ -569,7 +716,8 @@ public class GridLayout extends Component
     /**
      * Sets the horizontal alignment of individual components inside their
      * cells. This overrides the alignment set with
-     * {@link #setJustifyItems(Alignment)} for these components.
+     * {@link #setDefaultHorizontalComponentAlignment(Alignment)} for these
+     * components.
      *
      * @param alignment
      *            the horizontal alignment, or {@code null} to make the
@@ -577,62 +725,97 @@ public class GridLayout extends Component
      * @param components
      *            the components to align
      */
-    public void setJustifySelf(Alignment alignment, HasElement... components) {
-        for (HasElement component : components) {
+    public void setHorizontalComponentAlignment(Alignment alignment,
+            Component... components) {
+        for (Component component : components) {
             setAlignment(getItemStyle(component), JUSTIFY_SELF_PROPERTY,
                     alignment);
         }
     }
 
     /**
-     * Gets the number of columns that the given component spans, as set with
-     * {@link #setColspan(int, HasElement...)}.
+     * Gets the individual vertical alignment of the given component.
      * <p>
-     * The default is {@code 1}. This is also the result for a component that
-     * spans all columns, see {@link #isColspanFull(HasElement)}.
+     * The default is {@link Alignment#AUTO}, which means that the component
+     * uses the alignment of the layout, see
+     * {@link #getDefaultVerticalComponentAlignment()}.
      *
      * @param component
-     *            the component to get the column span of, not {@code null}
+     *            the component to get the alignment of, not {@code null}
+     * @return the vertical alignment of the component, never {@code null}
+     */
+    public Alignment getVerticalComponentAlignment(Component component) {
+        return Alignment.toAlignment(
+                getItemStyle(component).get(ALIGN_SELF_PROPERTY),
+                Alignment.AUTO);
+    }
+
+    /**
+     * Sets the vertical alignment of individual components inside their cells.
+     * This overrides the alignment set with
+     * {@link #setDefaultVerticalComponentAlignment(Alignment)} for these
+     * components.
+     *
+     * @param alignment
+     *            the vertical alignment, or {@code null} to make the components
+     *            use the alignment of the layout again
+     * @param components
+     *            the components to align
+     */
+    public void setVerticalComponentAlignment(Alignment alignment,
+            Component... components) {
+        for (Component component : components) {
+            setAlignment(getItemStyle(component), ALIGN_SELF_PROPERTY,
+                    alignment);
+        }
+    }
+
+    /**
+     * Gets the number of columns that the given component spans, as set with
+     * {@link #setColspan(Component, int)}.
+     * <p>
+     * The default is {@code 1}. This is also the result for a component that
+     * spans all columns, see {@link #isColspanFull(Component)}.
+     *
+     * @param component
+     *            the component to get the colspan of, not {@code null}
      * @return the number of columns that the component spans
      */
-    public int getColspan(HasElement component) {
+    public int getColspan(Component component) {
         return getSpan(component, COLUMN_END_PROPERTY);
     }
 
     /**
-     * Sets the number of columns that the given components span.
+     * Sets the number of columns that the given component spans.
      * <p>
-     * If a component spans more columns than the layout has, the layout adds
+     * If the component spans more columns than the layout has, the layout adds
      * columns for it. To make a component take a full row regardless of the
-     * number of columns, use {@link #setColspanFull(HasElement...)} instead.
+     * number of columns, use {@link #setColspanFull(Component...)} instead.
      * <p>
-     * This overrides {@link #setColspanFull(HasElement...)} for these
-     * components.
+     * This overrides {@link #setColspanFull(Component...)} for the component.
      *
+     * @param component
+     *            the component to set the colspan for, not {@code null}
      * @param colspan
      *            the number of columns to span, at least {@code 1}
-     * @param components
-     *            the components to set the column span for
      * @throws IllegalArgumentException
-     *             if the column span is less than {@code 1}
+     *             if the colspan is less than {@code 1}
      */
-    public void setColspan(int colspan, HasElement... components) {
+    public void setColspan(Component component, int colspan) {
         if (colspan < 1) {
             throw new IllegalArgumentException(
-                    "The column span must be at least 1");
+                    "The colspan must be at least 1");
         }
-        for (HasElement component : components) {
-            Style style = getItemStyle(component);
-            if (isColspanFull(component)) {
-                style.remove(COLUMN_START_PROPERTY);
-            }
-            setSpan(style, COLUMN_END_PROPERTY, colspan);
+        Style style = getItemStyle(component);
+        if (isColspanFull(component)) {
+            style.remove(COLUMN_START_PROPERTY);
         }
+        setSpan(style, COLUMN_END_PROPERTY, colspan);
     }
 
     /**
      * Gets whether the given component spans all columns, as set with
-     * {@link #setColspanFull(HasElement...)}.
+     * {@link #setColspanFull(Component...)}.
      * <p>
      * By default a component does not span all columns.
      *
@@ -641,7 +824,7 @@ public class GridLayout extends Component
      * @return {@code true} if the component spans all columns, {@code false}
      *         otherwise
      */
-    public boolean isColspanFull(HasElement component) {
+    public boolean isColspanFull(Component component) {
         return LAST_LINE
                 .equals(getItemStyle(component).get(COLUMN_END_PROPERTY));
     }
@@ -649,18 +832,18 @@ public class GridLayout extends Component
     /**
      * Makes the given components span all columns, so that each of them takes a
      * full row. This also works when the number of columns changes with the
-     * width of the layout, see {@link #setResponsiveColumns(String)}.
+     * width of the layout, see {@link #setMinimumColumnWidth(String)}.
      * <p>
-     * This overrides {@link #setColspan(int, HasElement...)} and
-     * {@link #setColumn(int, HasElement...)} for these components. Calling one
+     * This overrides {@link #setColspan(Component, int)} and
+     * {@link #setColumn(Component, Integer)} for these components. Calling one
      * of those methods afterwards makes the component no longer span all
      * columns.
      *
      * @param components
      *            the components that should span all columns
      */
-    public void setColspanFull(HasElement... components) {
-        for (HasElement component : components) {
+    public void setColspanFull(Component... components) {
+        for (Component component : components) {
             Style style = getItemStyle(component);
             style.set(COLUMN_START_PROPERTY, "1");
             style.set(COLUMN_END_PROPERTY, LAST_LINE);
@@ -673,140 +856,205 @@ public class GridLayout extends Component
      * The default is {@code 1}.
      *
      * @param component
-     *            the component to get the row span of, not {@code null}
+     *            the component to get the rowspan of, not {@code null}
      * @return the number of rows that the component spans
      */
-    public int getRowspan(HasElement component) {
+    public int getRowspan(Component component) {
         return getSpan(component, ROW_END_PROPERTY);
     }
 
     /**
-     * Sets the number of rows that the given components span.
+     * Sets the number of rows that the given component spans.
      *
+     * @param component
+     *            the component to set the rowspan for, not {@code null}
      * @param rowspan
      *            the number of rows to span, at least {@code 1}
-     * @param components
-     *            the components to set the row span for
      * @throws IllegalArgumentException
-     *             if the row span is less than {@code 1}
+     *             if the rowspan is less than {@code 1}
      */
-    public void setRowspan(int rowspan, HasElement... components) {
+    public void setRowspan(Component component, int rowspan) {
         if (rowspan < 1) {
             throw new IllegalArgumentException(
-                    "The row span must be at least 1");
+                    "The rowspan must be at least 1");
         }
-        for (HasElement component : components) {
-            setSpan(getItemStyle(component), ROW_END_PROPERTY, rowspan);
-        }
+        setSpan(getItemStyle(component), ROW_END_PROPERTY, rowspan);
     }
 
     /**
-     * Gets the column that the given component starts in.
+     * Gets the column that the given component starts in, as set with
+     * {@link #setColumn(Component, Integer)}.
      * <p>
-     * The default is {@code 0}, which means that the layout chooses the column.
+     * By default no column is set, and the layout chooses the column.
      *
      * @param component
      *            the component to get the column of, not {@code null}
-     * @return the number of the column, where {@code 1} is the first column, or
-     *         {@code 0} if the layout chooses the column
+     * @return the index of the column, where {@code 0} is the first column, or
+     *         {@code null} if the layout chooses the column
      */
-    public int getColumn(HasElement component) {
-        return getLine(component, COLUMN_START_PROPERTY);
+    public Integer getColumn(Component component) {
+        return getIndex(component, COLUMN_START_PROPERTY);
     }
 
     /**
-     * Sets the column that the given components start in. Use this together
-     * with {@link #setRow(int, HasElement...)} to place a component into a
+     * Sets the column that the given component starts in. Use this together
+     * with {@link #setRow(Component, Integer)} to place a component into a
      * specific cell.
      * <p>
      * A component with a set column and a set row can share its cells with
      * other components. In that case, components that were added later are
      * shown on top.
      * <p>
-     * This overrides {@link #setColspanFull(HasElement...)} for these
-     * components.
+     * This overrides {@link #setColspanFull(Component...)} for the component.
      *
+     * @param component
+     *            the component to set the column for, not {@code null}
      * @param column
-     *            the number of the column, where {@code 1} is the first column,
-     *            or {@code 0} to let the layout choose the column
-     * @param components
-     *            the components to set the column for
+     *            the index of the column, where {@code 0} is the first column,
+     *            or {@code null} to let the layout choose the column
      * @throws IllegalArgumentException
-     *             if the column is negative
+     *             if the column index is negative
      */
-    public void setColumn(int column, HasElement... components) {
-        if (column < 0) {
-            throw new IllegalArgumentException(
-                    "The column can not be negative");
+    public void setColumn(Component component, Integer column) {
+        Style style = getItemStyle(component);
+        if (column != null) {
+            checkIndex(column);
         }
-        for (HasElement component : components) {
-            Style style = getItemStyle(component);
-            if (isColspanFull(component)) {
-                style.remove(COLUMN_END_PROPERTY);
-            }
-            setLine(style, COLUMN_START_PROPERTY, column);
+        if (isColspanFull(component)) {
+            style.remove(COLUMN_END_PROPERTY);
         }
+        setIndex(style, COLUMN_START_PROPERTY, column);
     }
 
     /**
-     * Gets the row that the given component starts in.
+     * Gets the row that the given component starts in, as set with
+     * {@link #setRow(Component, Integer)}.
      * <p>
-     * The default is {@code 0}, which means that the layout chooses the row.
+     * By default no row is set, and the layout chooses the row.
      *
      * @param component
      *            the component to get the row of, not {@code null}
-     * @return the number of the row, where {@code 1} is the first row, or
-     *         {@code 0} if the layout chooses the row
+     * @return the index of the row, where {@code 0} is the first row, or
+     *         {@code null} if the layout chooses the row
      */
-    public int getRow(HasElement component) {
-        return getLine(component, ROW_START_PROPERTY);
+    public Integer getRow(Component component) {
+        return getIndex(component, ROW_START_PROPERTY);
     }
 
     /**
-     * Sets the row that the given components start in. Use this together with
-     * {@link #setColumn(int, HasElement...)} to place a component into a
+     * Sets the row that the given component starts in. Use this together with
+     * {@link #setColumn(Component, Integer)} to place a component into a
      * specific cell.
      * <p>
      * A component with a set column and a set row can share its cells with
      * other components. In that case, components that were added later are
      * shown on top.
      *
+     * @param component
+     *            the component to set the row for, not {@code null}
      * @param row
-     *            the number of the row, where {@code 1} is the first row, or
-     *            {@code 0} to let the layout choose the row
-     * @param components
-     *            the components to set the row for
+     *            the index of the row, where {@code 0} is the first row, or
+     *            {@code null} to let the layout choose the row
      * @throws IllegalArgumentException
-     *             if the row is negative
+     *             if the row index is negative
      */
-    public void setRow(int row, HasElement... components) {
-        if (row < 0) {
-            throw new IllegalArgumentException("The row can not be negative");
+    public void setRow(Component component, Integer row) {
+        Style style = getItemStyle(component);
+        if (row != null) {
+            checkIndex(row);
         }
-        for (HasElement component : components) {
-            setLine(getItemStyle(component), ROW_START_PROPERTY, row);
-        }
+        setIndex(style, ROW_START_PROPERTY, row);
     }
 
-    private void setTracks(String property, String[] tracks) {
-        if (tracks == null || tracks.length == 0) {
-            getStyle().remove(property);
-            return;
-        }
-        for (String track : tracks) {
-            Objects.requireNonNull(track, "A track size can not be null");
-        }
-        getStyle().set(property, String.join(" ", tracks));
+    private void updateColumns() {
+        getStyle().set(COLUMNS_PROPERTY, getColumnsTemplate());
     }
 
-    private static String equalTracks(int count, String name) {
-        if (count < 1) {
+    private String getColumnsTemplate() {
+        if (minimumColumnWidth != null) {
+            String minimum = "min(%s, 100%%)".formatted(minimumColumnWidth);
+            if (columns != null) {
+                // A column that is wider than 1 / (columns + 1) of the layout
+                // fits at most "columns" times, whatever the spacing is.
+                minimum = "max(%s, 100%% / %d + 0.1%%)".formatted(minimum,
+                        columns + 1);
+            }
+            return "repeat(auto-fill, minmax(%s, 1fr))".formatted(minimum);
+        }
+        int count = columns == null ? 1 : columns;
+        boolean equalColumns = true;
+        StringBuilder template = new StringBuilder();
+        for (int column = 0; column < count; column++) {
+            equalColumns &= !columnWidths.containsKey(column)
+                    && !columnFlexGrows.containsKey(column);
+            template.append(column == 0 ? "" : " ")
+                    .append(getTrack(columnWidths.get(column),
+                            getColumnFlexGrow(column), "auto"));
+        }
+        if (!equalColumns) {
+            return template.toString();
+        }
+        // Unlike a plain 1fr, the flexible track keeps the columns equal when
+        // the content of one of them is larger than its share.
+        return columns == null ? null
+                : "repeat(%d, %s)".formatted(count,
+                        FLEXIBLE_TRACK.formatted(1));
+    }
+
+    private void updateRows() {
+        String defaultRow = minimumRowHeight == null ? "auto"
+                : "minmax(%s, auto)".formatted(minimumRowHeight);
+        int count = Math.max(getRowCount(rowHeights),
+                getRowCount(rowFlexGrows));
+        StringBuilder template = new StringBuilder();
+        for (int row = 0; row < count; row++) {
+            template.append(row == 0 ? "" : " ").append(getTrack(
+                    rowHeights.get(row), getRowFlexGrow(row), defaultRow));
+        }
+        getStyle().set(ROWS_PROPERTY, count == 0 ? null : template.toString());
+        getStyle().set(AUTO_ROWS_PROPERTY,
+                minimumRowHeight == null ? null : defaultRow);
+    }
+
+    private void updateSpacing() {
+        getStyle().set(COLUMN_GAP_PROPERTY,
+                columnSpacing == null ? spacing : columnSpacing);
+        getStyle().set(ROW_GAP_PROPERTY,
+                rowSpacing == null ? spacing : rowSpacing);
+    }
+
+    private static int getRowCount(Map<Integer, ?> rowSettings) {
+        return rowSettings.keySet().stream().mapToInt(row -> row + 1).max()
+                .orElse(0);
+    }
+
+    private static String getTrack(String size, double flexGrow,
+            String contentSized) {
+        if (size != null) {
+            return size;
+        }
+        if (flexGrow == 0) {
+            return contentSized;
+        }
+        // Print whole numbers without a decimal point
+        return FLEXIBLE_TRACK.formatted(flexGrow == Math.rint(flexGrow)
+                ? String.valueOf((long) flexGrow)
+                : String.valueOf(flexGrow));
+    }
+
+    private static int checkIndex(int index) {
+        if (index < 0) {
+            throw new IllegalArgumentException("The index can not be negative");
+        }
+        return index;
+    }
+
+    private static double checkFlexGrow(double flexGrow) {
+        if (!(flexGrow >= 0) || Double.isInfinite(flexGrow)) {
             throw new IllegalArgumentException(
-                    "The number of " + name + " must be at least 1");
+                    "The flex grow must be a number that is not negative");
         }
-        // Unlike a plain 1fr, this keeps the tracks equal when the content of
-        // one of them is larger than its share.
-        return "repeat(%d, minmax(0, 1fr))".formatted(count);
+        return flexGrow;
     }
 
     private static String toCssSize(float size, Unit unit) {
@@ -814,9 +1062,18 @@ public class GridLayout extends Component
         return HasSize.getCssSize(size, unit);
     }
 
-    private static Style getItemStyle(HasElement component) {
+    private static Style getItemStyle(Component component) {
         Objects.requireNonNull(component, "The component can not be null");
         return component.getElement().getStyle();
+    }
+
+    private static <T> void setOrRemove(Map<Integer, T> settings, int index,
+            T value) {
+        if (value == null) {
+            settings.remove(index);
+        } else {
+            settings.put(index, value);
+        }
     }
 
     private static void setOrRemove(Style style, String property,
@@ -834,33 +1091,36 @@ public class GridLayout extends Component
                 alignment == null ? null : alignment.getFlexValue());
     }
 
-    private static int getSpan(HasElement component, String property) {
+    private static int getSpan(Component component, String property) {
         String value = getItemStyle(component).get(property);
         if (value == null || !value.startsWith(SPAN_PREFIX)) {
             return 1;
         }
-        return parseInt(value.substring(SPAN_PREFIX.length()), 1);
+        Integer span = parseInt(value.substring(SPAN_PREFIX.length()));
+        return span == null ? 1 : span;
     }
 
     private static void setSpan(Style style, String property, int span) {
         setOrRemove(style, property, span == 1 ? null : SPAN_PREFIX + span);
     }
 
-    private static int getLine(HasElement component, String property) {
-        return parseInt(getItemStyle(component).get(property), 0);
+    private static Integer getIndex(Component component, String property) {
+        // The style holds a grid line number, which starts from 1
+        Integer line = parseInt(getItemStyle(component).get(property));
+        return line == null || line < 1 ? null : Integer.valueOf(line - 1);
     }
 
-    private static void setLine(Style style, String property, int line) {
-        setOrRemove(style, property, line == 0 ? null : String.valueOf(line));
+    private static void setIndex(Style style, String property, Integer index) {
+        setOrRemove(style, property,
+                index == null ? null : String.valueOf(index + 1));
     }
 
-    private static int parseInt(String value, int defaultValue) {
+    private static Integer parseInt(String value) {
         try {
-            return value == null ? defaultValue
-                    : Integer.parseInt(value.trim());
+            return value == null ? null : Integer.valueOf(value.trim());
         } catch (NumberFormatException e) {
             // The style was set to something else through the Style API
-            return defaultValue;
+            return null;
         }
     }
 }
