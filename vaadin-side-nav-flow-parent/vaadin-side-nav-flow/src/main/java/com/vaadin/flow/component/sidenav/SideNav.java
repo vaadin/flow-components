@@ -183,6 +183,43 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
     }
 
     /**
+     * Gets the display mode of the root items.
+     *
+     * @return the display mode, or {@code null} if not set
+     * @see #setMode(SideNavMode)
+     * @since 25.5
+     */
+    public SideNavMode getMode() {
+        return SideNavMode.fromValue(getElement().getProperty("mode"));
+    }
+
+    /**
+     * Sets the display mode of the root items, for example
+     * {@link SideNavMode#ICON_ONLY} to only show their icons. Use
+     * {@link SideNavItem#setPrefixComponent(Component)} to set the icon of an
+     * item. Root items without a prefix component are not affected by the mode.
+     * <p>
+     * When a mode is set, the root items show their child items in a popover,
+     * and the label of the side navigation menu is hidden. If the menu is
+     * collapsible, its toggle button stays visible.
+     * <p>
+     * The default is {@code null}, which makes the root items show the prefix,
+     * the label and the suffix.
+     *
+     * @param mode
+     *            the display mode to set, or {@code null} to restore the
+     *            default
+     * @since 25.5
+     */
+    public void setMode(SideNavMode mode) {
+        if (mode == null) {
+            getElement().removeProperty("mode");
+        } else {
+            getElement().setProperty("mode", mode.getValue());
+        }
+    }
+
+    /**
      * Gets the internationalization object previously set for this component.
      * <p>
      * NOTE: Updating the instance that is returned from this method will not
