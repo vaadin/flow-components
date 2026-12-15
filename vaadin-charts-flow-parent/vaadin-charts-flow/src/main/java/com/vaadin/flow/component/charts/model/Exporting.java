@@ -139,6 +139,7 @@ public class Exporting extends AbstractConfigurationObject {
 
     /**
      * @see #setErrorFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getErrorFunction() {
         return error;

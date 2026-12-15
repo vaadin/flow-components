@@ -218,8 +218,8 @@ import tools.jackson.databind.node.ObjectNode;
  * @since 1.0
  */
 @Tag("vaadin-grid")
-@NpmPackage(value = "@vaadin/grid", version = "25.4.0-rc1")
-@NpmPackage(value = "@vaadin/tooltip", version = "25.4.0-rc1")
+@NpmPackage(value = "@vaadin/grid", version = "25.4.0")
+@NpmPackage(value = "@vaadin/tooltip", version = "25.4.0")
 @JsModule("@vaadin/grid/src/vaadin-grid.js")
 @JsModule("@vaadin/grid/src/vaadin-grid-column.js")
 @JsModule("@vaadin/grid/src/vaadin-grid-sorter.js")
@@ -2143,7 +2143,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * <p>
      * See implementations of the {@link Renderer} interface for built-in
      * renderer options with type safe APIs. For a renderer using template
-     * binding, use {@link LitRenderer#of(String)}.
+     * binding, use {@link LitRenderer#of(String)} or
+     * {@link LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)}.
      * <p>
      * <em>NOTE:</em> You can add component columns easily using the
      * {@link #addComponentColumn(ValueProvider)}, but using
@@ -2168,6 +2169,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      *
      * @see #getDefaultColumnFactory()
      * @see LitRenderer#of(String)
+     * @see LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)
      * @see #addComponentColumn(ValueProvider)
      * @see #removeColumn(Column)
      * @see #addColumn(Renderer, BiFunction)
@@ -2185,7 +2187,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * <p>
      * See implementations of the {@link Renderer} interface for built-in
      * renderer options with type safe APIs. For a renderer using template
-     * binding, use {@link LitRenderer#of(String)}.
+     * binding, use {@link LitRenderer#of(String)} or
+     * {@link LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)}.
      * <p>
      * <em>NOTE:</em> You can add component columns easily using the
      * {@link #addComponentColumn(ValueProvider)}, but using
@@ -2202,6 +2205,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      *
      * @see #addColumn(Renderer)
      * @see LitRenderer#of(String)
+     * @see LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)
      * @see #addComponentColumn(ValueProvider)
      * @see #removeColumn(Column)
      * @since 3.0

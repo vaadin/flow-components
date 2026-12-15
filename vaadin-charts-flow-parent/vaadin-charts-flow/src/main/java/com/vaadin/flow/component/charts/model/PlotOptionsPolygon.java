@@ -630,6 +630,7 @@ public class PlotOptionsPolygon extends AbstractPlotOptions {
 
     /**
      * @see #setPointDescriptionFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointDescriptionFormatterFunction() {
         return pointDescriptionFormatter;

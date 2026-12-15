@@ -233,7 +233,7 @@ import tools.jackson.databind.JsonNode;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public class LangChain4jLlmProvider implements LlmProvider {
 
@@ -363,7 +363,6 @@ public class LangChain4jLlmProvider implements LlmProvider {
      *            the customizer of the AI service builder, not {@code null}
      * @throws NullPointerException
      *             if chatModel or customizer is {@code null}
-     * @since 25.4
      */
     public LangChain4jLlmProvider(StreamingChatModel chatModel,
             Consumer<AiServices<?>> customizer) {
@@ -394,7 +393,6 @@ public class LangChain4jLlmProvider implements LlmProvider {
      *            the customizer of the AI service builder, not {@code null}
      * @throws NullPointerException
      *             if chatModel or customizer is {@code null}
-     * @since 25.4
      */
     public LangChain4jLlmProvider(ChatModel chatModel,
             Consumer<AiServices<?>> customizer) {
@@ -448,17 +446,32 @@ public class LangChain4jLlmProvider implements LlmProvider {
     }
 
     private TurnScopedChatMemory createChatMemory() {
-        // The service reads the memory before it adds the user message of
-        // the turn, so a request carries the window plus that message. The
-        // window is sized one short to keep a request within MAX_MESSAGES.
         // A system message set in the customizer is stored in the memory;
         // kept first, it stays ahead of a conversation that setHistory
         // restored.
         var durable = MessageWindowChatMemory.builder()
-                .maxMessages(MAX_MESSAGES - 1)
+                .dynamicMaxMessages(id -> getMaxMessages())
                 .alwaysKeepSystemMessageFirst(true).build();
         return new TurnScopedChatMemory(durable, this::getTurnMessages,
                 this::withTurnAttachments);
+    }
+
+    /**
+     * Returns the size of the window of the provider's chat memory:
+     * {@code MAX_MESSAGES}, or one less while the turn running on the current
+     * thread has not stored its user message. The service reads the memory for
+     * the first request of a turn before it stores the user message, and again
+     * for each tool round after it. With the window one short until then, a
+     * request stays within {@code MAX_MESSAGES}, and storing the user message
+     * evicts nothing, so the tool rounds start with the same messages as the
+     * first request, which the LLM provider may have cached. A system message
+     * that the service stores before that first read is stored within the
+     * shorter window too, so it does not take the place of the user message.
+     */
+    private int getMaxMessages() {
+        var turn = turnOnThread.get();
+        return turn != null && !turn.userMessageStored ? MAX_MESSAGES - 1
+                : MAX_MESSAGES;
     }
 
     /**

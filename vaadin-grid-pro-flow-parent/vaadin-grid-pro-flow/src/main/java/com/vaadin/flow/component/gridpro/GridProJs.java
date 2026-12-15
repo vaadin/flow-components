@@ -12,6 +12,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link GridPro} and its edit columns run in the browser,
@@ -56,8 +57,8 @@ interface GridProJs extends JsInvokers {
      *            the grid element
      */
     @JsExpression("window.Vaadin.Flow.gridProConnector.handleCustomEditorValueUpdate($0, $1, $2)")
-    void handleCustomEditorValueUpdate(Element editor, String itemKey,
-            Element grid);
+    void handleCustomEditorValueUpdate(@OptionalElement Element editor,
+            String itemKey, Element grid);
 
     /**
      * Patches the edit mode renderer of a column. Called on the page rather
@@ -81,5 +82,5 @@ interface GridProJs extends JsInvokers {
      *            the element of the editor component
      */
     @JsExpression("window.Vaadin.Flow.gridProConnector.setEditModeRenderer($0, $1)")
-    void setEditModeRenderer(Element column, Element editor);
+    void setEditModeRenderer(Element column, @OptionalElement Element editor);
 }

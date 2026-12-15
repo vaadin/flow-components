@@ -127,25 +127,6 @@
                     </archive>
                 </configuration>
             </plugin>
-            <plugin>
-                <groupId>org.apache.karaf.tooling</groupId>
-                <artifactId>karaf-maven-plugin</artifactId>
-                <version>${karaf-maven-plugin.version}</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <enableGeneration>true</enableGeneration>
-                    <includeProjectArtifact>true</includeProjectArtifact>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>generate-features-file</id>
-                        <goals>
-                            <goal>features-generate-descriptor</goal>
-                        </goals>
-                        <phase>generate-resources</phase>
-                    </execution>
-                </executions>
-            </plugin>
         </plugins>
     </build>
     <profiles>

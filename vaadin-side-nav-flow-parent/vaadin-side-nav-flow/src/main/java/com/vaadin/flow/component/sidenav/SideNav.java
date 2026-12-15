@@ -41,7 +41,7 @@ import com.vaadin.flow.internal.JacksonUtils;
  * @since 24.1
  */
 @Tag("vaadin-side-nav")
-@NpmPackage(value = "@vaadin/side-nav", version = "25.4.0-rc1")
+@NpmPackage(value = "@vaadin/side-nav", version = "25.4.0")
 @JsModule("@vaadin/side-nav/src/vaadin-side-nav.js")
 public class SideNav extends Component implements HasSideNavItems, HasSize,
         HasStyle, HasThemeVariant<SideNavVariant> {
@@ -54,6 +54,8 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      * Creates a new menu without any label.
      */
     public SideNav() {
+        // Workaround for: https://github.com/vaadin/flow/issues/3496
+        setExpanded(true);
     }
 
     /**
@@ -63,6 +65,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      *            the label to use
      */
     public SideNav(String label) {
+        this();
         setLabel(label);
     }
 

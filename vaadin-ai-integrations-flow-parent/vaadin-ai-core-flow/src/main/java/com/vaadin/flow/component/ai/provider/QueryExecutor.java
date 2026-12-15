@@ -113,7 +113,7 @@ import com.vaadin.flow.data.provider.SortDirection;
  * </pre>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public interface QueryExecutor extends Serializable {
 
@@ -189,7 +189,6 @@ public interface QueryExecutor extends Serializable {
      *             is reported to it as a generic error, only when the page is
      *             requested during a tool call. An exception thrown while a
      *             component loads rows later is not reported to the LLM.
-     * @since 25.4
      */
     default List<Map<String, Object>> executeQuery(String query,
             QueryPage page) {
@@ -236,7 +235,6 @@ public interface QueryExecutor extends Serializable {
      *             is reported to it as a generic error, only when the count is
      *             requested during a tool call. An exception thrown while a
      *             component loads rows later is not reported to the LLM.
-     * @since 25.4
      */
     default int count(String query) {
         Objects.requireNonNull(query, "query must not be null");

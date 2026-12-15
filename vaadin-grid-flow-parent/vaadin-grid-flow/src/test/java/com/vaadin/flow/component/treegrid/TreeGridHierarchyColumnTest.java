@@ -28,6 +28,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.provider.hierarchy.TreeData;
 import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
 import com.vaadin.flow.js.JsCall;
+import com.vaadin.flow.server.ContentSecurityPolicyMode;
 import com.vaadin.tests.MockUIExtension;
 
 class TreeGridHierarchyColumnTest {
@@ -62,16 +63,40 @@ class TreeGridHierarchyColumnTest {
         assertRendersWithDeclaredTemplate(column);
     }
 
+    @Test
+    void subclassOverridingTemplateExpression_rendersWithStringTemplate() {
+        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.OFF);
+        Column<String> column = treeGrid.addColumn(
+                new HierarchyColumnComponentRenderer<Span, String>(Span::new,
+                        treeGrid) {
+                    @Override
+                    protected String getTemplateExpression() {
+                        return "<b>" + super.getTemplateExpression() + "</b>";
+                    }
+                });
+        ui.add(treeGrid);
+
+        List<String> calls = getRendererCalls(column);
+        Assertions.assertTrue(calls.contains("setLitRenderer"),
+                "The column should render with a string template: " + calls);
+        Assertions.assertFalse(calls.contains("setCompiledLitRenderer"),
+                "The column should not render with a declared template: "
+                        + calls);
+    }
+
     private void assertRendersWithDeclaredTemplate(Column<String> column) {
-        List<String> calls = ui.dumpPendingJavaScriptInvocations().stream()
-                .filter(pending -> pending.getOwner() == column.getElement()
-                        .getNode())
-                .map(pending -> pending.getInvocation().getJsCall())
-                .filter(Objects::nonNull).map(JsCall::methodName).toList();
+        List<String> calls = getRendererCalls(column);
         Assertions.assertTrue(calls.contains("setCompiledLitRenderer"),
                 "The column should render with a declared template: " + calls);
         Assertions.assertFalse(calls.contains("setLitRenderer"),
                 "The column should not render with a string template: "
                         + calls);
+    }
+
+    private List<String> getRendererCalls(Column<String> column) {
+        return ui.dumpPendingJavaScriptInvocations().stream().filter(
+                pending -> pending.getOwner() == column.getElement().getNode())
+                .map(pending -> pending.getInvocation().getJsCall())
+                .filter(Objects::nonNull).map(JsCall::methodName).toList();
     }
 }

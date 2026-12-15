@@ -41,6 +41,7 @@ import com.vaadin.flow.component.charts.model.PlotOptionsSpline;
 import com.vaadin.flow.component.charts.model.Stacking;
 import com.vaadin.flow.component.charts.util.ChartSerialization;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.JsonNode;
@@ -75,6 +76,17 @@ class ChartAiControllerTest {
         void nullQueryExecutor_throws() {
             Assertions.assertThrows(NullPointerException.class,
                     () -> new ChartAiController(chart, null));
+        }
+
+        @Test
+        void reportsUsage() {
+            UsageStatistics.removeEntry("flow-components/ChartAiController");
+
+            new ChartAiController(chart, queryExecutor);
+
+            Assertions.assertTrue(UsageStatistics.getEntries()
+                    .anyMatch(entry -> entry.getName()
+                            .equals("flow-components/ChartAiController")));
         }
     }
 
@@ -457,6 +469,31 @@ class ChartAiControllerTest {
 
     @Nested
     class ChartStateContent {
+
+        @Test
+        void newChart_hasOnlyTheChartId() {
+            var state = JacksonUtils.readTree(chartState());
+
+            Assertions.assertEquals("chart", state.path("chartId").asString(),
+                    state.toString());
+            Assertions.assertEquals(1, state.size(), state.toString());
+        }
+
+        @Test
+        void configurationOfRunningTurn_isNotInState() {
+            queryExecutor.results = List
+                    .of(Map.of("category", "A", "value", 10));
+            completeTurn("{\"chart\": {\"type\": \"column\"},"
+                    + " \"title\": {\"text\": \"Applied\"}}");
+
+            findTool(controller.getTools(), "update_chart_configuration")
+                    .execute(json("{\"configuration\": {\"title\":"
+                            + " {\"text\": \"Pending\"}}}"));
+
+            var state = chartState();
+            Assertions.assertTrue(state.contains("Applied"), state);
+            Assertions.assertFalse(state.contains("Pending"), state);
+        }
 
         @Test
         void excludesCategoriesFromQueryResults() {

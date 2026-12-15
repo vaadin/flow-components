@@ -904,6 +904,7 @@ public class PlotOptionsWaterfall extends ColumnOptions {
 
     /**
      * @see #setPointDescriptionFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointDescriptionFormatterFunction() {
         return pointDescriptionFormatter;

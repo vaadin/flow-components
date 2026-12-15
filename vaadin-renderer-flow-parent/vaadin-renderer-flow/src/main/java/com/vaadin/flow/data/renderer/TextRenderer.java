@@ -34,6 +34,8 @@ import com.vaadin.flow.function.ValueProvider;
  */
 public class TextRenderer<ITEM> extends BasicRenderer<ITEM, ITEM> {
 
+    private static final String TEMPLATE_EXPRESSION = "<span>${item.label}</span>";
+
     private static class TextRendererComponent extends Component {
 
         TextRendererComponent(Element element) {
@@ -96,11 +98,12 @@ public class TextRenderer<ITEM> extends BasicRenderer<ITEM, ITEM> {
 
     @Override
     protected String getTemplateExpression() {
-        return "<span>${item.label}</span>";
+        return TEMPLATE_EXPRESSION;
     }
 
     @Override
     protected CompiledLitTemplate getTemplate() {
-        return builtInTemplates().textRenderer();
+        return builtInTemplateUnlessOverridden(TEMPLATE_EXPRESSION,
+                builtInTemplates().textRenderer());
     }
 }

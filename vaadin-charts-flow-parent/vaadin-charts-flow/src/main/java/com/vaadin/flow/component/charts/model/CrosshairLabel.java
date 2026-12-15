@@ -171,6 +171,7 @@ public class CrosshairLabel extends AbstractConfigurationObject {
 
     /**
      * @see #setFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getFormatterFunction() {
         return formatter;

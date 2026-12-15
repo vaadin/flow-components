@@ -75,7 +75,7 @@
     </scm>
     <properties>
         <flow.version>25.5.client-actions-for-client-rendered-templates-SNAPSHOT</flow.version>
-        <testbench.version>25.4.0-rc1</testbench.version>
+        <testbench.version>25.4.0</testbench.version>
         <license-checker.version>3.1.6</license-checker.version>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -84,7 +84,6 @@
         <jetty.http.port>8080</jetty.http.port>
         <jetty.stop.port>9999</jetty.stop.port>
         <jetty.scan>0</jetty.scan>
-        <karaf-maven-plugin.version>4.4.13</karaf-maven-plugin.version>
         <maven.surefire.plugin.version>3.6.1</maven.surefire.plugin.version>
         <maven.failsafe.plugin.version>3.5.6</maven.failsafe.plugin.version>
         <maven.resources.plugin.version>3.5.0</maven.resources.plugin.version>
@@ -370,7 +369,7 @@
                           // names are wrong too, so the build fails
                           -fixupmessages: "Unused Export-Package instructions";is:=error
 
-                          Import-Package: *
+                          Import-Package: org.springframework.*;resolution:=optional,com.vaadin.flow.spring.*;resolution:=optional,*
                           Export-Package: ${join;${exportPackage};${osgi.export.package.additional}}
                           Bundle-License: ${osgi.bundle.license}
 
@@ -460,7 +459,7 @@
                 <!-- Reports calls of forbidden APIs in the compiled classes,
                      run by scripts/checkstyle.sh. The main classes are checked
                      against the signatures in forbidden-apis/, the test
-                     classes only against ui-set-current.txt. -->
+                     classes only against set-current.txt. -->
                 <plugin>
                     <groupId>de.thetaphi</groupId>
                     <artifactId>forbiddenapis</artifactId>
@@ -478,7 +477,7 @@
                             </goals>
                             <configuration>
                                 <signaturesFiles>
-                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/ui-set-current.txt</signaturesFile>
+                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/set-current.txt</signaturesFile>
                                     <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/csp-${csp.mode}.txt</signaturesFile>
                                 </signaturesFiles>
                             </configuration>
@@ -490,7 +489,7 @@
                             </goals>
                             <configuration>
                                 <signaturesFiles>
-                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/ui-set-current.txt</signaturesFile>
+                                    <signaturesFile>${maven.multiModuleProjectDirectory}/forbidden-apis/set-current.txt</signaturesFile>
                                 </signaturesFiles>
                             </configuration>
                         </execution>
@@ -557,7 +556,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>properties-maven-plugin</artifactId>
-                    <version>1.4.0</version>
+                    <version>1.5.0</version>
                     <executions>
                         <execution>
                             <goals>

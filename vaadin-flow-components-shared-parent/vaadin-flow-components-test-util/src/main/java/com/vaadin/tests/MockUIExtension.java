@@ -44,7 +44,15 @@ import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.startup.ApplicationConfiguration;
 
 /**
- * JUnit extension to set up a UI and VaadinSession for testing.
+ * JUnit extension to set up a UI, VaadinSession and VaadinService for testing.
+ * <p>
+ * The UI, session and service are set as the current instances, so
+ * {@link UI#getCurrent()}, {@link VaadinSession#getCurrent()} and
+ * {@link VaadinService#getCurrent()} return them. The session is a Mockito spy
+ * and the service a Mockito mock, so a test can stub them, see
+ * {@link #getSession()} and {@link #getService()}. The deployment configuration
+ * of the service reports production mode, so that the license checks of
+ * components do not run.
  * <p>
  * Usage:
  *
@@ -74,7 +82,6 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
     private VaadinSession session;
     private VaadinService service;
     private VaadinContext vaadinContext;
-    private boolean serviceSetAsCurrent;
 
     @Override
     public void beforeEach(ExtensionContext context) {
@@ -96,7 +103,7 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
         service = Mockito.mock(VaadinService.class);
         DeploymentConfiguration deploymentConfig = Mockito
                 .mock(DeploymentConfiguration.class);
-        Mockito.when(deploymentConfig.isProductionMode()).thenReturn(false);
+        Mockito.when(deploymentConfig.isProductionMode()).thenReturn(true);
         Mockito.when(service.getDeploymentConfiguration())
                 .thenReturn(deploymentConfig);
         vaadinContext = Mockito.mock(VaadinContext.class);
@@ -135,6 +142,7 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
 
         UI.setCurrent(ui);
         VaadinSession.setCurrent(session);
+        VaadinService.setCurrent(service);
 
         if ("strict".equalsIgnoreCase(System.getProperty(CSP_MODE_PROPERTY))) {
             setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
@@ -151,24 +159,19 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
         removeAll();
         UI.setCurrent(null);
         VaadinSession.setCurrent(null);
-        if (serviceSetAsCurrent) {
-            VaadinService.setCurrent(null);
-            serviceSetAsCurrent = false;
-        }
+        VaadinService.setCurrent(null);
     }
 
     /**
      * Sets the Content Security Policy mode that the mocked
-     * {@link VaadinService} reports, and makes it the current service, which is
-     * where the mode is read from.
+     * {@link VaadinService} reports.
      * <p>
      * With {@link ContentSecurityPolicyMode#STRICT}, every API that sends
      * JavaScript to the browser as a string, such as
      * {@link Element#executeJs(String, Object...)}, throws a
      * {@link com.vaadin.flow.server.ContentSecurityPolicyViolationException}. A
      * test can use this to check that a component only runs declared
-     * JavaScript, see {@link Element#executeJs(Class)}. The current service is
-     * cleared again when the UI is torn down.
+     * JavaScript, see {@link Element#executeJs(Class)}.
      *
      * @param mode
      *            the mode to use, not {@code null}
@@ -177,8 +180,6 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
         Objects.requireNonNull(mode, "CSP mode cannot be null");
         Mockito.when(service.getDeploymentConfiguration()
                 .getContentSecurityPolicyMode()).thenReturn(mode);
-        VaadinService.setCurrent(service);
-        serviceSetAsCurrent = true;
     }
 
     /**
@@ -218,7 +219,8 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
     }
 
     /**
-     * Get the VaadinService instance that is set up by this extension.
+     * Get the VaadinService instance that is set up by this extension. It is
+     * also the current service, see {@link VaadinService#getCurrent()}.
      * <p>
      * Note that this returns a Mockito mock, so it supports stubbing and
      * verification.

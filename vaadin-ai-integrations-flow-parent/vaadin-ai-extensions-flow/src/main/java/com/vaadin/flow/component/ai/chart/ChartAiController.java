@@ -35,6 +35,7 @@ import com.vaadin.flow.component.charts.model.Series;
 import com.vaadin.flow.component.charts.model.TreeSeries;
 import com.vaadin.flow.component.charts.util.ChartSerialization;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.shared.Registration;
 
 import tools.jackson.databind.JsonNode;
@@ -118,7 +119,7 @@ import tools.jackson.databind.JsonNode;
  * @see ChartRenderer
  * @see ChartState
  * @see DataConverter
- * @since 25.3
+ * @since 25.4
  */
 public class ChartAiController implements AiController {
 
@@ -182,6 +183,7 @@ public class ChartAiController implements AiController {
      */
     public ChartAiController(Chart chart, QueryExecutor queryExecutor) {
         AiExtensionsLicense.check();
+        UsageStatistics.markAsUsed("flow-components/ChartAiController", null);
         this.chart = Objects.requireNonNull(chart, "Chart cannot be null");
         this.queryExecutor = Objects.requireNonNull(queryExecutor,
                 "Query executor cannot be null");

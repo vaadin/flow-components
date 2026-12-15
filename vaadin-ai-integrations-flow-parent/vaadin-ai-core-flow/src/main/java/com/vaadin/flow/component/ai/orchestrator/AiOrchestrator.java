@@ -59,6 +59,7 @@ import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.UploadHelper;
 import com.vaadin.flow.component.upload.UploadManager;
 import com.vaadin.flow.function.SerializableSupplier;
+import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.server.Command;
 import com.vaadin.flow.server.streams.UploadHandler;
 
@@ -131,7 +132,7 @@ import tools.jackson.databind.json.JsonMapper;
  * </p>
  *
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public class AiOrchestrator implements Serializable {
 
@@ -233,6 +234,7 @@ public class AiOrchestrator implements Serializable {
         Objects.requireNonNull(provider, "Provider cannot be null");
         this.provider = provider;
         this.systemPrompt = systemPrompt;
+        UsageStatistics.markAsUsed("flow-components/AiOrchestrator", null);
     }
 
     /**
@@ -1576,7 +1578,6 @@ public class AiOrchestrator implements Serializable {
          * @param i18n
          *            the texts to use, not {@code null}
          * @return this builder
-         * @since 25.4
          */
         public Builder withI18n(AiOrchestratorI18n i18n) {
             Objects.requireNonNull(i18n,

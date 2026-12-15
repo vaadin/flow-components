@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
 import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.router.Route;
@@ -42,6 +43,9 @@ public class MenuBarDownloadHandlerPage extends Div {
         MenuItem parent = menuBar.addItem("Sub menu");
         MenuItem subDownload = parent.getSubMenu().addItem("Sub download");
         subDownload.setDownloadHandler(createDownloadHandler());
+
+        menuBar.addItem("New tab", createDownloadHandler(),
+                DownloadTarget.NEW_TAB);
 
         add(menuBar);
     }

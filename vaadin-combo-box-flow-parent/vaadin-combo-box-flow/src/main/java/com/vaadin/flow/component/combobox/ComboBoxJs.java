@@ -19,6 +19,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 
 /**
  * The JavaScript that {@link ComboBox} and {@link MultiSelectComboBox} run in
@@ -47,8 +48,11 @@ interface ComboBoxJs extends JsInvokers {
      */
     // Optional chaining is needed because on the first attach this
     // JavaScript is called before initializing the connector.
+    // Not held for the element, so that the reset is queued before the new
+    // items of the same round trip, which it would otherwise clear. It
+    // carries no component data.
     @JsExpression("$0.$connector?.reset()")
-    void resetConnector(Element comboBox);
+    void resetConnector(@OptionalElement Element comboBox);
 
     /**
      * Sets the value of the input element.

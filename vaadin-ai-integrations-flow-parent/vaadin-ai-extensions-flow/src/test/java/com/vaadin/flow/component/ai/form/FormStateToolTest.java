@@ -961,6 +961,28 @@ class FormStateToolTest {
     }
 
     @Test
+    void getFormStateQueryOptionsExplicitLabelerAlsoDrivesValueRendering() {
+        // Same as for fixed options: with options from a query, the current
+        // value must render through the explicit ValueOptions labeler the
+        // LLM sees in query_field_options.
+        var alpha = new Project("P-1", "Alpha");
+        var combo = new SingleSelectField<Project>();
+        combo.setItemLabelGenerator(Project::name);
+        combo.setValue(alpha);
+        var controller = new FormAiController(new Div(combo));
+        controller.fieldValueOptions(ValueOptions.forField(combo)
+                .options((filter, limit) -> List.of(alpha))
+                .itemLabelGenerator(Project::code));
+
+        var f = formStateFields(controller).get(0);
+
+        Assertions.assertEquals("P-1", f.path("value").asString(),
+                "Current value must render through the explicit ValueOptions "
+                        + "labeler, not the field's UI labeler, got: "
+                        + f.path("value"));
+    }
+
+    @Test
     void getFormStateValueOptionsExplicitLabelerThrowingFallsBackToToString() {
         // A throwing item-label generator must not collapse the
         // get_form_state call; the controller catches the throw and falls

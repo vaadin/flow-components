@@ -91,7 +91,7 @@ public class TabSheetElement extends TestBenchElement {
      *             if no content is visible (no selection)
      */
     public TestBenchElement getContent() throws NoSuchElementException {
-        return findElement(By.cssSelector("[tab]:not([hidden])"));
+        return findElement(By.cssSelector(":scope > [tab]:not([hidden])"));
     }
 
     /**
