@@ -81,7 +81,6 @@ export interface FlowGridInternals {
   _previousSorters: GridSorterDefinition[];
   _shouldLoadAllRenderedRowsAfterPageLoad: boolean;
   _sorters: GridSorter[];
-  __a11yUpdateRowSelected(row: HTMLElement, selected: boolean): void;
   __pendingScrollToIndexes?: number[];
   __scrollToPendingIndexes(): void;
   __applySorters(...args: unknown[]): void;

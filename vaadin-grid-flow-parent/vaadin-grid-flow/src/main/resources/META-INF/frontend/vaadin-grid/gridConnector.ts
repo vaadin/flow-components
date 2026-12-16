@@ -460,15 +460,7 @@ export class GridConnector {
       }
 
       Object.getPrototypeOf(grid).__renderBodyRow.call(grid, row, options);
-    };
-
-    grid.__a11yUpdateRowSelected = (row, selected) => {
-      if (this.#selectionMode === 'NONE') {
-        [row, ...row.children].forEach((el) => el.removeAttribute('aria-selected'));
-        return;
-      }
-
-      Object.getPrototypeOf(grid).__a11yUpdateRowSelected.call(grid, row, selected);
+      this.#updateAriaSelected(row);
     };
 
     // This method is overridden to prevent the grid web component from
@@ -720,6 +712,16 @@ export class GridConnector {
 
     const multiSelectable = { SINGLE: 'false', MULTI: 'true', NONE: null }[this.#selectionMode];
     setOrRemoveAttribute(this.#grid.$.table, 'aria-multiselectable', multiSelectable);
+  }
+
+  /*
+   * Manage aria-selected attribute depending on the selection mode.
+   * The row template skips setting the attribute while the selected state
+   * is unchanged, so it has to be restored after leaving the NONE mode.
+   */
+  #updateAriaSelected(row: HTMLElement): void {
+    const selected = this.#selectionMode === 'NONE' ? null : String(row.hasAttribute('selected'));
+    [row, ...row.children].forEach((el) => setOrRemoveAttribute(el as HTMLElement, 'aria-selected', selected));
   }
 
   #preventRowUpdates(callback: () => void): void {

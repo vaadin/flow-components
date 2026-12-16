@@ -73,6 +73,28 @@ describe('grid connector - aria attributes', () => {
       expect(cell.getAttribute('aria-selected')).to.be.null;
     });
 
+    it('should restore aria-selected on rows and cells when leaving none selection mode', async () => {
+      const items = [
+        { key: '0', name: 'foo' },
+        { key: '1', name: 'bar' }
+      ];
+      grid.$connector.setSelectionMode('NONE');
+      setRootItems(grid.$connector, items);
+      await nextFrame();
+
+      const cell = getBodyCell(grid, 0, 0)!;
+      const row = cell.parentElement!;
+      expect(row.getAttribute('aria-selected')).to.be.null;
+      expect(cell.getAttribute('aria-selected')).to.be.null;
+
+      grid.$connector.setSelectionMode('SINGLE');
+      setRootItems(grid.$connector, items);
+      await nextFrame();
+
+      expect(row.getAttribute('aria-selected')).to.equal('false');
+      expect(cell.getAttribute('aria-selected')).to.equal('false');
+    });
+
     it('should keep aria-selected on rows and cells in single selection mode', async () => {
       grid.$connector.setSelectionMode('SINGLE');
       await nextFrame();
