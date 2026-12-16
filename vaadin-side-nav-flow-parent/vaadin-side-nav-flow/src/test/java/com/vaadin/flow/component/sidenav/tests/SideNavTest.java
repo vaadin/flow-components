@@ -72,7 +72,7 @@ class SideNavTest {
 
     @Test
     void setMode_getMode() {
-        Assertions.assertNull(sideNav.getMode());
+        Assertions.assertEquals(SideNavMode.FULL, sideNav.getMode());
         Assertions.assertNull(sideNav.getElement().getProperty("mode"));
 
         sideNav.setMode(SideNavMode.ICON_ONLY);
@@ -87,10 +87,16 @@ class SideNavTest {
         Assertions.assertEquals("icon-on-top",
                 sideNav.getElement().getProperty("mode"));
 
-        sideNav.setMode(null);
+        sideNav.setMode(SideNavMode.FULL);
 
-        Assertions.assertNull(sideNav.getMode());
+        Assertions.assertEquals(SideNavMode.FULL, sideNav.getMode());
         Assertions.assertFalse(sideNav.getElement().hasProperty("mode"));
+    }
+
+    @Test
+    void setModeToNull_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> sideNav.setMode(null));
     }
 
     @Test

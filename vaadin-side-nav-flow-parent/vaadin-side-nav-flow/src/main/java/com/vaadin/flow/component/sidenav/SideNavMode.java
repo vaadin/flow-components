@@ -25,6 +25,11 @@ import java.util.Arrays;
  */
 public enum SideNavMode {
     /**
+     * The root items show the prefix component, the label and the suffix
+     * component.
+     */
+    FULL(""),
+    /**
      * The root items only show the prefix component, for example an icon. The
      * label is shown as a tooltip on hover and keyboard focus.
      */
@@ -47,6 +52,6 @@ public enum SideNavMode {
 
     static SideNavMode fromValue(String value) {
         return Arrays.stream(values()).filter(mode -> mode.value.equals(value))
-                .findFirst().orElse(null);
+                .findFirst().orElse(FULL);
     }
 }

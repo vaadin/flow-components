@@ -185,7 +185,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
     /**
      * Gets the display mode of the root items.
      *
-     * @return the display mode, or {@code null} if not set
+     * @return the display mode, {@link SideNavMode#FULL} by default
      * @see #setMode(SideNavMode)
      * @since 25.5
      */
@@ -199,20 +199,20 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      * {@link SideNavItem#setPrefixComponent(Component)} to set the icon of an
      * item. Root items without a prefix component are not affected by the mode.
      * <p>
-     * When a mode is set, the root items show their child items in a popover,
-     * and the label of the side navigation menu is hidden. If the menu is
-     * collapsible, its toggle button stays visible.
+     * In {@link SideNavMode#ICON_ONLY} and {@link SideNavMode#ICON_ON_TOP}
+     * modes, the root items show their child items in a popover, and the label
+     * of the side navigation menu is hidden. If the menu is collapsible, its
+     * toggle button stays visible.
      * <p>
-     * The default is {@code null}, which makes the root items show the prefix,
-     * the label and the suffix.
+     * The default is {@link SideNavMode#FULL}.
      *
      * @param mode
-     *            the display mode to set, or {@code null} to restore the
-     *            default
+     *            the display mode to set, not {@code null}
      * @since 25.5
      */
     public void setMode(SideNavMode mode) {
-        if (mode == null) {
+        Objects.requireNonNull(mode, "The mode should not be null");
+        if (mode == SideNavMode.FULL) {
             getElement().removeProperty("mode");
         } else {
             getElement().setProperty("mode", mode.getValue());
