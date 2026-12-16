@@ -186,6 +186,23 @@ describe('combo-box connector', () => {
 
       expect(comboBox.selectedItem).to.deep.equal(items[1]);
     });
+
+    it('should finish loading when opened after the filter was deleted before the response', async () => {
+      comboBox.autoOpenDisabled = true;
+      await sendKeys({ type: 'x' });
+      // Discards the pending page, so the empty response has nothing to resolve
+      await sendKeys({ press: 'Backspace' });
+      comboBox.$connector.set(0, [], '');
+      comboBox.$connector.confirm(1, '');
+      comboBox.$server.resetDataCommunicator.resetHistory();
+
+      await sendKeys({ press: 'ArrowDown' });
+      expect(comboBox.$server.resetDataCommunicator).to.be.calledOnce;
+
+      comboBox.$connector.set(0, [], '');
+      comboBox.$connector.confirm(2, '');
+      expect(comboBox.loading).to.be.false;
+    });
   });
 
   describe('data communicator reset', () => {
