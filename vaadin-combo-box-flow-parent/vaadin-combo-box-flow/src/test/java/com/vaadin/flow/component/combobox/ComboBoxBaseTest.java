@@ -146,6 +146,29 @@ abstract class ComboBoxBaseTest {
     }
 
     @Test
+    void autoOpenDisabled_lazyItemsReplaced_openWithClientSideFilter_doesNotResendItems() {
+        var comboBox = createComboBox(String.class);
+        comboBox.setAutoOpen(false);
+        comboBox.setItems(DataProvider
+                .fromFilteringCallbacks(query -> Stream.empty(), query -> 0));
+        comboBox.setItems("Apple", "Banana");
+        ui.add(comboBox);
+        ui.dumpPendingJavaScriptInvocations();
+
+        comboBox.getDataController().setViewportRange(0, comboBox.getPageSize(),
+                "");
+        Assertions.assertEquals(1,
+                ui.dumpJsCalls(comboBox.getElement(), "$connector.set").size());
+
+        comboBox.getElement().setProperty("filter", "Apple");
+        comboBox.setOpened(true);
+
+        Assertions.assertTrue(
+                ui.dumpJsCalls(comboBox.getElement(), "$connector.set")
+                        .isEmpty());
+    }
+
+    @Test
     void setPartialMatchMode_getPartialMatchMode() {
         ComboBoxBase<?, String, ?> comboBox = createComboBox(String.class);
         Assertions.assertEquals(PartialMatchMode.NONE,
