@@ -70,6 +70,21 @@ class SpreadsheetJsApiTest {
     }
 
     @Test
+    void paste_invokesHandlerOverride() {
+        var calls = new ArrayList<String>();
+        var handler = new SpreadsheetServerRpcImpl() {
+            @Override
+            public void onPaste(String text) {
+                calls.add(text);
+            }
+        };
+
+        handler.onPaste("external");
+
+        assertEquals(Arrays.asList("external"), calls);
+    }
+
+    @Test
     void should_updateState_when_setRowBufferSize_isCalled() {
         api.setRowBufferSize(100);
         assertEquals(100, sharedState.rowBufferSize);

@@ -261,14 +261,7 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         CellReference selectedCellReference = spreadsheet
                 .getSelectedCellReference();
 
-        String[] lines;
-        if (text.indexOf("\r\n") > -1) {
-            lines = text.split("\r\n");
-        } else if (text.indexOf("\n") > -1) {
-            lines = text.split("\n");
-        } else {
-            lines = text.split("\r");
-        }
+        String[] lines = text.replaceFirst("\\R\\z", "").split("\\R", -1);
 
         int pasteHeight = lines.length;
         int pasteWidth = 1;
@@ -280,35 +273,58 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         int rowIndex = selectedCellReference.getRow();
         int colIndex = selectedCellReference.getCol();
 
+        List<Integer> targetRows = new ArrayList<>();
+        for (int row = rowIndex; row < spreadsheet.getRows()
+                && targetRows.size() < pasteHeight; row++) {
+            if (!spreadsheet.isRowHidden(row)) {
+                targetRows.add(row);
+            }
+        }
+        List<Integer> targetColumns = new ArrayList<>();
+        for (int col = colIndex; col < spreadsheet.getColumns()
+                && targetColumns.size() < pasteWidth; col++) {
+            if (!spreadsheet.isColumnHidden(col)) {
+                targetColumns.add(col);
+            }
+        }
+        if (targetRows.isEmpty() || targetColumns.isEmpty()) {
+            return;
+        }
+        CellRangeAddress affectedRange = new CellRangeAddress(targetRows.get(0),
+                targetRows.get(targetRows.size() - 1), targetColumns.get(0),
+                targetColumns.get(targetColumns.size() - 1));
+        affectedRange.validate(workbook.getSpreadsheetVersion());
+
         // Check for protected cells at target
-        for (int i = 0; i < pasteHeight; i++) {
-            for (int j = 0; j < pasteWidth; j++) {
-                CellAddress cellAddress = new CellAddress(rowIndex + i,
-                        colIndex + j);
+        Set<CellReference> changedCells = new HashSet<>();
+        for (int row : targetRows) {
+            for (int col : targetColumns) {
+                CellAddress cellAddress = new CellAddress(row, col);
                 if (spreadsheet.isCellLocked(cellAddress)) {
                     protectedCellWriteAttempted();
                     return;
                 }
+                changedCells.add(new CellReference(activesheet.getSheetName(),
+                        row, col, false, false));
             }
         }
 
         CellValueCommand command = new CellValueCommand(spreadsheet);
-        CellRangeAddress affectedRange = new CellRangeAddress(rowIndex,
-                rowIndex + pasteHeight - 1, colIndex,
-                colIndex + pasteWidth - 1);
-        command.captureCellRangeValues(affectedRange);
+        command.captureCellValues(changedCells.toArray(new CellReference[0]));
 
-        for (int i = 0; i < pasteHeight; i++) {
+        for (int i = 0; i < targetRows.size(); i++) {
             String line = lines[i];
-            Row row = activesheet.getRow(rowIndex + i);
+            int targetRow = targetRows.get(i);
+            Row row = activesheet.getRow(targetRow);
             if (row == null) {
-                row = activesheet.createRow(rowIndex + i);
+                row = activesheet.createRow(targetRow);
             }
             String[] tokens = splitOnTab(line);
-            for (int j = 0; j < pasteWidth; j++) {
-                Cell cell = row.getCell(colIndex + j);
+            for (int j = 0; j < targetColumns.size(); j++) {
+                int targetColumn = targetColumns.get(j);
+                Cell cell = row.getCell(targetColumn);
                 if (cell == null) {
-                    cell = row.createCell(colIndex + j);
+                    cell = row.createCell(targetColumn);
                 }
                 if (j < tokens.length) {
                     String cellContent = tokens[j];
@@ -333,23 +349,11 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         spreadsheet.getSpreadsheetHistoryManager().addCommand(command);
         spreadsheet.updateMarkedCells();
         // re-set selection to copied area
-        spreadsheet.setSelectionRange(rowIndex, colIndex,
-                rowIndex + pasteHeight - 1, colIndex + pasteWidth - 1);
+        spreadsheet.setSelectionRange(affectedRange.getFirstRow(),
+                affectedRange.getFirstColumn(), affectedRange.getLastRow(),
+                affectedRange.getLastColumn());
 
-        fireCellValueChangeEvent(affectedRange);
-    }
-
-    private void fireCellValueChangeEvent(CellRangeAddress region) {
-        Set<CellReference> cells = new HashSet<CellReference>();
-        for (int x = region.getFirstColumn(); x <= region
-                .getLastColumn(); x++) {
-            for (int y = region.getFirstRow(); y <= region.getLastRow(); y++) {
-                cells.add(new CellReference(
-                        spreadsheet.getActiveSheet().getSheetName(), y, x,
-                        false, false));
-            }
-        }
-        fireCellValueChangeEvent(cells);
+        fireCellValueChangeEvent(changedCells);
     }
 
     private void fireCellValueChangeEvent(Set<CellReference> cells) {
@@ -414,46 +418,36 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
         return list.toArray(new String[list.size()]);
     }
 
+    /**
+     * Clears values from selected cells in visible rows and columns.
+     */
     @Override
     public void clearSelectedCellsOnCut() {
-        // clear ranges
         List<Cell> targetCells = new ArrayList<Cell>();
-        List<CellRangeAddress> cellRangeAddresses = spreadsheet
-                .getCellSelectionManager().getCellRangeAddresses();
-        for (CellRangeAddress a : cellRangeAddresses) {
-            for (int row = a.getFirstRow(); row <= a.getLastRow(); row++) {
-                for (int col = a.getFirstColumn(); col <= a
-                        .getLastColumn(); col++) {
-                    Cell cell = spreadsheet.getCell(row, col);
-                    if (cell != null) {
-                        if (spreadsheet.isCellLocked(cell.getAddress())) {
-                            protectedCellWriteAttempted();
-                            return;
-                        }
-                        targetCells.add(cell);
-                    }
+        Set<CellReference> targetReferences = new HashSet<>();
+        for (CellReference reference : spreadsheet
+                .getSelectedCellReferences()) {
+            if (spreadsheet.isRowHidden(reference.getRow())
+                    || spreadsheet.isColumnHidden(reference.getCol())) {
+                continue;
+            }
+            Cell cell = spreadsheet.getCell(reference.getRow(),
+                    reference.getCol());
+            if (cell != null) {
+                if (spreadsheet.isCellLocked(cell.getAddress())) {
+                    protectedCellWriteAttempted();
+                    return;
                 }
+                targetCells.add(cell);
             }
+            targetReferences.add(reference);
         }
-
-        // clear single cell
-        CellReference reference = spreadsheet.getCellSelectionManager()
-                .getSelectedCellReference();
-        Cell cell = spreadsheet.getCell(reference.getRow(), reference.getCol());
-        if (cell != null) {
-            if (spreadsheet.isCellLocked(cell.getAddress())) {
-                protectedCellWriteAttempted();
-                return;
-            }
-            targetCells.add(cell);
+        if (targetReferences.isEmpty()) {
+            return;
         }
         CellValueCommand command = new CellValueCommand(spreadsheet);
-        if (reference != null) {
-            command.captureCellValues(reference);
-        }
-        for (CellRangeAddress range : cellRangeAddresses) {
-            command.captureCellRangeValues(range);
-        }
+        command.captureCellValues(
+                targetReferences.toArray(new CellReference[0]));
         spreadsheet.getSpreadsheetHistoryManager().addCommand(command);
 
         for (Cell targetCell : targetCells) {
@@ -461,7 +455,7 @@ public class SpreadsheetHandlerImpl implements SpreadsheetServerRpc {
             spreadsheet.markCellAsDeleted(targetCell, true);
         }
 
-        fireCellValueChangeEvent(spreadsheet.getSelectedCellReferences());
+        fireCellValueChangeEvent(targetReferences);
         spreadsheet.refreshAllCellValues();
     }
 
