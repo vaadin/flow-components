@@ -160,6 +160,34 @@ describe('combo-box connector', () => {
     });
   });
 
+  describe('client-side filtering', () => {
+    const items = [
+      { key: '1', label: 'Item 1' },
+      { key: '11', label: 'Item 11' }
+    ];
+
+    beforeEach(() => {
+      comboBox._clientSideFilter = true;
+      comboBox.itemValuePath = 'key';
+      comboBox.inputElement.focus();
+    });
+
+    it('should not reset the data communicator when typing while the first page is loading', async () => {
+      comboBox.opened = true;
+      await nextFrame();
+      await sendKeys({ type: 'Item 11' });
+
+      expect(comboBox.$server.setViewportRange).to.be.calledOnce;
+      expect(comboBox.$server.resetDataCommunicator).to.be.not.called;
+
+      comboBox.$connector.set(0, items, '');
+      comboBox.$connector.confirm(1, '');
+      await sendKeys({ press: 'Enter' });
+
+      expect(comboBox.selectedItem).to.deep.equal(items[1]);
+    });
+  });
+
   describe('data communicator reset', () => {
     beforeEach(async () => {
       // Load the first page, like the server responds to the request
