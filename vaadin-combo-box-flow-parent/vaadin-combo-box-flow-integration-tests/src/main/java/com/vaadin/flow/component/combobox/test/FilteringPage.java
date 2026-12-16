@@ -74,13 +74,6 @@ public class FilteringPage extends Div {
 
         add(comboBox, addButton, removeButton, itemFilterButton);
 
-        ComboBox<String> manualOpen = new ComboBox<>("Auto-open disabled");
-        manualOpen.setId("auto-open-disabled");
-        manualOpen.setAutoOpen(false);
-        manualOpen.setItems("A", "B");
-        manualOpen.addValueChangeListener(e -> message.setText(e.getValue()));
-        add(new Div(), manualOpen);
-
         ComboBox<String> pageSizeBox = new ComboBox<>(60);
         pageSizeBox.setItems(dp);
         pageSizeBox.setLabel("Page size 60");

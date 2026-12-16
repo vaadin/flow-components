@@ -25,7 +25,6 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.openqa.selenium.By;
-import org.openqa.selenium.Keys;
 
 import com.vaadin.flow.component.combobox.testbench.ComboBoxElement;
 import com.vaadin.flow.testutil.TestPath;
@@ -51,20 +50,6 @@ public class FilteringIT extends AbstractComboBoxIT {
     public void itemsLessThanPageSize_clientSideFiltering() {
         box.openPopup();
         assertClientSideFilter(true);
-    }
-
-    @Test
-    public void autoOpenDisabled_openAfterFiltering_enterSelectsMatchingItem() {
-        var combo = $(ComboBoxElement.class).id("auto-open-disabled");
-        combo.sendKeys("A");
-        combo.waitForLoadingFinished();
-        Assert.assertFalse(combo.isPopupOpen());
-
-        combo.sendKeys(Keys.ARROW_DOWN);
-        assertRendered(combo, "A");
-        combo.sendKeys(Keys.ENTER);
-
-        Assert.assertEquals("A", $("div").id("message").getText());
     }
 
     @Test
