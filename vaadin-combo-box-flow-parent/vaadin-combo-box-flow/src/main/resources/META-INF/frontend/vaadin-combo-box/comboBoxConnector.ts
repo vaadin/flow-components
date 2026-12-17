@@ -20,6 +20,7 @@ export class ComboBoxConnector {
   #lastTypedFilter = '';
   #lastRequestedRange: ItemRange = [-1, -1];
   #needsDataCommunicatorReset = false;
+  #rangeRequestPending = false;
 
   constructor(comboBox: FlowComboBox) {
     this.#comboBox = comboBox;
@@ -135,6 +136,8 @@ export class ComboBoxConnector {
   confirm(id: number, filter: string): void {
     const comboBox = this.#comboBox;
 
+    this.#rangeRequestPending = false;
+
     if (filter !== this.#lastTypedFilter) {
       return;
     }
@@ -234,9 +237,11 @@ export class ComboBoxConnector {
       const startIndex = viewportPageRange[0] * comboBox.pageSize;
       const endIndex = (viewportPageRange[1] + 1) * comboBox.pageSize;
       comboBox.$server.setViewportRange(startIndex, endIndex - startIndex, filter);
+      this.#rangeRequestPending = true;
     }
 
-    if (this.#needsDataCommunicatorReset) {
+    // With client-side filtering, the pending response already brings all items
+    if (this.#needsDataCommunicatorReset && !(comboBox._clientSideFilter && this.#rangeRequestPending)) {
       comboBox.$server.resetDataCommunicator();
       this.#needsDataCommunicatorReset = false;
     }
