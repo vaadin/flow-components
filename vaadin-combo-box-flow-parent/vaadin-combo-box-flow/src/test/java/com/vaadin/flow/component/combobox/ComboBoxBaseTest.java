@@ -17,6 +17,7 @@ package com.vaadin.flow.component.combobox;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
@@ -30,6 +31,7 @@ import com.vaadin.flow.component.HasAriaLabel;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.HasPlaceholder;
 import com.vaadin.flow.component.combobox.dataview.ComboBoxListDataView;
+import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.component.shared.HasAllowedCharPattern;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.data.provider.AbstractDataProvider;
@@ -131,15 +133,12 @@ abstract class ComboBoxBaseTest {
         // Typing while closed requests the full page for client-side filtering.
         comboBox.getDataController().setViewportRange(0, comboBox.getPageSize(),
                 "");
-        Assertions.assertEquals(1,
-                ui.dumpJsCalls(comboBox.getElement(), "$connector.set").size());
+        Assertions.assertEquals(1, dumpConnectorSetCalls(comboBox).size());
 
         comboBox.getElement().setProperty("filter", "Apple");
         comboBox.setOpened(true);
 
-        Assertions.assertTrue(
-                ui.dumpJsCalls(comboBox.getElement(), "$connector.set")
-                        .isEmpty());
+        Assertions.assertTrue(dumpConnectorSetCalls(comboBox).isEmpty());
     }
 
     @Test
@@ -154,15 +153,12 @@ abstract class ComboBoxBaseTest {
 
         comboBox.getDataController().setViewportRange(0, comboBox.getPageSize(),
                 "");
-        Assertions.assertEquals(1,
-                ui.dumpJsCalls(comboBox.getElement(), "$connector.set").size());
+        Assertions.assertEquals(1, dumpConnectorSetCalls(comboBox).size());
 
         comboBox.getElement().setProperty("filter", "Apple");
         comboBox.setOpened(true);
 
-        Assertions.assertTrue(
-                ui.dumpJsCalls(comboBox.getElement(), "$connector.set")
-                        .isEmpty());
+        Assertions.assertTrue(dumpConnectorSetCalls(comboBox).isEmpty());
     }
 
     @Test
@@ -484,5 +480,15 @@ abstract class ComboBoxBaseTest {
         Assertions.assertNull(
                 comboBox.getElement().getProperty("accessibleDescriptionRef"));
         Assertions.assertTrue(comboBox.getAriaDescribedBy().isEmpty());
+    }
+
+    private List<PendingJavaScriptInvocation> dumpConnectorSetCalls(
+            ComboBoxBase<?, ?, ?> comboBox) {
+        return ui.dumpPendingJavaScriptInvocations().stream()
+                .filter(pending -> pending.getOwner() == comboBox.getElement()
+                        .getNode())
+                .filter(pending -> pending.getInvocation().getExpression()
+                        .contains("$connector.set"))
+                .toList();
     }
 }
