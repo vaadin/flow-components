@@ -561,7 +561,11 @@ class ComboBoxDataController<TItem>
 
         userProvidedFilter = UserProvidedFilter.UNDECIDED;
 
-        if (lazyOpenRegistration == null && !enableFetch) {
+        if (enableFetch) {
+            // A listener left by the initial empty provider or a previous lazy
+            // provider would reapply a client-side filter on the server.
+            removeLazyOpenRegistration();
+        } else if (lazyOpenRegistration == null) {
             // Register an opened listener to enable fetch and size queries to
             // data provider when the dropdown opens.
             lazyOpenRegistration = comboBox.getElement()
