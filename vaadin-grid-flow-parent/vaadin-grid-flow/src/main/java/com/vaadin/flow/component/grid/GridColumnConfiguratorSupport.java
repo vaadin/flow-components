@@ -48,13 +48,21 @@ import tools.jackson.databind.node.ObjectNode;
  * resulting state is the state that it shows already, for example when a
  * listener reverts a change of the user.
  * <p>
- * The list is an object with a {@code revision} number and the {@code items} in
- * the order in which the grid shows the columns. A column item has a
- * {@code key}, which is the internal id of the column, a {@code name}, and the
- * {@code hidden} and {@code hidingDisabled} flags. A column group item has a
- * {@code key}, which is unique among the items, a {@code name}, and the
- * {@code children} items. A column group with no columns is left out, and a
- * column group with one child is merged into that child.
+ * Each event has an {@code id}, a number that the browser makes higher for each
+ * event of the grid element. The list holds the id of the last event that it
+ * includes, so that the browser keeps showing the changes of later events until
+ * a list includes them. The id starts again from 0 when the grid is attached,
+ * since Flow then creates a new grid element.
+ * <p>
+ * The list is an object with a {@code revision} number, the
+ * {@code lastChangeId}, which is the id of the last event that the list
+ * includes or 0 when there is none, and the {@code items} in the order in which
+ * the grid shows the columns. A column item has a {@code key}, which is the
+ * internal id of the column, a {@code name}, and the {@code hidden} and
+ * {@code hidingDisabled} flags. A column group item has a {@code key}, which is
+ * unique among the items, a {@code name}, and the {@code children} items. A
+ * column group with no columns is left out, and a column group with one child
+ * is merged into that child.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
@@ -77,10 +85,17 @@ class GridColumnConfiguratorSupport implements Serializable {
      */
     static final String CHANGES_EVENT_DATA = "event.detail.changes";
 
+    /**
+     * The event data with the id of the event, a number that is higher for each
+     * event of the grid element.
+     */
+    static final String ID_EVENT_DATA = "event.detail.id";
+
     private final Grid<?> grid;
     private final BeforeClientResponseAction itemsUpdate;
     private DomListenerRegistration visibilityChangeRegistration;
     private int revision;
+    private long lastChangeId;
     private int configuratorCount;
     private boolean unnamedItemListed;
 
@@ -93,8 +108,12 @@ class GridColumnConfiguratorSupport implements Serializable {
     GridColumnConfiguratorSupport(Grid<?> grid) {
         this.grid = Objects.requireNonNull(grid);
         itemsUpdate = new BeforeClientResponseAction(grid, this::updateItems);
-        // Flow creates a new element for the grid on each attach
-        grid.addAttachListener(event -> scheduleUpdate());
+        // Flow creates a new element for the grid on each attach, which
+        // numbers its events from the start
+        grid.addAttachListener(event -> {
+            lastChangeId = 0;
+            scheduleUpdate();
+        });
     }
 
     /**
@@ -123,7 +142,8 @@ class GridColumnConfiguratorSupport implements Serializable {
             visibilityChangeRegistration = grid.getElement()
                     .addEventListener(VISIBILITY_CHANGE_EVENT,
                             this::onVisibilityChange)
-                    .addEventDataPath(CHANGES_EVENT_DATA);
+                    .addEventDataPath(CHANGES_EVENT_DATA)
+                    .addEventDataPath(ID_EVENT_DATA);
             scheduleUpdate();
         }
     }
@@ -155,6 +175,11 @@ class GridColumnConfiguratorSupport implements Serializable {
         // Send the list again even if nothing changes, so that the browser
         // drops the change that it shows
         scheduleUpdate();
+        JsonNode id = event.getEventData().get(ID_EVENT_DATA);
+        if (id != null && id.isNumber() && id.canConvertToExactIntegral()
+                && id.canConvertToLong()) {
+            lastChangeId = Math.max(lastChangeId, id.longValue());
+        }
         grid.setColumnsVisibleFromClient(
                 parseChanges(event.getEventData().get(CHANGES_EVENT_DATA)));
     }
@@ -189,6 +214,7 @@ class GridColumnConfiguratorSupport implements Serializable {
         revision++;
         ObjectNode list = JacksonUtils.createObjectNode();
         list.put("revision", revision);
+        list.put("lastChangeId", lastChangeId);
         list.set("items", toJson(items));
         grid.getElement().setPropertyJson(ITEMS_PROPERTY, list);
     }

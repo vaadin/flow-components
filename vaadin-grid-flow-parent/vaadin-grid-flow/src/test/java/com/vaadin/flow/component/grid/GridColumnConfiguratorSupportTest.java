@@ -83,6 +83,7 @@ class GridColumnConfiguratorSupportTest {
 
         Assertions.assertTrue(hasVisibilityChangeListener());
         Assertions.assertEquals(1, getRevision());
+        Assertions.assertEquals(0, getLastChangeId());
         Assertions.assertEquals("First, Second, Third", describeItems());
     }
 
@@ -430,6 +431,90 @@ class GridColumnConfiguratorSupportTest {
     }
 
     @Test
+    void userChange_listSentWithChangeId() {
+        addConfigurator();
+        ui.fakeClientCommunication();
+
+        fireVisibilityChange(3, change(firstColumn, true));
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(3, getLastChangeId());
+    }
+
+    @Test
+    void listenerRevertsUserChange_listSentWithChangeId() {
+        grid.addColumnVisibilityChangeListener(event -> {
+            if (event.isFromClient()) {
+                event.getColumns().forEach(column -> column.setVisible(true));
+            }
+        });
+        addConfigurator();
+        ui.fakeClientCommunication();
+
+        fireVisibilityChange(1, change(firstColumn, true));
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(1, getLastChangeId());
+        Assertions.assertFalse(getItems().get(0).get("hidden").booleanValue());
+    }
+
+    @Test
+    void severalUserChangesInRoundTrip_listSentWithLastChangeId() {
+        addConfigurator();
+        ui.fakeClientCommunication();
+
+        fireVisibilityChange(1, change(firstColumn, true));
+        fireVisibilityChange(2, change(secondColumn, true));
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(2, getRevision());
+        Assertions.assertEquals(2, getLastChangeId());
+    }
+
+    @Test
+    void lowerChangeId_lastChangeIdKept() {
+        addConfigurator();
+        fireVisibilityChange(2, change(firstColumn, true));
+        fireVisibilityChange(1, change(secondColumn, true));
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(2, getLastChangeId());
+        Assertions.assertFalse(secondColumn.isVisible());
+    }
+
+    @Test
+    void malformedChangeId_ignoredAndChangesApplied() {
+        addConfigurator();
+        fireVisibilityChange(1, change(firstColumn, true));
+
+        fireVisibilityChangeWithData(
+                JacksonUtils.createArrayNode().add(change(secondColumn, true)),
+                JacksonUtils.getMapper().valueToTree("5"));
+        fireVisibilityChangeWithData(
+                JacksonUtils.createArrayNode().add(change(thirdColumn, true)),
+                JacksonUtils.getMapper().valueToTree(2.5));
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(1, getLastChangeId());
+        Assertions.assertFalse(secondColumn.isVisible());
+        Assertions.assertFalse(thirdColumn.isVisible());
+    }
+
+    @Test
+    void gridAttachedAgain_changeIdReset() {
+        addConfigurator();
+        fireVisibilityChange(4, change(firstColumn, true));
+        ui.fakeClientCommunication();
+
+        ui.remove(grid);
+        ui.fakeClientCommunication();
+        ui.add(grid);
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(0, getLastChangeId());
+    }
+
+    @Test
     void malformedEventData_ignored() {
         addConfigurator();
         ui.fakeClientCommunication();
@@ -626,11 +711,27 @@ class GridColumnConfiguratorSupportTest {
         fireVisibilityChangeWithData(array);
     }
 
+    private void fireVisibilityChange(long id, ObjectNode... changes) {
+        ArrayNode array = JacksonUtils.createArrayNode();
+        for (ObjectNode change : changes) {
+            array.add(change);
+        }
+        fireVisibilityChangeWithData(array,
+                JacksonUtils.getMapper().valueToTree(id));
+    }
+
     private void fireVisibilityChangeWithData(JsonNode changes) {
+        fireVisibilityChangeWithData(changes, null);
+    }
+
+    private void fireVisibilityChangeWithData(JsonNode changes, JsonNode id) {
         ObjectNode eventData = JacksonUtils.createObjectNode();
         if (changes != null) {
             eventData.set(GridColumnConfiguratorSupport.CHANGES_EVENT_DATA,
                     changes);
+        }
+        if (id != null) {
+            eventData.set(GridColumnConfiguratorSupport.ID_EVENT_DATA, id);
         }
         grid.getElement().getNode().getFeature(ElementListenerMap.class)
                 .fireEvent(new DomEvent(grid.getElement(),
@@ -655,6 +756,10 @@ class GridColumnConfiguratorSupportTest {
 
     private int getRevision() {
         return getList().get("revision").intValue();
+    }
+
+    private long getLastChangeId() {
+        return getList().get("lastChangeId").longValue();
     }
 
     private ArrayNode getItems() {
