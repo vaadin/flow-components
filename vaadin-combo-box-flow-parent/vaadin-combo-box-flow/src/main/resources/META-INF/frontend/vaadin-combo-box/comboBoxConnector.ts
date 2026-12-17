@@ -244,8 +244,7 @@ export class ComboBoxConnector {
       this.#rangeRequestPending = true;
     }
 
-    // With client-side filtering, the pending response already brings all
-    // items. Another one would replace the loaded items with placeholders.
+    // With client-side filtering, the pending response already brings all items
     if (this.#needsDataCommunicatorReset && !(comboBox._clientSideFilter && this.#rangeRequestPending)) {
       comboBox.$server.resetDataCommunicator();
       this.#needsDataCommunicatorReset = false;
