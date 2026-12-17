@@ -160,6 +160,51 @@ describe('combo-box connector', () => {
     });
   });
 
+  describe('client-side filtering', () => {
+    const items = [
+      { key: '1', label: 'Item 1' },
+      { key: '11', label: 'Item 11' }
+    ];
+
+    beforeEach(() => {
+      comboBox._clientSideFilter = true;
+      comboBox.itemValuePath = 'key';
+      comboBox.inputElement.focus();
+    });
+
+    it('should not reset the data communicator when typing while the first page is loading', async () => {
+      comboBox.opened = true;
+      await nextFrame();
+      await sendKeys({ type: 'Item 11' });
+
+      expect(comboBox.$server.setViewportRange).to.be.calledOnce;
+      expect(comboBox.$server.resetDataCommunicator).to.be.not.called;
+
+      comboBox.$connector.set(0, items, '');
+      comboBox.$connector.confirm(1, '');
+      await sendKeys({ press: 'Enter' });
+
+      expect(comboBox.selectedItem).to.deep.equal(items[1]);
+    });
+
+    it('should finish loading when opened after the filter was deleted before the response', async () => {
+      comboBox.autoOpenDisabled = true;
+      await sendKeys({ type: 'x' });
+      // Discards the pending page, so the empty response has nothing to resolve
+      await sendKeys({ press: 'Backspace' });
+      comboBox.$connector.set(0, [], '');
+      comboBox.$connector.confirm(1, '');
+      comboBox.$server.resetDataCommunicator.resetHistory();
+
+      await sendKeys({ press: 'ArrowDown' });
+      expect(comboBox.$server.resetDataCommunicator).to.be.calledOnce;
+
+      comboBox.$connector.set(0, [], '');
+      comboBox.$connector.confirm(2, '');
+      expect(comboBox.loading).to.be.false;
+    });
+  });
+
   describe('data communicator reset', () => {
     beforeEach(async () => {
       // Load the first page, like the server responds to the request
