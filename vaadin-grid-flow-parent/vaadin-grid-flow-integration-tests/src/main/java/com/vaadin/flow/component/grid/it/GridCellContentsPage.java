@@ -21,6 +21,7 @@ import java.util.stream.IntStream;
 
 import com.vaadin.flow.component.grid.ColumnRendering;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.Grid.SelectionMode;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.data.bean.Person;
 import com.vaadin.flow.data.provider.DataProvider;
@@ -35,6 +36,7 @@ public class GridCellContentsPage extends Div {
         createGridWithHiddenColumn();
         createEmptyGrid();
         createLazyColumnsGrid();
+        createMultiSelectGrid();
     }
 
     private void createEmptyGrid() {
@@ -116,6 +118,20 @@ public class GridCellContentsPage extends Div {
         grid.setWidth("500px");
 
         grid.setId("lazy-columns-grid");
+
+        add(grid);
+    }
+
+    private void createMultiSelectGrid() {
+        Grid<Person> grid = new Grid<>();
+        grid.setSelectionMode(SelectionMode.MULTI);
+        grid.setItems(IntStream.range(0, 10)
+                .mapToObj(i -> new Person("Person " + i, i)).toList());
+
+        grid.addColumn(Person::getFirstName).setHeader("Name");
+        grid.addColumn(Person::getAge).setHeader("Age");
+
+        grid.setId("multi-select-grid");
 
         add(grid);
     }
