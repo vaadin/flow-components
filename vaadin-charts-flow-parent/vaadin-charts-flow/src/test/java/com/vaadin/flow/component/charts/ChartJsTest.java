@@ -21,7 +21,7 @@ import com.vaadin.flow.component.charts.model.Lang;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.tests.MockUIExtension;
 
-import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
 
 class ChartJsTest {
 
@@ -40,7 +40,7 @@ class ChartJsTest {
         Assertions.assertEquals(1, calls.size());
         JsCall call = calls.get(0);
         Assertions.assertEquals("setHighchartsOptions", call.methodName());
-        ObjectNode options = (ObjectNode) call.arguments().get(0);
+        JsonNode options = (JsonNode) call.arguments().get(0);
         Assertions.assertEquals("Loading...",
                 options.get("lang").get("loading").asString());
     }
@@ -65,7 +65,7 @@ class ChartJsTest {
         Assertions.assertEquals("addSeriesAsDrilldown", call.methodName());
         Assertions.assertEquals(1, call.arguments().get(0));
         Assertions.assertEquals(2, call.arguments().get(1));
-        ObjectNode drilldownSeries = (ObjectNode) call.arguments().get(2);
+        JsonNode drilldownSeries = (JsonNode) call.arguments().get(2);
         Assertions.assertEquals("Drilldown",
                 drilldownSeries.get("name").asString());
     }
