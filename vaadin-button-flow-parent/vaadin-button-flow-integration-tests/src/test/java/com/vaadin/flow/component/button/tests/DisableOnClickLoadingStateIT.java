@@ -31,7 +31,7 @@ public class DisableOnClickLoadingStateIT extends AbstractComponentIT {
     @Before
     public void init() {
         open();
-        button = $(ButtonElement.class).first();
+        button = $(ButtonElement.class).single();
     }
 
     @Test
@@ -77,7 +77,7 @@ public class DisableOnClickLoadingStateIT extends AbstractComponentIT {
 
         clickNativeButton("detach");
         clickNativeButton("attach");
-        button = $(ButtonElement.class).first();
+        button = $(ButtonElement.class).single();
         Assert.assertFalse(button.isEnabled());
         Assert.assertEquals("Saving",
                 button.getPropertyString("loadingIndicator"));
