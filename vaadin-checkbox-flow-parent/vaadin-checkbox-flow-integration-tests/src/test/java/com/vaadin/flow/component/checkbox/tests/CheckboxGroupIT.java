@@ -186,7 +186,7 @@ public class CheckboxGroupIT extends AbstractComponentIT {
 
         WebElement anchor = checkboxes.get(2).findElement(By.tagName("img"));
 
-        Assert.assertEquals("https://vaadin.com/images/vaadin-logo.svg",
+        Assert.assertEquals(CheckboxGroupDemoPage.IMAGE_URL,
                 anchor.getDomAttribute("src"));
 
         Assert.assertEquals("Bill", checkboxes.get(2).getText());

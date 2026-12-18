@@ -16,10 +16,9 @@ import com.vaadin.flow.component.map.Assets;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/cluster")
-public class ClusterIT extends AbstractComponentIT {
+public class ClusterIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement eventLog;
 

@@ -55,8 +55,7 @@ public class CardIT extends AbstractComponentIT {
 
         var media = card.getMedia();
         Assert.assertNotNull(media);
-        Assert.assertEquals("https://vaadin.com/images/vaadin-logo.svg",
-                media.getAttribute("src"));
+        Assert.assertEquals(CardPage.IMAGE_URL, media.getAttribute("src"));
 
         var headerPrefix = card.getHeaderPrefix();
         Assert.assertNotNull(headerPrefix);

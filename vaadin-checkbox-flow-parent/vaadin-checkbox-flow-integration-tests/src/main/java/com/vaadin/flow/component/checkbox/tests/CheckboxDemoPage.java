@@ -31,6 +31,7 @@ import com.vaadin.flow.router.Route;
  */
 @Route("vaadin-checkbox-test-demo")
 public class CheckboxDemoPage extends Div {
+    public static final String IMAGE_URL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
     public CheckboxDemoPage() {
         addDefaultCheckbox();
@@ -95,15 +96,13 @@ public class CheckboxDemoPage extends Div {
 
     private void addCheckboxImgComponentLabel() {
         Checkbox checkbox = new Checkbox();
-        Image vaadinImg = new Image("https://vaadin.com/images/vaadin-logo.svg",
-                "");
+        Image vaadinImg = new Image(IMAGE_URL, "");
         checkbox.setId("img-component-label-checkbox");
         vaadinImg.setWidth("50px");
         checkbox.setLabelComponent(vaadinImg);
 
         NativeButton button = new NativeButton("Change label", event -> {
-            Image newImage = new Image(
-                    "https://vaadin.com/images/vaadin-logo.svg", "");
+            Image newImage = new Image(IMAGE_URL, "");
             newImage.setWidth("30px");
             checkbox.setLabelComponent(newImage);
         });
