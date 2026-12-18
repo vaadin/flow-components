@@ -48,6 +48,8 @@ import com.vaadin.flow.js.JsInvokers;
 public class DisableOnClickController<C extends Component & HasEnabled>
         implements Serializable {
 
+    private static final String LOADING_INDICATOR_ATTRIBUTE = "disable-on-click-loading-indicator";
+
     private final C component;
     private boolean disableOnClick = false;
     private DisableOnClickMode disableOnClickMode = DisableOnClickMode.UNTIL_ENABLED;
@@ -56,6 +58,7 @@ public class DisableOnClickController<C extends Component & HasEnabled>
     private boolean updatingEnabled = false;
     private boolean disabledByClick = false;
     private boolean clientMayDisableItself = false;
+    private String loadingIndicator;
 
     /**
      * Creates a new controller for the given component.
@@ -142,6 +145,38 @@ public class DisableOnClickController<C extends Component & HasEnabled>
      */
     public DisableOnClickMode getDisableOnClickMode() {
         return disableOnClickMode;
+    }
+
+    /**
+     * Gets the loading indicator that the component shows while it is disabled
+     * on click.
+     *
+     * @return the loading indicator, or {@code null} if none is shown
+     */
+    public String getLoadingIndicator() {
+        return loadingIndicator;
+    }
+
+    /**
+     * Sets the loading indicator that the component shows while it is disabled
+     * on click. When the component is clicked, the client side sets the value
+     * to the {@code loadingIndicator} property of the web component, together
+     * with disabling it. The property is cleared when the component is enabled
+     * again on the client side. The component's web component must support the
+     * {@code loadingIndicator} property.
+     *
+     * @param loadingIndicator
+     *            the loading indicator to show, an empty string to show only a
+     *            spinner, or {@code null} to not show a loading indicator
+     */
+    public void setLoadingIndicator(String loadingIndicator) {
+        this.loadingIndicator = loadingIndicator;
+        if (loadingIndicator == null) {
+            component.getElement().removeAttribute(LOADING_INDICATOR_ATTRIBUTE);
+        } else {
+            component.getElement().setAttribute(LOADING_INDICATOR_ATTRIBUTE,
+                    loadingIndicator);
+        }
     }
 
     /**

@@ -325,6 +325,124 @@ class ButtonTest {
     }
 
     @Test
+    void disableOnClickLoadingState_noneByDefault() {
+        button = new Button();
+        Assertions.assertNull(button.getDisableOnClickLoadingText());
+        Assertions.assertFalse(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator(null, false);
+    }
+
+    @Test
+    void setDisableOnClickWithSpinner_spinnerOnly() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_RESPONSE, true);
+
+        Assertions.assertTrue(button.isDisableOnClick());
+        Assertions.assertEquals(DisableOnClickMode.UNTIL_RESPONSE,
+                button.getDisableOnClickMode());
+        Assertions.assertNull(button.getDisableOnClickLoadingText());
+        Assertions.assertTrue(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator("", false);
+
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_RESPONSE, false);
+        Assertions.assertFalse(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator(null, false);
+    }
+
+    @Test
+    void setDisableOnClickWithText_textAndSpinner() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "Saving");
+
+        Assertions.assertTrue(button.isDisableOnClick());
+        Assertions.assertEquals("Saving",
+                button.getDisableOnClickLoadingText());
+        Assertions.assertTrue(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator("Saving", false);
+    }
+
+    @Test
+    void setDisableOnClickWithNullOrEmptyText_spinnerOnly() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED,
+                (String) null);
+        Assertions.assertNull(button.getDisableOnClickLoadingText());
+        assertLoadingIndicator("", false);
+
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "");
+        Assertions.assertNull(button.getDisableOnClickLoadingText());
+        assertLoadingIndicator("", false);
+    }
+
+    @Test
+    void setDisableOnClickWithTextWithoutSpinner_textOnly() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "Saving",
+                false);
+
+        Assertions.assertEquals("Saving",
+                button.getDisableOnClickLoadingText());
+        Assertions.assertFalse(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator("Saving", true);
+
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "Saving",
+                true);
+        assertLoadingIndicator("Saving", false);
+    }
+
+    @Test
+    void setDisableOnClickWithoutTextOrSpinner_noLoadingState() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, null, false);
+        Assertions.assertTrue(button.isDisableOnClick());
+        assertLoadingIndicator(null, false);
+    }
+
+    @Test
+    void setDisableOnClickMode_removesLoadingState() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "Saving",
+                false);
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_RESPONSE);
+
+        Assertions.assertNull(button.getDisableOnClickLoadingText());
+        Assertions.assertFalse(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator(null, false);
+    }
+
+    @Test
+    void toggleDisableOnClick_keepsLoadingState() {
+        button = new Button();
+        button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "Saving");
+        button.setDisableOnClick(false);
+        button.setDisableOnClick(true);
+
+        Assertions.assertEquals("Saving",
+                button.getDisableOnClickLoadingText());
+        Assertions.assertTrue(button.isDisableOnClickLoadingSpinnerVisible());
+        assertLoadingIndicator("Saving", false);
+    }
+
+    @Test
+    void setDisableOnClickWithLoadingState_nullMode_throws() {
+        button = new Button();
+        Assertions.assertThrows(NullPointerException.class,
+                () -> button.setDisableOnClick(null, true));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> button.setDisableOnClick(null, "Saving"));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> button.setDisableOnClick(null, "Saving", true));
+    }
+
+    private void assertLoadingIndicator(String expectedLoadingIndicator,
+            boolean expectedSpinnerHidden) {
+        Assertions.assertEquals(expectedLoadingIndicator, button.getElement()
+                .getAttribute("disable-on-click-loading-indicator"));
+        Assertions.assertEquals(expectedSpinnerHidden,
+                button.getElement().getProperty("loadingSpinnerHidden", false));
+    }
+
+    @Test
     void implementsHasTooltip() {
         button = new Button();
         Assertions.assertTrue(button instanceof HasTooltip);
