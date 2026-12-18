@@ -80,6 +80,7 @@ public class Button extends Component
     private boolean iconAfterText;
     private final DisableOnClickController<Button> disableOnClickController = new DisableOnClickController<>(
             this);
+    private boolean disableOnClickLoadingSpinnerVisible;
     private DownloadHandler downloadHandler;
     private DownloadTarget downloadTarget = DownloadTarget.SAVE_AS_FILE;
     private Registration downloadRegistration;
@@ -622,6 +623,10 @@ public class Button extends Component
      * example to enable the button again automatically with the next response
      * after the click.
      * <p>
+     * The mode and the loading state set with
+     * {@link #setDisableOnClick(DisableOnClickMode, String, boolean)} or its
+     * overloads are kept when you turn disable on click off and on again.
+     * <p>
      * When the enabled state is bound to a signal, the disable on click feature
      * can not be used. Disable on click requires the component to automatically
      * manage the enabled state, however changes to the state can not be
@@ -657,7 +662,9 @@ public class Button extends Component
      * <p>
      * Calling this method is equivalent to calling
      * {@link #setDisableOnClick(boolean) setDisableOnClick(true)} after setting
-     * the mode. The mode is kept when disable on click is later turned off and
+     * the mode. It also turns off any loading state set with
+     * {@link #setDisableOnClick(DisableOnClickMode, String, boolean)} or its
+     * overloads. The mode is kept when disable on click is later turned off and
      * on again with {@link #setDisableOnClick(boolean)}.
      *
      * @param mode
@@ -668,8 +675,114 @@ public class Button extends Component
      * @since 25.4
      */
     public void setDisableOnClick(DisableOnClickMode mode) {
+        setDisableOnClick(mode, null, false);
+    }
+
+    /**
+     * Sets the button to be disabled when clicked, using the given mode to
+     * determine how long the button stays disabled. Optionally shows a loading
+     * spinner while the button is disabled on click. The spinner replaces the
+     * content of the button visually. The button keeps its size and its
+     * accessible name.
+     * <p>
+     * See {@link #setDisableOnClick(DisableOnClickMode)} for the available
+     * modes.
+     *
+     * @param mode
+     *            the disable on click mode, not {@code null}
+     * @param loadingSpinnerVisible
+     *            whether to show a loading spinner while the button is disabled
+     *            on click
+     * @throws IllegalStateException
+     *             if the enabled state is already bound to a signal
+     * @see #setDisableOnClick(DisableOnClickMode, String, boolean)
+     */
+    public void setDisableOnClick(DisableOnClickMode mode,
+            boolean loadingSpinnerVisible) {
+        setDisableOnClick(mode, null, loadingSpinnerVisible);
+    }
+
+    /**
+     * Sets the button to be disabled when clicked, using the given mode to
+     * determine how long the button stays disabled. Shows a loading spinner and
+     * a loading text while the button is disabled on click. The spinner and the
+     * loading text replace the content of the button, and the button resizes to
+     * fit them. The loading text also becomes the accessible name of the
+     * button, unless the button has an {@link #setAriaLabel(String) ARIA
+     * label}.
+     * <p>
+     * See {@link #setDisableOnClick(DisableOnClickMode)} for the available
+     * modes.
+     *
+     * @param mode
+     *            the disable on click mode, not {@code null}
+     * @param loadingText
+     *            the text to show while the button is disabled on click, or
+     *            {@code null} to show only the spinner
+     * @throws IllegalStateException
+     *             if the enabled state is already bound to a signal
+     * @see #setDisableOnClick(DisableOnClickMode, String, boolean)
+     */
+    public void setDisableOnClick(DisableOnClickMode mode, String loadingText) {
+        setDisableOnClick(mode, loadingText, true);
+    }
+
+    /**
+     * Sets the button to be disabled when clicked, using the given mode to
+     * determine how long the button stays disabled. Also configures the loading
+     * state that the button shows while it is disabled on click:
+     * <ul>
+     * <li>With a loading text, the loading text replaces the content of the
+     * button, and the button resizes to fit it. The loading text also becomes
+     * the accessible name of the button, unless the button has an
+     * {@link #setAriaLabel(String) ARIA label}. The loading spinner is shown
+     * next to the text if {@code loadingSpinnerVisible} is {@code true}.
+     * <li>Without a loading text, and with {@code loadingSpinnerVisible} set to
+     * {@code true}, a loading spinner replaces the content of the button
+     * visually, while the button keeps its size and its accessible name.
+     * <li>Without a loading text, and with {@code loadingSpinnerVisible} set to
+     * {@code false}, the button shows no loading state.
+     * </ul>
+     * The button leaves the loading state when it is enabled again. It shows
+     * the loading state again if it is detached and attached while it is still
+     * disabled by the click. To translate the loading text, call this method
+     * again with the text for the new locale.
+     * <p>
+     * This method, as well as the other overloads that take a mode, replaces
+     * both the mode and the loading state configuration. Both are kept when
+     * disable on click is later turned off and on again with
+     * {@link #setDisableOnClick(boolean)}. See
+     * {@link #setDisableOnClick(DisableOnClickMode)} for the available modes.
+     *
+     * @param mode
+     *            the disable on click mode, not {@code null}
+     * @param loadingText
+     *            the text to show while the button is disabled on click, or
+     *            {@code null} to show no loading text
+     * @param loadingSpinnerVisible
+     *            whether to show a loading spinner while the button is disabled
+     *            on click
+     * @throws IllegalStateException
+     *             if the enabled state is already bound to a signal
+     */
+    public void setDisableOnClick(DisableOnClickMode mode, String loadingText,
+            boolean loadingSpinnerVisible) {
         Objects.requireNonNull(mode, "DisableOnClickMode must not be null");
         checkNoEnabledBinding();
+        String text = loadingText == null || loadingText.isEmpty() ? null
+                : loadingText;
+        if (text != null) {
+            disableOnClickController.setLoadingIndicator(text);
+        } else {
+            disableOnClickController
+                    .setLoadingIndicator(loadingSpinnerVisible ? "" : null);
+        }
+        this.disableOnClickLoadingSpinnerVisible = loadingSpinnerVisible;
+        if (text != null && !loadingSpinnerVisible) {
+            getElement().setProperty("loadingSpinnerHidden", true);
+        } else {
+            getElement().removeProperty("loadingSpinnerHidden");
+        }
         disableOnClickController.setDisableOnClick(mode);
     }
 
@@ -705,6 +818,31 @@ public class Button extends Component
      */
     public DisableOnClickMode getDisableOnClickMode() {
         return disableOnClickController.getDisableOnClickMode();
+    }
+
+    /**
+     * Gets the text that the button shows while it is disabled on click.
+     * {@code null} by default.
+     *
+     * @return the loading text, or {@code null} if no loading text is shown
+     * @see #setDisableOnClick(DisableOnClickMode, String, boolean)
+     */
+    public String getDisableOnClickLoadingText() {
+        String loadingIndicator = disableOnClickController
+                .getLoadingIndicator();
+        return loadingIndicator == null || loadingIndicator.isEmpty() ? null
+                : loadingIndicator;
+    }
+
+    /**
+     * Gets whether the button shows a loading spinner while it is disabled on
+     * click. {@code false} by default.
+     *
+     * @return whether a loading spinner is shown
+     * @see #setDisableOnClick(DisableOnClickMode, String, boolean)
+     */
+    public boolean isDisableOnClickLoadingSpinnerVisible() {
+        return disableOnClickLoadingSpinnerVisible;
     }
 
     /**
