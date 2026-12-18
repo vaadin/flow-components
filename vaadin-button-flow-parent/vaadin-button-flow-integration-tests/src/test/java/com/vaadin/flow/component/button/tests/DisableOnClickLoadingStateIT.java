@@ -43,8 +43,51 @@ public class DisableOnClickLoadingStateIT extends AbstractComponentIT {
         Assert.assertEquals("Saving",
                 button.getPropertyString("loadingIndicator"));
 
-        $("button").id("enable").click();
+        clickNativeButton("enable");
         Assert.assertTrue(button.isEnabled());
         Assert.assertNull(button.getPropertyString("loadingIndicator"));
+    }
+
+    @Test
+    public void untilResponseWithSpinner_click_showsSpinnerUntilResponse() {
+        clickNativeButton("until-response-with-spinner");
+
+        getCommandExecutor().disableWaitForVaadin();
+        button.click();
+        Assert.assertFalse(button.isEnabled());
+        Assert.assertEquals("", button.getPropertyString("loadingIndicator"));
+
+        waitUntil(driver -> button.isEnabled(), 5);
+        getCommandExecutor().enableWaitForVaadin();
+        Assert.assertNull(button.getPropertyString("loadingIndicator"));
+    }
+
+    @Test
+    public void withoutLoadingState_click_noLoadingState() {
+        clickNativeButton("without-loading-state");
+
+        button.click();
+        Assert.assertFalse(button.isEnabled());
+        Assert.assertNull(button.getPropertyString("loadingIndicator"));
+    }
+
+    @Test
+    public void click_detachAndAttach_showsLoadingStateUntilEnabled() {
+        button.click();
+
+        clickNativeButton("detach");
+        clickNativeButton("attach");
+        button = $(ButtonElement.class).first();
+        Assert.assertFalse(button.isEnabled());
+        Assert.assertEquals("Saving",
+                button.getPropertyString("loadingIndicator"));
+
+        clickNativeButton("enable");
+        Assert.assertTrue(button.isEnabled());
+        Assert.assertNull(button.getPropertyString("loadingIndicator"));
+    }
+
+    private void clickNativeButton(String id) {
+        $("button").id(id).click();
     }
 }

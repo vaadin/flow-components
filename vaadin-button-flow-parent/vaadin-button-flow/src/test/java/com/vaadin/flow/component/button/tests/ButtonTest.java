@@ -322,6 +322,12 @@ class ButtonTest {
         button = new Button();
         Assertions.assertThrows(NullPointerException.class,
                 () -> button.setDisableOnClick((DisableOnClickMode) null));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> button.setDisableOnClick(null, true));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> button.setDisableOnClick(null, "Saving"));
+        Assertions.assertThrows(NullPointerException.class,
+                () -> button.setDisableOnClick(null, "Saving", true));
     }
 
     @Test
@@ -421,17 +427,6 @@ class ButtonTest {
                 button.getDisableOnClickLoadingText());
         Assertions.assertTrue(button.isDisableOnClickLoadingSpinnerVisible());
         assertLoadingIndicator("Saving", false);
-    }
-
-    @Test
-    void setDisableOnClickWithLoadingState_nullMode_throws() {
-        button = new Button();
-        Assertions.assertThrows(NullPointerException.class,
-                () -> button.setDisableOnClick(null, true));
-        Assertions.assertThrows(NullPointerException.class,
-                () -> button.setDisableOnClick(null, "Saving"));
-        Assertions.assertThrows(NullPointerException.class,
-                () -> button.setDisableOnClick(null, "Saving", true));
     }
 
     private void assertLoadingIndicator(String expectedLoadingIndicator,

@@ -27,11 +27,41 @@ public class DisableOnClickLoadingStatePage extends Div {
     public DisableOnClickLoadingStatePage() {
         Button button = new Button("Save");
         button.setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED, "Saving");
+        button.addClickListener(event -> {
+            if (button
+                    .getDisableOnClickMode() == DisableOnClickMode.UNTIL_RESPONSE) {
+                try {
+                    Thread.sleep(1500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
 
         NativeButton enable = new NativeButton("Enable",
                 event -> button.setEnabled(true));
         enable.setId("enable");
 
-        add(button, enable);
+        NativeButton untilResponseWithSpinner = new NativeButton(
+                "Until response with spinner",
+                event -> button.setDisableOnClick(
+                        DisableOnClickMode.UNTIL_RESPONSE, true));
+        untilResponseWithSpinner.setId("until-response-with-spinner");
+
+        NativeButton withoutLoadingState = new NativeButton(
+                "Without loading state", event -> button
+                        .setDisableOnClick(DisableOnClickMode.UNTIL_ENABLED));
+        withoutLoadingState.setId("without-loading-state");
+
+        NativeButton detach = new NativeButton("Detach",
+                event -> remove(button));
+        detach.setId("detach");
+
+        NativeButton attach = new NativeButton("Attach",
+                event -> addComponentAsFirst(button));
+        attach.setId("attach");
+
+        add(button, enable, untilResponseWithSpinner, withoutLoadingState,
+                detach, attach);
     }
 }

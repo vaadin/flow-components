@@ -32,6 +32,7 @@ import com.vaadin.flow.component.HasEnabled;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.shared.DisableOnClickMode;
 import com.vaadin.flow.component.shared.internal.DisableOnClickController.DisableOnClickJs;
+import com.vaadin.flow.component.shared.internal.DisableOnClickController.DisableOnClickLoadingIndicatorJs;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
@@ -461,6 +462,76 @@ class DisableOnClickControllerTest {
         Assertions.assertTrue(component.isEnabled());
     }
 
+    @Test
+    void setLoadingIndicator_getLoadingIndicator() {
+        Assertions.assertNull(component.getLoadingIndicator());
+        Assertions.assertFalse(component.getElement()
+                .hasAttribute("disable-on-click-loading-indicator"));
+
+        component.setLoadingIndicator("Saving");
+        Assertions.assertEquals("Saving", component.getLoadingIndicator());
+        Assertions.assertEquals("Saving", component.getElement()
+                .getAttribute("disable-on-click-loading-indicator"));
+
+        component.setLoadingIndicator("");
+        Assertions.assertEquals("", component.getLoadingIndicator());
+        Assertions.assertEquals("", component.getElement()
+                .getAttribute("disable-on-click-loading-indicator"));
+
+        component.setLoadingIndicator(null);
+        Assertions.assertNull(component.getLoadingIndicator());
+        Assertions.assertFalse(component.getElement()
+                .hasAttribute("disable-on-click-loading-indicator"));
+    }
+
+    @Test
+    void loadingIndicator_disabledByClick_reattached_showsLoadingIndicator() {
+        component.setDisableOnClick(true);
+        component.setLoadingIndicator("Saving");
+        component.click();
+        ui.fakeClientCommunication();
+
+        parent.remove(component);
+        parent.add(component);
+
+        Assertions.assertEquals(1, ui.dumpJsCalls(component.getElement(),
+                DisableOnClickLoadingIndicatorJs.class).size());
+    }
+
+    @Test
+    void loadingIndicator_enabledAfterClick_reattached_doesNotShowLoadingIndicator() {
+        component.setDisableOnClick(true);
+        component.setLoadingIndicator("Saving");
+        component.click();
+        component.setEnabled(true);
+        ui.fakeClientCommunication();
+
+        parent.remove(component);
+        parent.add(component);
+
+        Assertions
+                .assertTrue(ui
+                        .dumpJsCalls(component.getElement(),
+                                DisableOnClickLoadingIndicatorJs.class)
+                        .isEmpty());
+    }
+
+    @Test
+    void noLoadingIndicator_disabledByClick_reattached_doesNotShowLoadingIndicator() {
+        component.setDisableOnClick(true);
+        component.click();
+        ui.fakeClientCommunication();
+
+        parent.remove(component);
+        parent.add(component);
+
+        Assertions
+                .assertTrue(ui
+                        .dumpJsCalls(component.getElement(),
+                                DisableOnClickLoadingIndicatorJs.class)
+                        .isEmpty());
+    }
+
     private void fakeClientClick() {
         Element element = component.getElement();
         DomEvent event = new DomEvent(element, "click",
@@ -502,6 +573,14 @@ class DisableOnClickControllerTest {
 
         public boolean isDisabledByClick() {
             return disableOnClickController.isDisabledByClick();
+        }
+
+        public String getLoadingIndicator() {
+            return disableOnClickController.getLoadingIndicator();
+        }
+
+        public void setLoadingIndicator(String loadingIndicator) {
+            disableOnClickController.setLoadingIndicator(loadingIndicator);
         }
 
         public void click() {

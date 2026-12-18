@@ -75,6 +75,17 @@ public class DisableOnClickController<C extends Component & HasEnabled>
         enable = new BeforeClientResponseAction(component,
                 () -> setEnabledInternal(true));
 
+        // The client side shows the loading indicator when clicked. Show it
+        // again when the client side element is recreated while the
+        // component is still disabled by the click.
+        component.addAttachListener(event -> {
+            if (disabledByClick && loadingIndicator != null) {
+                component.getElement()
+                        .executeJs(DisableOnClickLoadingIndicatorJs.class)
+                        .showLoadingIndicator();
+            }
+        });
+
         ComponentUtil.addListener(component, ClickEvent.class,
                 (ComponentEventListener) (event -> {
                     if (isDisableOnClick()) {
@@ -162,8 +173,9 @@ public class DisableOnClickController<C extends Component & HasEnabled>
      * on click. When the component is clicked, the client side sets the value
      * to the {@code loadingIndicator} property of the web component, together
      * with disabling it. The property is cleared when the component is enabled
-     * again on the client side. The component's web component must support the
-     * {@code loadingIndicator} property.
+     * again on the client side. It is set again when the component is attached
+     * while it is still disabled by a click. The component's web component must
+     * support the {@code loadingIndicator} property.
      *
      * @param loadingIndicator
      *            the loading indicator to show, an empty string to show only a
@@ -249,5 +261,21 @@ public class DisableOnClickController<C extends Component & HasEnabled>
          */
         @JsExpression("this.disabled = $0")
         void setDisabled(boolean disabled);
+    }
+
+    /**
+     * The JavaScript that the controller runs in the browser to show the
+     * loading indicator, for
+     * {@link com.vaadin.flow.dom.Element#executeJs(Class)}.
+     */
+    @JsDefinition
+    interface DisableOnClickLoadingIndicatorJs extends JsInvokers {
+
+        /**
+         * Shows the loading indicator of the element, if it is configured and
+         * the element is disabled, until the element is enabled again.
+         */
+        @JsExpression("window.Vaadin.Flow.disableOnClick.showLoadingIndicator(this)")
+        void showLoadingIndicator();
     }
 }

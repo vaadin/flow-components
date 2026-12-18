@@ -623,6 +623,10 @@ public class Button extends Component
      * example to enable the button again automatically with the next response
      * after the click.
      * <p>
+     * The mode and the loading state set with
+     * {@link #setDisableOnClick(DisableOnClickMode, String, boolean)} or its
+     * overloads are kept when you turn disable on click off and on again.
+     * <p>
      * When the enabled state is bound to a signal, the disable on click feature
      * can not be used. Disable on click requires the component to automatically
      * manage the enabled state, however changes to the state can not be
@@ -676,10 +680,10 @@ public class Button extends Component
 
     /**
      * Sets the button to be disabled when clicked, using the given mode to
-     * determine how long the button stays disabled, and optionally shows a
-     * loading spinner while the button is disabled on click. The spinner
-     * replaces the content of the button visually, while the button keeps its
-     * size and its accessible name.
+     * determine how long the button stays disabled. Optionally shows a loading
+     * spinner while the button is disabled on click. The spinner replaces the
+     * content of the button visually. The button keeps its size and its
+     * accessible name.
      * <p>
      * See {@link #setDisableOnClick(DisableOnClickMode)} for the available
      * modes.
@@ -700,11 +704,11 @@ public class Button extends Component
 
     /**
      * Sets the button to be disabled when clicked, using the given mode to
-     * determine how long the button stays disabled, and shows a loading spinner
-     * and a loading text while the button is disabled on click. The spinner and
-     * the loading text replace the content of the button, and the button
-     * resizes to fit them. The loading text also becomes the accessible name of
-     * the button, unless the button has an {@link #setAriaLabel(String) ARIA
+     * determine how long the button stays disabled. Shows a loading spinner and
+     * a loading text while the button is disabled on click. The spinner and the
+     * loading text replace the content of the button, and the button resizes to
+     * fit them. The loading text also becomes the accessible name of the
+     * button, unless the button has an {@link #setAriaLabel(String) ARIA
      * label}.
      * <p>
      * See {@link #setDisableOnClick(DisableOnClickMode)} for the available
@@ -725,7 +729,7 @@ public class Button extends Component
 
     /**
      * Sets the button to be disabled when clicked, using the given mode to
-     * determine how long the button stays disabled, and configures the loading
+     * determine how long the button stays disabled. Also configures the loading
      * state that the button shows while it is disabled on click:
      * <ul>
      * <li>With a loading text, the loading text replaces the content of the
@@ -739,9 +743,10 @@ public class Button extends Component
      * <li>Without a loading text, and with {@code loadingSpinnerVisible} set to
      * {@code false}, the button shows no loading state.
      * </ul>
-     * The button leaves the loading state when it is enabled again. To
-     * translate the loading text, call this method again with the text for the
-     * new locale.
+     * The button leaves the loading state when it is enabled again. It shows
+     * the loading state again if it is detached and attached while it is still
+     * disabled by the click. To translate the loading text, call this method
+     * again with the text for the new locale.
      * <p>
      * This method, as well as the other overloads that take a mode, replaces
      * both the mode and the loading state configuration. Both are kept when
