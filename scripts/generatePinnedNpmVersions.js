@@ -26,8 +26,14 @@
  * A module may also declare the React components themselves, in a
  * `REACT_COMPONENTS` map of a Java class, mapping each of their npm packages
  * to the packages it brings. Those are written for the React mode, with what
- * they bring as their `exclusions`, and at the version of the packages the
- * module declares, which the React components are released with.
+ * they bring as their `exclusions`, and at the version of the `@vaadin`
+ * packages the module declares, which the React components are released with.
+ *
+ * Several modules may declare the same React package, each listing only the
+ * packages of its own that the React package brings. Flow merges the entries of
+ * all versions files and combines their exclusions, so an application gets the
+ * React package only when a module declaring it is on its classpath, and with
+ * every package that the modules present exclude.
  *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
@@ -55,10 +61,12 @@ const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version
 // `static final Map<String, List<String>> REACT_COMPONENTS = Map.of(...)` of it,
 // and then each package of it with what it brings. Only an assignment counts as
 // a declaration, so that a javadoc reference to the map is not taken for one.
+// The formatter may break a short declaration before `.of(`, so whitespace is
+// allowed around the dot.
 const DECLARATION = 'REACT_COMPONENTS';
 const DECLARATION_REGEX = /\bREACT_COMPONENTS\s*=/;
-const REACT_COMPONENTS_REGEX = /\bREACT_COMPONENTS\s*=\s*Map\.of\(([\s\S]*?)\);/;
-const REACT_PACKAGE_REGEX = /"([^"]+)"\s*,\s*List\.of\(([\s\S]*?)\)/g;
+const REACT_COMPONENTS_REGEX = /\bREACT_COMPONENTS\s*=\s*Map\s*\.\s*of\(([\s\S]*?)\);/;
+const REACT_PACKAGE_REGEX = /"([^"]+)"\s*,\s*List\s*\.\s*of\(([\s\S]*?)\)/g;
 
 function javaFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -161,16 +169,24 @@ npmNames.forEach((npmName) => {
   };
 });
 
-// The React components are released with the components they wrap, so they
-// carry the version the module declares for its own packages rather than one
-// written down a second time.
+// The React components are released with the web components they wrap, so
+// they carry the version the module declares for its own `@vaadin` packages
+// rather than one written down a second time. Other packages of the module,
+// such as the libraries a web component is built on, have versions of their
+// own and say nothing about it.
 const reactComponents = readReactComponents(sources);
 const reactNames = Object.keys(reactComponents).sort();
 if (reactNames.length > 0) {
-  const versionsDeclared = [...new Set(npmNames.map((npmName) => npmPackages[npmName].version))];
+  const versionsDeclared = [
+    ...new Set(
+      npmNames.filter((npmName) => npmName.startsWith('@vaadin/')).map((npmName) => npmPackages[npmName].version)
+    )
+  ];
   if (versionsDeclared.length !== 1) {
     console.error(
-      `The React components take the version of the packages of ${sourceDir}, which declares several: ${versionsDeclared.join(', ')}`
+      `The React components take the version of the @vaadin packages of ${sourceDir}, which declares ${
+        versionsDeclared.length === 0 ? 'none' : `several: ${versionsDeclared.join(', ')}`
+      }`
     );
     process.exit(1);
   }

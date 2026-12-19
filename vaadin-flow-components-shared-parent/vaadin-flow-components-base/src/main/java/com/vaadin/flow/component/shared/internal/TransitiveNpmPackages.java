@@ -59,23 +59,29 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 final class TransitiveNpmPackages implements Serializable {
 
     /**
-     * The npm packages of the React components, mapped to the packages they
-     * bring themselves.
+     * The npm package of the React components, mapped to the packages it brings
+     * itself.
      * <p>
-     * A React application installs the components through these instead of
+     * A React application installs the components through it instead of
      * installing the web components one by one, so the packages listed here are
      * left out of its {@code package.json} while their versions stay locked.
-     * The versions file of this module declares them for the React mode, at the
+     * The versions file of this module declares it for the React mode, at the
      * version of the components, which the React components are released with.
      * <p>
-     * They are not declared with {@link NpmPackage}, unlike the packages above:
+     * It is not declared with {@link NpmPackage}, unlike the packages above:
      * that annotation adds the package to the {@code package.json} of every
      * application, whichever mode it uses, and a Lit application must not
      * install the React components.
      * <p>
-     * The lists say which packages each of them brings today. Nothing derives
-     * them from the components, so a component that is added has to be added
-     * here as well.
+     * Only the package of the free components is declared here, as every
+     * component module depends on this one. The package of the commercial
+     * components is declared by each commercial component module for its own
+     * web component, so that an application using only free components does not
+     * install it.
+     * <p>
+     * The list says which packages it brings today. Nothing derives it from the
+     * components, so a free component that is added has to be added here as
+     * well.
      */
     static final Map<String, List<String>> REACT_COMPONENTS = Map.of(
             "@vaadin/react-components",
@@ -104,11 +110,7 @@ final class TransitiveNpmPackages implements Serializable {
                     "@vaadin/tabs", "@vaadin/tabsheet", "@vaadin/text-area",
                     "@vaadin/text-field", "@vaadin/time-picker",
                     "@vaadin/tooltip", "@vaadin/upload",
-                    "@vaadin/vertical-layout", "@vaadin/virtual-list"),
-            "@vaadin/react-components-pro",
-            List.of("@vaadin/board", "@vaadin/charts", "@vaadin/crud",
-                    "@vaadin/dashboard", "@vaadin/grid-pro", "@vaadin/map",
-                    "@vaadin/pdf-viewer", "@vaadin/rich-text-editor"));
+                    "@vaadin/vertical-layout", "@vaadin/virtual-list"));
 
     private TransitiveNpmPackages() {
     }
