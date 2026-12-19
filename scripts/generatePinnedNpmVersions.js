@@ -21,7 +21,7 @@
  *
  * The packages are pinned for the Lit mode, as the web components of a Flow
  * component are what a Lit application installs; a React application gets them
- * from `@vaadin/react-components` instead.
+ * from the packages of the React components instead.
  *
  * A module may also declare the React components themselves, in a
  * `REACT_COMPONENTS` map of a Java class, mapping each of their npm packages
@@ -31,9 +31,9 @@
  *
  * Several modules may declare the same React package, each listing only the
  * packages of its own that the React package brings. Flow merges the entries of
- * all versions files and combines their exclusions, so an application gets the
- * React package only when a module declaring it is on its classpath, and with
- * every package that the modules present exclude.
+ * all versions files and combines their exclusions. An application gets the
+ * React package only when a module that declares it is on its classpath. The
+ * package then excludes the packages of every such module.
  *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
