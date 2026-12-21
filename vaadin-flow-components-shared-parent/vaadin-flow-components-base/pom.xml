@@ -11,6 +11,7 @@
     <name>Vaadin Flow Components Base</name>
 
     <properties>
+        <react.components.package>@vaadin/react-components</react.components.package>
         <osgi.export.package>com.vaadin.flow.component.shared</osgi.export.package>
         <surefire.argLine>-javaagent:${org.mockito:mockito-core:jar}</surefire.argLine>
     </properties>
