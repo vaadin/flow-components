@@ -20,23 +20,15 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.messages.MessageList;
-import com.vaadin.flow.component.messages.MessageListTypingIndicatorExperimentalFeatureException;
-import com.vaadin.flow.component.messages.MessageListTypingIndicatorFeatureFlagProvider;
 import com.vaadin.flow.component.messages.MessageListUser;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.signals.BindingActiveException;
 import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.AbstractSignalsTest;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 
 class MessageListTypingUsersSignalTest extends AbstractSignalsTest {
-
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            MessageListTypingIndicatorFeatureFlagProvider.TYPING_INDICATOR);
 
     private MessageList messageList;
     private ValueSignal<MessageListUser> aliceSignal;
@@ -118,16 +110,6 @@ class MessageListTypingUsersSignalTest extends AbstractSignalsTest {
         listSignal.set(List.of(aliceSignal, nullUserSignal));
 
         assertTypingUserNames("Alice");
-    }
-
-    @Test
-    void featureDisabled_bindTypingUsers_throws() {
-        featureFlagExtension.disableFeature();
-        messageList.bindTypingUsers(listSignal);
-
-        Assertions.assertThrows(
-                MessageListTypingIndicatorExperimentalFeatureException.class,
-                () -> ui.add(messageList));
     }
 
     private void assertTypingUserNames(String... expectedNames) {

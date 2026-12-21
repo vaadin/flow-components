@@ -18,8 +18,10 @@ package com.vaadin.flow.component.treegrid;
 import java.util.List;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.data.renderer.CompiledLitTemplate;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.js.JsSnippets;
 
 /**
  * Renders components as hierarchy column for tree grid.
@@ -49,6 +51,10 @@ public class HierarchyColumnComponentRenderer<COMPONENT extends Component, SOURC
 
     @Override
     protected String getTemplateExpression() {
+        return hierarchyTemplateExpression();
+    }
+
+    private String hierarchyTemplateExpression() {
         // The click listener needs to check if the event gets canceled (by
         // vaadin-grid-tree-toggle) and only invoke the callback if it does.
         // vaadin-grid-tree-toggle will cancel the event if the user clicks on
@@ -58,5 +64,17 @@ public class HierarchyColumnComponentRenderer<COMPONENT extends Component, SOURC
         return "<vaadin-grid-tree-toggle @click=${" + clickListener
                 + "} class=${item.cssClassName} .leaf=${!model.hasChildren} .expanded=${live(model.expanded)} .level=${model.level}>"
                 + super.getTemplateExpression() + "</vaadin-grid-tree-toggle>";
+    }
+
+    @Override
+    protected CompiledLitTemplate getTemplate() {
+        // A subclass that overrides the template expression renders with its
+        // own string, as with LitRenderer.builtInTemplateUnlessOverridden,
+        // which is not visible from this package
+        if (!hierarchyTemplateExpression().equals(getTemplateExpression())) {
+            return null;
+        }
+        return JsSnippets.of(TreeGridTemplates.class)
+                .hierarchyColumnComponentRenderer();
     }
 }

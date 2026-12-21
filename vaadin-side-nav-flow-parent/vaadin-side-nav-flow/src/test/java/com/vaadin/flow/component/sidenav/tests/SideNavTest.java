@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
+import com.vaadin.flow.component.sidenav.SideNavMode;
 import com.vaadin.flow.dom.Element;
 
 class SideNavTest {
@@ -70,6 +71,35 @@ class SideNavTest {
     }
 
     @Test
+    void setMode_getMode() {
+        Assertions.assertEquals(SideNavMode.FULL, sideNav.getMode());
+        Assertions.assertNull(sideNav.getElement().getProperty("mode"));
+
+        sideNav.setMode(SideNavMode.ICON_ONLY);
+
+        Assertions.assertEquals(SideNavMode.ICON_ONLY, sideNav.getMode());
+        Assertions.assertEquals("icon-only",
+                sideNav.getElement().getProperty("mode"));
+
+        sideNav.setMode(SideNavMode.ICON_ON_TOP);
+
+        Assertions.assertEquals(SideNavMode.ICON_ON_TOP, sideNav.getMode());
+        Assertions.assertEquals("icon-on-top",
+                sideNav.getElement().getProperty("mode"));
+
+        sideNav.setMode(SideNavMode.FULL);
+
+        Assertions.assertEquals(SideNavMode.FULL, sideNav.getMode());
+        Assertions.assertFalse(sideNav.getElement().hasProperty("mode"));
+    }
+
+    @Test
+    void setModeToNull_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> sideNav.setMode(null));
+    }
+
+    @Test
     void changeLabel_labelChanged() {
         Assertions.assertNull(sideNav.getLabel());
         sideNav.setLabel("Navigation test");
@@ -100,6 +130,14 @@ class SideNavTest {
 
     private boolean isLabelElement(Element element) {
         return Objects.equals(element.getAttribute("slot"), "label");
+    }
+
+    @Test
+    void allConstructors_initializeCollapsedProperty() {
+        Assertions.assertFalse(
+                new SideNav().getElement().getProperty("collapsed", true));
+        Assertions.assertFalse(new SideNav("Label").getElement()
+                .getProperty("collapsed", true));
     }
 
     @Test

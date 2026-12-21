@@ -16,17 +16,25 @@
 package com.vaadin.flow.component.messages.tests;
 
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.Focusable;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageInputI18n;
+import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
+import com.vaadin.flow.dom.DomEvent;
+import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
 
 class MessageInputTest {
 
@@ -90,6 +98,89 @@ class MessageInputTest {
     }
 
     @Test
+    void submitDisabled_submitFromClient_listenerNotCalled() {
+        var eventRef = new AtomicReference<MessageInput.SubmitEvent>();
+        messageInput.addSubmitListener(eventRef::set);
+        messageInput.setSubmitDisabled(true);
+
+        submitFromClient("foo");
+        Assertions.assertNull(eventRef.get());
+    }
+
+    @Test
+    void submitDisabled_constructorListener_submitFromClient_listenerNotCalled() {
+        var eventRef = new AtomicReference<MessageInput.SubmitEvent>();
+        messageInput = new MessageInput(eventRef::set);
+        messageInput.setSubmitDisabled(true);
+
+        submitFromClient("foo");
+        Assertions.assertNull(eventRef.get());
+    }
+
+    @Test
+    void listenerDisablesSubmit_submitFromClient_laterListenerCalled() {
+        var eventRef = new AtomicReference<MessageInput.SubmitEvent>();
+        messageInput.addSubmitListener(
+                event -> messageInput.setSubmitDisabled(true));
+        messageInput.addSubmitListener(eventRef::set);
+
+        submitFromClient("foo");
+        Assertions.assertEquals("foo", eventRef.get().getValue());
+
+        eventRef.set(null);
+        submitFromClient("bar");
+        Assertions.assertNull(eventRef.get());
+    }
+
+    @Test
+    void submitDisabled_fireServerEvent_listenerCalled() {
+        var eventRef = new AtomicReference<MessageInput.SubmitEvent>();
+        messageInput.addSubmitListener(eventRef::set);
+        messageInput.setSubmitDisabled(true);
+
+        var event = new MessageInput.SubmitEvent(messageInput, false, "foo");
+        ComponentUtil.fireEvent(messageInput, event);
+        Assertions.assertSame(event, eventRef.get());
+    }
+
+    @Test
+    void submitReEnabled_submitFromClient_listenerCalled() {
+        var eventRef = new AtomicReference<MessageInput.SubmitEvent>();
+        messageInput.addSubmitListener(eventRef::set);
+        messageInput.setSubmitDisabled(true);
+        messageInput.setSubmitDisabled(false);
+
+        submitFromClient("foo");
+        Assertions.assertEquals("foo", eventRef.get().getValue());
+    }
+
+    @Test
+    void removeSubmitListener_submitFromClient_listenerNotCalled() {
+        var eventRef = new AtomicReference<MessageInput.SubmitEvent>();
+        messageInput.addSubmitListener(eventRef::set).remove();
+
+        submitFromClient("foo");
+        Assertions.assertNull(eventRef.get());
+    }
+
+    @Test
+    void setHeaderComponent_getHeaderComponent() {
+        assertSlotComponent(MessageInput::getHeaderComponent,
+                MessageInput::setHeaderComponent, "header");
+    }
+
+    @Test
+    void setFooterComponent_getFooterComponent() {
+        assertSlotComponent(MessageInput::getFooterComponent,
+                MessageInput::setFooterComponent, "footer");
+    }
+
+    @Test
+    void implementsHasPrefix() {
+        Assertions.assertTrue(messageInput instanceof HasPrefix);
+    }
+
+    @Test
     void implementsHasTooltip() {
         Assertions.assertTrue(messageInput instanceof HasTooltip);
     }
@@ -105,5 +196,39 @@ class MessageInputTest {
     void implementsHasThemeVariant() {
         Assertions.assertTrue(
                 HasThemeVariant.class.isAssignableFrom(MessageInput.class));
+    }
+
+    private void assertSlotComponent(Function<MessageInput, Component> getter,
+            BiConsumer<MessageInput, Component> setter, String slotName) {
+        Assertions.assertNull(getter.apply(messageInput));
+
+        var first = new Div();
+        setter.accept(messageInput, first);
+        Assertions.assertSame(first, getter.apply(messageInput));
+        Assertions.assertEquals(messageInput.getElement(),
+                first.getElement().getParent());
+        Assertions.assertEquals(slotName,
+                first.getElement().getAttribute("slot"));
+
+        var second = new Div();
+        setter.accept(messageInput, second);
+        Assertions.assertSame(second, getter.apply(messageInput));
+        Assertions.assertEquals(slotName,
+                second.getElement().getAttribute("slot"));
+        Assertions.assertNull(first.getElement().getParent());
+        Assertions.assertNull(first.getElement().getAttribute("slot"));
+
+        setter.accept(messageInput, null);
+        Assertions.assertNull(getter.apply(messageInput));
+        Assertions.assertNull(second.getElement().getParent());
+        Assertions.assertNull(second.getElement().getAttribute("slot"));
+    }
+
+    private void submitFromClient(String value) {
+        var eventData = JacksonUtils.createObjectNode();
+        eventData.put("event.detail.value", value);
+        messageInput.getElement().getNode().getFeature(ElementListenerMap.class)
+                .fireEvent(new DomEvent(messageInput.getElement(), "submit",
+                        eventData));
     }
 }

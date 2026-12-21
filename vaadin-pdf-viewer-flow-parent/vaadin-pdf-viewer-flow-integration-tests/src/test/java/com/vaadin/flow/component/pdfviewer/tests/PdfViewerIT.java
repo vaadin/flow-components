@@ -67,13 +67,40 @@ public class PdfViewerIT extends AbstractComponentIT {
     }
 
     @Test
-    public void toggleToolbar_toolbarCollapsed() {
-        Assert.assertFalse(viewer.isToolbarCollapsed());
+    public void toggleToolbar_toolbarVisibleToggled() {
+        Assert.assertTrue(viewer.isToolbarVisible());
 
         viewer.toggleToolbar();
-        Assert.assertTrue(viewer.isToolbarCollapsed());
+        Assert.assertFalse(viewer.isToolbarVisible());
 
         viewer.toggleToolbar();
-        Assert.assertFalse(viewer.isToolbarCollapsed());
+        Assert.assertTrue(viewer.isToolbarVisible());
+    }
+
+    @Test
+    public void toggleToolbarCollapsible_isToolbarCollapsible() {
+        Assert.assertTrue(viewer.isToolbarCollapsible());
+
+        clickElementWithJs("toggle-toolbar-collapsible");
+        Assert.assertFalse(viewer.isToolbarCollapsible());
+    }
+
+    @Test
+    public void showHideSidebar_sidebarOpened() {
+        clickElementWithJs("set-url-src");
+        waitUntil(driver -> !viewer.isLoading());
+        Assert.assertFalse(viewer.isSidebarOpened());
+
+        viewer.showSidebar();
+        Assert.assertTrue(viewer.isSidebarOpened());
+
+        viewer.showSidebar();
+        Assert.assertTrue(viewer.isSidebarOpened());
+
+        viewer.hideSidebar();
+        Assert.assertFalse(viewer.isSidebarOpened());
+
+        viewer.hideSidebar();
+        Assert.assertFalse(viewer.isSidebarOpened());
     }
 }

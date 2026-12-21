@@ -33,12 +33,14 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.SerializableBiConsumer;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.internal.ContentSecurityPolicyViolationReporter;
 import com.vaadin.flow.internal.JacksonSerializer;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.StateTree;
 import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
+import com.vaadin.flow.js.JsSnippets;
 import com.vaadin.flow.shared.Registration;
 
 import tools.jackson.databind.node.ArrayNode;
@@ -71,6 +73,8 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
 
     private final String templateExpression;
 
+    private final CompiledLitTemplate template;
+
     private final String propertyNamespace;
 
     private final Map<String, ValueProvider<SOURCE, ?>> valueProviders = new HashMap<>();
@@ -78,15 +82,17 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
 
     private final String ALPHANUMERIC_REGEX = "^[a-zA-Z0-9]+$";
 
-    private LitRenderer(String templateExpression) {
+    private LitRenderer(String templateExpression,
+            CompiledLitTemplate template) {
         this.templateExpression = templateExpression;
+        this.template = template;
 
         propertyNamespace = String.format("lr_%s_",
                 UUID.randomUUID().toString().replace("-", "").substring(0, 16));
     }
 
     LitRenderer() {
-        this("");
+        this("", null);
     }
 
     /**
@@ -117,6 +123,13 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * LitRenderer.of("${index}");
      * }
      * </pre>
+     * <p>
+     * The browser compiles the template from a string, which a Content Security
+     * Policy without <code>unsafe-eval</code> blocks. In the strict Content
+     * Security Policy mode of Flow, the renderer is refused when it is
+     * attached. Use {@link #of(CompiledLitTemplate)} with a template declared
+     * in a {@link com.vaadin.flow.js.JsSnippets} interface to keep the template
+     * in the bundle.
      *
      * @param <SOURCE>
      *            the type of the input object used inside the template
@@ -127,10 +140,51 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * @return an initialized LitRenderer
      * @see LitRenderer#withProperty(String, ValueProvider)
      * @see LitRenderer#withFunction(String, SerializableConsumer)
+     * @see #of(CompiledLitTemplate)
      */
     public static <SOURCE> LitRenderer<SOURCE> of(String templateExpression) {
         Objects.requireNonNull(templateExpression);
-        return new LitRenderer<>(templateExpression);
+        return new LitRenderer<>(templateExpression, null);
+    }
+
+    /**
+     * Creates a new LitRenderer based on a template declared by a method of a
+     * {@link com.vaadin.flow.js.JsSnippets} interface. The build collects the
+     * template into the bundle, so it works with a content security policy that
+     * does not allow <code>unsafe-eval</code>.
+     * <p>
+     * The template is the body of a function that returns a Lit template. See
+     * {@link CompiledLitTemplate} for the variables it has access to.
+     * <p>
+     * Example:
+     *
+     * <pre>
+     * &#64;JsDefinition
+     * interface PersonTemplates extends JsSnippets {
+     *
+     *     &#64;JsExpression("return html`&lt;div&gt;Name: ${item.name}&lt;/div&gt;`;")
+     *     CompiledLitTemplate name();
+     * }
+     *
+     * LitRenderer.&lt;Person&gt; of(JsSnippets.of(PersonTemplates.class).name())
+     *         .withProperty("name", Person::getName);
+     * </pre>
+     *
+     * @param <SOURCE>
+     *            the type of the input object used inside the template
+     * @param template
+     *            the template, returned by a method of a
+     *            {@link com.vaadin.flow.js.JsSnippets} interface called on the
+     *            object that {@link JsSnippets#of(Class)} returns, not
+     *            <code>null</code>
+     * @return an initialized LitRenderer
+     * @see CompiledLitTemplate
+     * @since 25.4
+     */
+    public static <SOURCE> LitRenderer<SOURCE> of(
+            CompiledLitTemplate template) {
+        Objects.requireNonNull(template);
+        return new LitRenderer<>(null, template);
     }
 
     @Override
@@ -164,10 +218,28 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
 
         String appId = getElementUI(container).getInternals().getAppId();
 
-        container.executeJs(
-                "window.Vaadin.setLitRenderer(this, $0, $1, $2, $3, $4, $5)",
-                rendererName, templateExpression, returnChannel,
-                clientCallablesArray, propertyNamespace, appId);
+        CompiledLitTemplate declaredTemplate = getTemplate();
+        if (declaredTemplate != null) {
+            container.executeJs(LitRendererJs.class).setCompiledLitRenderer(
+                    rendererName, declaredTemplate, returnChannel,
+                    clientCallablesArray, propertyNamespace, appId);
+        } else {
+            // Reported on attach, where the stack does not reach the code that
+            // created the renderer, so the template tells which one it is
+            ContentSecurityPolicyViolationReporter.reportStringJavaScript(
+                    "the LitRenderer template \"%s\""
+                            .formatted(templateExpression),
+                    """
+                            Declare it as a CompiledLitTemplate in a \
+                            @JsDefinition interface that extends JsSnippets, \
+                            with the template wrapped as \
+                            @JsExpression("return html`...`;"), and pass it to \
+                            LitRenderer.of(CompiledLitTemplate), or return it \
+                            from getTemplate() in a subclass""");
+            container.executeJs(LitRendererJs.class).setLitRenderer(
+                    rendererName, templateExpression, returnChannel,
+                    clientCallablesArray, propertyNamespace, appId);
+        }
     }
 
     /**
@@ -178,6 +250,52 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      */
     protected String getTemplateExpression() {
         return templateExpression;
+    }
+
+    /**
+     * Returns the declared template used to render items, or <code>null</code>
+     * to render with the string of {@link #getTemplateExpression()}.
+     * <p>
+     * A subclass of a built-in renderer that overrides
+     * {@link #getTemplateExpression()} but not this method renders with that
+     * string. A subclass that overrides this method renders with the template
+     * that it returns, also in its own subclasses that override only
+     * {@link #getTemplateExpression()}. To let those render with their string,
+     * return <code>null</code> when {@link #getTemplateExpression()} differs
+     * from your own string.
+     *
+     * @return the declared template, or <code>null</code> if there is none
+     * @since 25.4
+     */
+    protected CompiledLitTemplate getTemplate() {
+        return template;
+    }
+
+    /**
+     * Gets the declared template of a built-in renderer, or <code>null</code>
+     * if a subclass overrides {@link #getTemplateExpression()} to return a
+     * different string, so that the subclass renders with its own string.
+     *
+     * @param builtInExpression
+     *            the string that the built-in renderer returns from
+     *            {@link #getTemplateExpression()}
+     * @param builtInTemplate
+     *            the declared template of the built-in renderer
+     * @return the declared template, or <code>null</code> if the template
+     *         expression is overridden
+     */
+    CompiledLitTemplate builtInTemplateUnlessOverridden(
+            String builtInExpression, CompiledLitTemplate builtInTemplate) {
+        return builtInExpression.equals(getTemplateExpression())
+                ? builtInTemplate
+                : null;
+    }
+
+    /**
+     * Gets the implementation of the templates of the built-in renderers.
+     */
+    static LitRendererTemplates builtInTemplates() {
+        return JsSnippets.of(LitRendererTemplates.class);
     }
 
     /**
@@ -233,9 +351,8 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
 
         // Get the renderer function cleared when the LitRenderer is
         // unregistered
-        registrations.add(() -> container.executeJs(
-                "window.Vaadin.unsetLitRenderer(this, $0, $1)", rendererName,
-                propertyNamespace));
+        registrations.add(() -> container.executeJs(LitRendererJs.class)
+                .unsetLitRenderer(rendererName, propertyNamespace));
 
         return () -> registrations.forEach(Registration::remove);
     }
@@ -272,6 +389,12 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * {@code
      * // Regular property
      * LitRenderer.<Person> of("<div>Name: ${item.name}</div>")
+     *         .withProperty("name", Person::getName);
+     *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy
+     * LitRenderer.<Person> of(JsSnippets.of(PersonTemplates.class).name())
      *         .withProperty("name", Person::getName);
      *
      * // Property that uses a bean. Note that in this case the entire "Address"
@@ -318,6 +441,15 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      * // Standard event
      * LitRenderer.of("<button @click=${handleClick}>Click me</button>")
      *         .withFunction("handleClick", object -> doSomething());
+     *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy. Such a template refers to the function as a member of
+     * // functions:
+     * // return html`<button
+     * // @click=${functions.handleClick}>Click me</button>`;
+     * LitRenderer.of(JsSnippets.of(ButtonTemplates.class).clickMe())
+     *         .withFunction("handleClick", object -> doSomething());
      * }
      * </pre>
      *
@@ -358,6 +490,17 @@ public class LitRenderer<SOURCE> extends Renderer<SOURCE> {
      *
      * // Function invocation with arguments
      * LitRenderer.of("<input @keypress=${(e) => handleKeyPress(e.key)}>")
+     *         .withFunction("handleKeyPress", (item, args) -> {
+     *             System.out.println("Pressed key: " + args.getString(0));
+     *         });
+     *
+     * // The same with a template declared in a JsSnippets interface, as shown
+     * // in of(CompiledLitTemplate), which works with a strict Content Security
+     * // Policy. Such a template refers to the function as a member of
+     * // functions:
+     * // return html`<input
+     * // @keypress=${(e) => functions.handleKeyPress(e.key)}>`;
+     * LitRenderer.of(JsSnippets.of(InputTemplates.class).keyInput())
      *         .withFunction("handleKeyPress", (item, args) -> {
      *             System.out.println("Pressed key: " + args.getString(0));
      *         });

@@ -58,6 +58,7 @@ import com.vaadin.flow.function.SerializableComparator;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.js.JsSnippets;
 import com.vaadin.flow.shared.Registration;
 
 import tools.jackson.databind.node.ObjectNode;
@@ -115,9 +116,8 @@ public class TreeGrid<T> extends Grid<T>
         // Using Page.executeJs to ensure this runs before any other
         // executeJs calls scheduled on the component that require the
         // connector.
-        getUIOrThrow().getPage().executeJs(
-                "if ($0) window.Vaadin.Flow.treeGridConnector.initLazy($0)",
-                getElement());
+        getUIOrThrow().getPage().executeJs(TreeGridJs.class)
+                .initConnector(getElement());
     }
 
     /**
@@ -529,9 +529,9 @@ public class TreeGrid<T> extends Grid<T>
      * @return the created hierarchy column
      */
     public Column<T> addHierarchyColumn(ValueProvider<T, ?> valueProvider) {
-        Column<T> column = addColumn(LitRenderer.<T> of(
-                "<vaadin-grid-tree-toggle @click=${onClick} .leaf=${!model.hasChildren} .expanded=${live(model.expanded)} .level=${model.level}>"
-                        + "${item.name}</vaadin-grid-tree-toggle>")
+        Column<T> column = addColumn(LitRenderer
+                .<T> of(JsSnippets.of(TreeGridTemplates.class)
+                        .hierarchyColumnRenderer())
                 .withProperty("name", value -> {
                     Object name = valueProvider.apply(value);
                     return name == null ? "" : String.valueOf(name);

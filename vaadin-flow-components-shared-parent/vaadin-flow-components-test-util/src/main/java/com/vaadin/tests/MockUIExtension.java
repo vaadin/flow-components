@@ -36,6 +36,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.DeploymentConfiguration;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.server.Command;
+import com.vaadin.flow.server.ContentSecurityPolicyMode;
 import com.vaadin.flow.server.VaadinContext;
 import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinServiceEventBus;
@@ -43,7 +44,15 @@ import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.startup.ApplicationConfiguration;
 
 /**
- * JUnit extension to set up a UI and VaadinSession for testing.
+ * JUnit extension to set up a UI, VaadinSession and VaadinService for testing.
+ * <p>
+ * The UI, session and service are set as the current instances, so
+ * {@link UI#getCurrent()}, {@link VaadinSession#getCurrent()} and
+ * {@link VaadinService#getCurrent()} return them. The session is a Mockito spy
+ * and the service a Mockito mock, so a test can stub them, see
+ * {@link #getSession()} and {@link #getService()}. The deployment configuration
+ * of the service reports production mode, so that the license checks of
+ * components do not run.
  * <p>
  * Usage:
  *
@@ -51,8 +60,21 @@ import com.vaadin.flow.server.startup.ApplicationConfiguration;
  * &#64;RegisterExtension
  * MockUIExtension ui = new MockUIExtension();
  * </pre>
+ * <p>
+ * In a module whose <code>csp.mode</code> Maven property is
+ * <code>strict</code>, the UI is set up with
+ * {@link ContentSecurityPolicyMode#STRICT}, see
+ * {@link #setContentSecurityPolicyMode(ContentSecurityPolicyMode)}. The mode
+ * reaches the tests as the {@value #CSP_MODE_PROPERTY} system property.
  */
 public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
+
+    /**
+     * The system property with the Content Security Policy mode that every UI
+     * is set up with, <code>off</code> or <code>strict</code>. Set from the
+     * <code>csp.mode</code> Maven property of the module.
+     */
+    public static final String CSP_MODE_PROPERTY = "vaadin.test.csp";
 
     // Keep the session and UI as fields to ensure they are not garbage
     // collected during the test
@@ -76,12 +98,12 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
      * registering the extension is not possible, for example when using
      * {@link org.junit.jupiter.api.DynamicTest}.
      */
-    @SuppressWarnings("checkstyle:UiSetCurrentCheck")
+    @SuppressForbidden
     public void setUp() {
         service = Mockito.mock(VaadinService.class);
         DeploymentConfiguration deploymentConfig = Mockito
                 .mock(DeploymentConfiguration.class);
-        Mockito.when(deploymentConfig.isProductionMode()).thenReturn(false);
+        Mockito.when(deploymentConfig.isProductionMode()).thenReturn(true);
         Mockito.when(service.getDeploymentConfiguration())
                 .thenReturn(deploymentConfig);
         vaadinContext = Mockito.mock(VaadinContext.class);
@@ -107,6 +129,11 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
         Mockito.when(service.getContext()).thenReturn(vaadinContext);
         var eventBus = new VaadinServiceEventBus(service);
         Mockito.when(service.getEventBus()).thenReturn(eventBus);
+        // Flow reads application resources through the class loader of the
+        // service, for example in string executeJs calls in the strict CSP
+        // mode
+        Mockito.when(service.getClassLoader())
+                .thenReturn(MockUIExtension.class.getClassLoader());
 
         session = Mockito.spy(new AlwaysLockedVaadinSession(service));
 
@@ -115,6 +142,11 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
 
         UI.setCurrent(ui);
         VaadinSession.setCurrent(session);
+        VaadinService.setCurrent(service);
+
+        if ("strict".equalsIgnoreCase(System.getProperty(CSP_MODE_PROPERTY))) {
+            setContentSecurityPolicyMode(ContentSecurityPolicyMode.STRICT);
+        }
     }
 
     /**
@@ -122,11 +154,32 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
      * in contexts where registering the extension is not possible, for example
      * when using {@link org.junit.jupiter.api.DynamicTest}.
      */
-    @SuppressWarnings("checkstyle:UiSetCurrentCheck")
+    @SuppressForbidden
     public void tearDown() {
         removeAll();
         UI.setCurrent(null);
         VaadinSession.setCurrent(null);
+        VaadinService.setCurrent(null);
+    }
+
+    /**
+     * Sets the Content Security Policy mode that the mocked
+     * {@link VaadinService} reports.
+     * <p>
+     * With {@link ContentSecurityPolicyMode#STRICT}, every API that sends
+     * JavaScript to the browser as a string, such as
+     * {@link Element#executeJs(String, Object...)}, throws a
+     * {@link com.vaadin.flow.server.ContentSecurityPolicyViolationException}. A
+     * test can use this to check that a component only runs declared
+     * JavaScript, see {@link Element#executeJs(Class)}.
+     *
+     * @param mode
+     *            the mode to use, not {@code null}
+     */
+    public void setContentSecurityPolicyMode(ContentSecurityPolicyMode mode) {
+        Objects.requireNonNull(mode, "CSP mode cannot be null");
+        Mockito.when(service.getDeploymentConfiguration()
+                .getContentSecurityPolicyMode()).thenReturn(mode);
     }
 
     /**
@@ -166,7 +219,8 @@ public class MockUIExtension implements BeforeEachCallback, AfterEachCallback {
     }
 
     /**
-     * Get the VaadinService instance that is set up by this extension.
+     * Get the VaadinService instance that is set up by this extension. It is
+     * also the current service, see {@link VaadinService#getCurrent()}.
      * <p>
      * Note that this returns a Mockito mock, so it supports stubbing and
      * verification.

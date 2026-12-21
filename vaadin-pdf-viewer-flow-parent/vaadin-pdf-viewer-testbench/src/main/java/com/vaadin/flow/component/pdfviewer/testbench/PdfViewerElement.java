@@ -37,20 +37,70 @@ public class PdfViewerElement extends TestBenchElement {
     }
 
     /**
-     * Checks whether the toolbar is collapsed.
+     * Checks whether the toolbar is visible.
      *
-     * @return {@code true} if the toolbar is collapsed, {@code false} otherwise
+     * @return {@code true} if the toolbar is visible, {@code false} otherwise
      */
-    public boolean isToolbarCollapsed() {
-        return getPropertyBoolean("toolbarCollapsed");
+    public boolean isToolbarVisible() {
+        return !getPropertyBoolean("toolbarHidden");
     }
 
     /**
-     * Collapses the toolbar if it is expanded, or expands it if it is
-     * collapsed, by clicking the header of the viewer.
+     * Checks whether the user can hide and show the toolbar by clicking the
+     * header.
+     *
+     * @return {@code true} if the toolbar is collapsible, {@code false}
+     *         otherwise
+     */
+    public boolean isToolbarCollapsible() {
+        return getPropertyBoolean("toolbarCollapsible");
+    }
+
+    /**
+     * Hides the toolbar if it is visible, or shows it if it is hidden, by
+     * clicking the header of the viewer. The toolbar must be collapsible.
      */
     public void toggleToolbar() {
         $("button").withAttribute("part", "header").single().click();
+    }
+
+    /**
+     * Checks whether the sidebar with the page thumbnails is shown.
+     *
+     * @return {@code true} if the sidebar is shown, {@code false} otherwise
+     */
+    public boolean isSidebarOpened() {
+        return getPropertyBoolean("sidebarOpened");
+    }
+
+    /**
+     * Shows the sidebar by clicking the sidebar button of the toolbar. Does
+     * nothing if the sidebar is already shown.
+     */
+    public void showSidebar() {
+        if (!isSidebarOpened()) {
+            getToolbarButton("toolbar-sidebar").click();
+        }
+    }
+
+    /**
+     * Hides the sidebar by clicking the sidebar button of the toolbar. Does
+     * nothing if the sidebar is already hidden.
+     */
+    public void hideSidebar() {
+        if (isSidebarOpened()) {
+            getToolbarButton("toolbar-sidebar").click();
+        }
+    }
+
+    /**
+     * Gets the current page, which is the page that takes up most of the
+     * visible area.
+     *
+     * @return the current page, starting from {@code 1}
+     */
+    public int getPage() {
+        return getPropertyInteger("page");
     }
 
     /**
@@ -98,7 +148,7 @@ public class PdfViewerElement extends TestBenchElement {
      * Zooms in to the next zoom level with the zoom in button of the toolbar.
      */
     public void zoomIn() {
-        getToolbarButton("zoom-in").click();
+        getToolbarButton("toolbar-zoom-in").click();
     }
 
     /**
@@ -106,12 +156,11 @@ public class PdfViewerElement extends TestBenchElement {
      * toolbar.
      */
     public void zoomOut() {
-        getToolbarButton("zoom-out").click();
+        getToolbarButton("toolbar-zoom-out").click();
     }
 
-    private TestBenchElement getToolbarButton(String icon) {
-        return $("vaadin-pdf-viewer-button").withAttribute("icon", icon)
-                .single();
+    private TestBenchElement getToolbarButton(String slot) {
+        return $("vaadin-button").withAttribute("slot", slot).single();
     }
 
     /**

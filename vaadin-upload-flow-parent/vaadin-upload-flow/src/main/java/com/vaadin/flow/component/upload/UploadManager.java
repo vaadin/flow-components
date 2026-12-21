@@ -132,7 +132,7 @@ public class UploadManager implements Serializable {
                     .asString();
             ComponentUtil.fireEvent(owner,
                     new FileRemovedEvent(owner, true, fileName));
-        }).addEventData(eventDetailFileName);
+        }).addEventDataPath(eventDetailFileName);
 
         connector.getElement().addEventListener("file-reject", event -> {
             String fileName = event.getEventData().get(eventDetailFileName)
@@ -143,8 +143,8 @@ public class UploadManager implements Serializable {
                     .fromClientCode(errorCode);
             ComponentUtil.fireEvent(owner,
                     new FileRejectedEvent(owner, true, reason, fileName));
-        }).addEventData(eventDetailFileName)
-                .addEventData(eventDetailErrorMessage);
+        }).addEventDataPath(eventDetailFileName)
+                .addEventDataPath(eventDetailErrorMessage);
 
         // Listen for all-finished event from client (triggered when all
         // uploads are complete, including success, error, or abort), also
@@ -173,11 +173,13 @@ public class UploadManager implements Serializable {
     /**
      * Sets the upload handler that processes uploaded files.
      * <p>
-     * Uploads are received also while a modal component makes the owner inert,
-     * so that opening a modal before or during an upload does not reject the
-     * files the user selected. The handler's
-     * {@link UploadHandler#isAllowInert()} is ignored. To block uploads,
-     * disable the owner component.
+     * While a modal component makes the owner inert, upload requests are
+     * rejected unless the handler's {@link UploadHandler#isAllowInert()}
+     * returns {@code true}. This includes files the user selected before the
+     * modal opened but that had not been sent yet. Only the owner's inert state
+     * counts, not that of the upload UI components: if they are placed inside a
+     * modal component while the owner is outside it, uploads are rejected, so
+     * use a component inside the modal as the owner instead.
      * <p>
      * This overload uses the default upload target name {@code "upload"}, which
      * becomes the last segment of the dynamically generated upload URL.
@@ -192,11 +194,13 @@ public class UploadManager implements Serializable {
     /**
      * Sets the upload handler that processes uploaded files.
      * <p>
-     * Uploads are received also while a modal component makes the owner inert,
-     * so that opening a modal before or during an upload does not reject the
-     * files the user selected. The handler's
-     * {@link UploadHandler#isAllowInert()} is ignored. To block uploads,
-     * disable the owner component.
+     * While a modal component makes the owner inert, upload requests are
+     * rejected unless the handler's {@link UploadHandler#isAllowInert()}
+     * returns {@code true}. This includes files the user selected before the
+     * modal opened but that had not been sent yet. Only the owner's inert state
+     * counts, not that of the upload UI components: if they are placed inside a
+     * modal component while the owner is outside it, uploads are rejected, so
+     * use a component inside the modal as the owner instead.
      *
      * @param handler
      *            the upload handler, not {@code null}
@@ -497,7 +501,7 @@ public class UploadManager implements Serializable {
      */
     @Tag("vaadin-upload-manager-connector")
     @JsModule("./vaadin-upload/uploadManagerConnector.ts")
-    @NpmPackage(value = "@vaadin/upload", version = "25.4.0-alpha6")
+    @NpmPackage(value = "@vaadin/upload", version = "25.5.0-alpha1")
     static class Connector extends Component {
     }
 

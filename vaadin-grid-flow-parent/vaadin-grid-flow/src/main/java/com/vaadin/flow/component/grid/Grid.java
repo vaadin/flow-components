@@ -218,8 +218,8 @@ import tools.jackson.databind.node.ObjectNode;
  * @since 1.0
  */
 @Tag("vaadin-grid")
-@NpmPackage(value = "@vaadin/grid", version = "25.4.0-alpha6")
-@NpmPackage(value = "@vaadin/tooltip", version = "25.4.0-alpha6")
+@NpmPackage(value = "@vaadin/grid", version = "25.5.0-alpha1")
+@NpmPackage(value = "@vaadin/tooltip", version = "25.5.0-alpha1")
 @JsModule("@vaadin/grid/src/vaadin-grid.js")
 @JsModule("@vaadin/grid/src/vaadin-grid-column.js")
 @JsModule("@vaadin/grid/src/vaadin-grid-sorter.js")
@@ -1926,9 +1926,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         // Using Page.executeJs to ensure this runs before any other
         // executeJs calls scheduled on the component that require the
         // connector.
-        getUIOrThrow().getPage().executeJs(
-                "if ($0) window.Vaadin.Flow.gridConnector.initLazy($0)",
-                getElement());
+        getUIOrThrow().getPage().executeJs(GridJs.class)
+                .initConnector(getElement());
     }
 
     /**
@@ -2146,7 +2145,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * <p>
      * See implementations of the {@link Renderer} interface for built-in
      * renderer options with type safe APIs. For a renderer using template
-     * binding, use {@link LitRenderer#of(String)}.
+     * binding, use {@link LitRenderer#of(String)} or
+     * {@link LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)}.
      * <p>
      * <em>NOTE:</em> You can add component columns easily using the
      * {@link #addComponentColumn(ValueProvider)}, but using
@@ -2171,6 +2171,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      *
      * @see #getDefaultColumnFactory()
      * @see LitRenderer#of(String)
+     * @see LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)
      * @see #addComponentColumn(ValueProvider)
      * @see #removeColumn(Column)
      * @see #addColumn(Renderer, BiFunction)
@@ -2188,7 +2189,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * <p>
      * See implementations of the {@link Renderer} interface for built-in
      * renderer options with type safe APIs. For a renderer using template
-     * binding, use {@link LitRenderer#of(String)}.
+     * binding, use {@link LitRenderer#of(String)} or
+     * {@link LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)}.
      * <p>
      * <em>NOTE:</em> You can add component columns easily using the
      * {@link #addComponentColumn(ValueProvider)}, but using
@@ -2205,6 +2207,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      *
      * @see #addColumn(Renderer)
      * @see LitRenderer#of(String)
+     * @see LitRenderer#of(com.vaadin.flow.data.renderer.CompiledLitTemplate)
      * @see #addComponentColumn(ValueProvider)
      * @see #removeColumn(Column)
      * @since 3.0
@@ -2228,9 +2231,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                 if (!column.isVisible() && column.getUI().isPresent()) {
                     int nodeId = column.getElement().getNode().getId();
                     String appId = e.getUI().getInternals().getAppId();
-                    this.getElement().executeJs(
-                            "Vaadin.Flow.clients[$0].getByNodeId($1)._flowId = $2",
-                            appId, nodeId, columnId);
+                    getElement().executeJs(GridJs.class).setColumnFlowId(appId,
+                            nodeId, columnId);
                 }
             });
         });
@@ -3266,7 +3268,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                             + pageSize);
         }
         getElement().setProperty("pageSize", pageSize);
-        getElement().executeJs("this.$connector?.reset()");
+        getElement().executeJs(GridJs.class).resetConnector();
         getDataCommunicator().setPageSize(pageSize);
         setViewportRange(0, pageSize);
         getDataCommunicator().reset();
@@ -3326,8 +3328,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     private void updateClientSelectionMode() {
-        getElement().executeJs("this.$connector?.setSelectionMode($0)",
-                selectionMode.name());
+        getElement().executeJs(GridJs.class)
+                .setSelectionMode(selectionMode.name());
     }
 
     /**
@@ -3392,7 +3394,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         refreshViewport();
 
         if (selectionModel instanceof AbstractGridMultiSelectionModel<T> multiSelectionModel) {
-            multiSelectionModel.updateSelectAllCheckBoxVisibility();
+            multiSelectionModel.updateSelectAllCheckboxVisibility();
         }
     }
 
@@ -4373,8 +4375,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         }
 
         if (getElement().getNode().isAttached()) {
-            this.pendingSorterUpdate = getElement().executeJs(
-                    "this.$connector?.setSorterDirections($0)", directions);
+            this.pendingSorterUpdate = getElement().executeJs(GridJs.class)
+                    .setSorterDirections(directions);
         }
     }
 
@@ -5248,15 +5250,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
         tooltipElement.addAttachListener(e -> {
             // Assigns a generator that returns a column-specific
             // tooltip text from the item
-            tooltipElement.executeJs(
-                    """
-                            this.generator = ({ item, column }) => {
-                                const { gridtooltips } = item ?? {};
-                                if (gridtooltips) {
-                                    return (column ? gridtooltips[column._flowId] : null) ?? gridtooltips.row;
-                                }
-                            }
-                            """);
+            tooltipElement.executeJs(GridJs.class).initTooltipGenerator();
         });
         SlotUtils.addToSlot(this, "tooltip", tooltipElement);
     }
@@ -5477,8 +5471,8 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      * @since 4.1
      */
     public void scrollToEnd() {
-        scheduleScrollExecution(() -> getElement()
-                .executeJs("this.scrollToIndex(this._flatSize)"));
+        scheduleScrollExecution(
+                () -> getElement().executeJs(GridJs.class).scrollToEnd());
     }
 
     /**

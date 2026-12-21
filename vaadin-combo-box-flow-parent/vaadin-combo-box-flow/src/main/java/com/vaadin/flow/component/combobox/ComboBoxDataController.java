@@ -279,10 +279,9 @@ class ComboBoxDataController<TItem>
             dataCommunicator.setViewportRange(0, 0);
             dataCommunicator.reset();
         }
-        comboBox.runBeforeClientResponse(ui -> ui.getPage().executeJs(
-                // Optional chaining is needed because on the first attach this
-                // JavaScript is called before initializing the connector.
-                "$0.$connector?.reset()", comboBox.getElement()));
+        comboBox.runBeforeClientResponse(
+                ui -> ui.getPage().executeJs(ComboBoxJs.class)
+                        .resetConnector(comboBox.getElement()));
     }
 
     /**
@@ -594,7 +593,11 @@ class ComboBoxDataController<TItem>
 
         userProvidedFilter = UserProvidedFilter.UNDECIDED;
 
-        if (lazyOpenRegistration == null && !enableFetch) {
+        if (enableFetch) {
+            // A listener left by the initial empty provider or a previous lazy
+            // provider would reapply a client-side filter on the server.
+            removeLazyOpenRegistration();
+        } else if (lazyOpenRegistration == null) {
             // Register an opened listener to enable fetch and size queries to
             // data provider when the dropdown opens.
             lazyOpenRegistration = comboBox.getElement()

@@ -26,23 +26,15 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.vaadin.flow.component.messages.MessageList;
 import com.vaadin.flow.component.messages.MessageListI18n;
-import com.vaadin.flow.component.messages.MessageListItem;
-import com.vaadin.flow.component.messages.MessageListTypingIndicatorExperimentalFeatureException;
-import com.vaadin.flow.component.messages.MessageListTypingIndicatorFeatureFlagProvider;
 import com.vaadin.flow.component.messages.MessageListTypingIndicatorType;
 import com.vaadin.flow.component.messages.MessageListUser;
 import com.vaadin.flow.internal.JacksonUtils;
-import com.vaadin.tests.EnableFeatureFlagExtension;
 import com.vaadin.tests.MockUIExtension;
 
 class MessageListTypingIndicatorTest {
 
     @RegisterExtension
     MockUIExtension ui = new MockUIExtension();
-
-    @RegisterExtension
-    EnableFeatureFlagExtension featureFlagExtension = new EnableFeatureFlagExtension(
-            MessageListTypingIndicatorFeatureFlagProvider.TYPING_INDICATOR);
 
     private MessageList messageList;
 
@@ -251,54 +243,6 @@ class MessageListTypingIndicatorTest {
         Assertions.assertEquals("is thinking…",
                 messageList.getElement().getProperty("_typingIndicatorText"));
         Assertions.assertEquals(1, messageList.getTypingUsers().size());
-    }
-
-    @Test
-    void featureDisabled_setTypingUsers_throws() {
-        featureFlagExtension.disableFeature();
-
-        Assertions.assertThrows(
-                MessageListTypingIndicatorExperimentalFeatureException.class,
-                () -> messageList.setTypingUsers(new MessageListUser("Alice")));
-    }
-
-    @Test
-    void featureDisabled_setTypingIndicatorType_throws() {
-        featureFlagExtension.disableFeature();
-
-        Assertions.assertThrows(
-                MessageListTypingIndicatorExperimentalFeatureException.class,
-                () -> messageList.setTypingIndicatorType(
-                        MessageListTypingIndicatorType.ELLIPSIS));
-    }
-
-    @Test
-    void featureDisabled_setI18n_throws() {
-        featureFlagExtension.disableFeature();
-
-        Assertions.assertThrows(
-                MessageListTypingIndicatorExperimentalFeatureException.class,
-                () -> messageList.setI18n(new MessageListI18n()));
-    }
-
-    @Test
-    void featureDisabled_typingIndicatorNotUsed_attachDoesNotThrow() {
-        featureFlagExtension.disableFeature();
-        var detachedList = new MessageList();
-        detachedList.setItems(new MessageListItem("foo"));
-
-        Assertions.assertDoesNotThrow(() -> ui.add(detachedList));
-    }
-
-    @Test
-    void featureDisabled_detachedList_throwsOnAttach() {
-        featureFlagExtension.disableFeature();
-        var detachedList = new MessageList();
-        detachedList.setTypingUsers(new MessageListUser("Alice"));
-
-        Assertions.assertThrows(
-                MessageListTypingIndicatorExperimentalFeatureException.class,
-                () -> ui.add(detachedList));
     }
 
 }

@@ -33,6 +33,7 @@ import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.server.VaadinService;
+import com.vaadin.tests.SuppressForbidden;
 
 import tools.jackson.databind.node.ArrayNode;
 
@@ -382,6 +383,7 @@ class PopoverTest {
                 HasThemeVariant.class.isAssignableFrom(Popover.class));
     }
 
+    @SuppressForbidden
     private void testStaticSettersThreadsSafety(Runnable tester) {
         // Reset the static state for each test
         Popover.uiInitListenerRegistered.set(false);

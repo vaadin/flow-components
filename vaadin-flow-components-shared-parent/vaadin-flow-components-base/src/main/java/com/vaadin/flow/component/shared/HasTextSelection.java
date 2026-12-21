@@ -15,11 +15,10 @@
  */
 package com.vaadin.flow.component.shared;
 
-import java.io.Serializable;
-
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 
 /**
  * Mixin interface for field components that wrap a native HTML input and
@@ -29,6 +28,8 @@ import com.vaadin.flow.js.JsExpression;
  * {@code selectionStart} / {@code selectionEnd}: indices are zero-based, with
  * {@code selectionStart} the index of the first selected character and
  * {@code selectionEnd} the index after the last selected character.
+ * 
+ * @since 25.4
  */
 public interface HasTextSelection extends HasElement {
 
@@ -86,7 +87,7 @@ public interface HasTextSelection extends HasElement {
      * For internal use only. May be renamed or removed in a future release.
      */
     @JsDefinition
-    interface TextSelectionJs extends Serializable {
+    interface TextSelectionJs extends JsInvokers {
 
         /**
          * Sets the text selection of the input element and focuses the field.

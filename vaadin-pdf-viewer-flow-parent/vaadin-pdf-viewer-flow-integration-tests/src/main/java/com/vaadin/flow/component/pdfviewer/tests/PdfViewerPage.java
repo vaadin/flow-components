@@ -30,6 +30,7 @@ public class PdfViewerPage extends Div {
     public PdfViewerPage() {
         var viewer = new PdfViewer();
         viewer.setHeight("500px");
+        viewer.setToolbarCollapsible(true);
 
         add(viewer);
 
@@ -64,8 +65,13 @@ public class PdfViewerPage extends Div {
                 event -> slowHandlerRelease.complete(null));
         releaseSlowHandler.setId("release-slow-handler");
 
+        var toggleToolbarCollapsible = new NativeButton(
+                "Toggle toolbar collapsible", event -> viewer
+                        .setToolbarCollapsible(!viewer.isToolbarCollapsible()));
+        toggleToolbarCollapsible.setId("toggle-toolbar-collapsible");
+
         add(setUrlSrc, setHandlerSrc, setInvalidSrc, setSlowHandlerSrc,
-                releaseSlowHandler);
+                releaseSlowHandler, toggleToolbarCollapsible);
     }
 
     private static DownloadResponse createSampleResponse(

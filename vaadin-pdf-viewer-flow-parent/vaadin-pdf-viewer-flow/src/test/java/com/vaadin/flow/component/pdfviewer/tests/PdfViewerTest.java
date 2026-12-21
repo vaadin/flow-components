@@ -26,7 +26,9 @@ import com.vaadin.flow.component.pdfviewer.PdfViewer;
 import com.vaadin.flow.component.pdfviewer.PdfViewer.DocumentErrorEvent;
 import com.vaadin.flow.component.pdfviewer.PdfViewer.DocumentLoadEvent;
 import com.vaadin.flow.component.pdfviewer.PdfViewer.PageChangeEvent;
-import com.vaadin.flow.component.pdfviewer.PdfViewer.ToolbarCollapsedChangeEvent;
+import com.vaadin.flow.component.pdfviewer.PdfViewer.SidebarOpenedChangeEvent;
+import com.vaadin.flow.component.pdfviewer.PdfViewer.ThumbnailClickEvent;
+import com.vaadin.flow.component.pdfviewer.PdfViewer.ToolbarVisibleChangeEvent;
 import com.vaadin.flow.component.pdfviewer.PdfViewer.ZoomChangeEvent;
 import com.vaadin.flow.component.pdfviewer.PdfViewerFeatureFlagProvider;
 import com.vaadin.flow.component.pdfviewer.PdfViewerI18n;
@@ -358,54 +360,149 @@ class PdfViewerTest {
     }
 
     @Test
-    void setToolbarCollapsed_isToolbarCollapsed() {
-        Assertions.assertFalse(viewer.isToolbarCollapsed());
+    void setToolbarVisible_isToolbarVisible() {
+        Assertions.assertTrue(viewer.isToolbarVisible());
         Assertions.assertFalse(
-                viewer.getElement().getProperty("toolbarCollapsed", true));
+                viewer.getElement().getProperty("toolbarHidden", true));
 
-        viewer.setToolbarCollapsed(true);
+        viewer.setToolbarVisible(false);
         Assertions.assertTrue(
-                viewer.getElement().getProperty("toolbarCollapsed", false));
-        Assertions.assertTrue(viewer.isToolbarCollapsed());
+                viewer.getElement().getProperty("toolbarHidden", false));
+        Assertions.assertFalse(viewer.isToolbarVisible());
 
-        viewer.setToolbarCollapsed(false);
+        viewer.setToolbarVisible(true);
         Assertions.assertFalse(
-                viewer.getElement().getProperty("toolbarCollapsed", true));
-        Assertions.assertFalse(viewer.isToolbarCollapsed());
+                viewer.getElement().getProperty("toolbarHidden", true));
+        Assertions.assertTrue(viewer.isToolbarVisible());
     }
 
     @Test
-    void setToolbarCollapsed_toolbarCollapsedChangeEventFired() {
-        var events = new ArrayList<ToolbarCollapsedChangeEvent>();
-        viewer.addToolbarCollapsedChangeListener(events::add);
+    void setToolbarVisible_toolbarVisibleChangeEventFired() {
+        var events = new ArrayList<ToolbarVisibleChangeEvent>();
+        viewer.addToolbarVisibleChangeListener(events::add);
 
-        viewer.setToolbarCollapsed(true);
+        viewer.setToolbarVisible(false);
 
         Assertions.assertEquals(1, events.size());
         Assertions.assertFalse(events.get(0).isFromClient());
-        Assertions.assertTrue(events.get(0).isToolbarCollapsed());
+        Assertions.assertFalse(events.get(0).isToolbarVisible());
     }
 
     @Test
-    void toolbarCollapsedOnClient_toolbarCollapsedChangeEventFired() {
-        var events = new ArrayList<ToolbarCollapsedChangeEvent>();
-        viewer.addToolbarCollapsedChangeListener(events::add);
+    void toolbarHiddenOnClient_toolbarVisibleChangeEventFired() {
+        var events = new ArrayList<ToolbarVisibleChangeEvent>();
+        viewer.addToolbarVisibleChangeListener(events::add);
+        viewer.setToolbarCollapsible(true);
 
-        fakeClientPropertyChange("toolbarCollapsed", true);
-        fakeClientPropertyChange("toolbarCollapsed", false);
+        fakeClientPropertyChange("toolbarHidden", true);
+        fakeClientPropertyChange("toolbarHidden", false);
 
         Assertions.assertEquals(2, events.size());
         Assertions.assertTrue(events.get(0).isFromClient());
-        Assertions.assertTrue(events.get(0).isToolbarCollapsed());
+        Assertions.assertFalse(events.get(0).isToolbarVisible());
         Assertions.assertTrue(events.get(1).isFromClient());
-        Assertions.assertFalse(events.get(1).isToolbarCollapsed());
+        Assertions.assertTrue(events.get(1).isToolbarVisible());
     }
 
     @Test
-    void toolbarCollapsedSynchronizedOnToolbarCollapsedChangedEvent() {
-        Assertions.assertTrue(getSyncExpressions("toolbar-collapsed-changed")
+    void toolbarHiddenSynchronizedOnlyWhileToolbarCollapsible() {
+        var expression = JsonConstants.SYNCHRONIZE_PROPERTY_TOKEN
+                + "toolbarHidden";
+        Assertions.assertFalse(getSyncExpressions("toolbar-hidden-changed")
+                .contains(expression));
+
+        viewer.setToolbarCollapsible(true);
+        Assertions.assertTrue(getSyncExpressions("toolbar-hidden-changed")
+                .contains(expression));
+
+        viewer.setToolbarCollapsible(false);
+        Assertions.assertFalse(getSyncExpressions("toolbar-hidden-changed")
+                .contains(expression));
+    }
+
+    @Test
+    void setToolbarCollapsible_isToolbarCollapsible() {
+        Assertions.assertFalse(viewer.isToolbarCollapsible());
+        Assertions.assertFalse(
+                viewer.getElement().hasProperty("toolbarCollapsible"));
+
+        viewer.setToolbarCollapsible(true);
+        Assertions.assertTrue(
+                viewer.getElement().getProperty("toolbarCollapsible", false));
+        Assertions.assertTrue(viewer.isToolbarCollapsible());
+
+        viewer.setToolbarCollapsible(false);
+        Assertions.assertFalse(
+                viewer.getElement().getProperty("toolbarCollapsible", true));
+        Assertions.assertFalse(viewer.isToolbarCollapsible());
+    }
+
+    @Test
+    void setSidebarOpened_isSidebarOpened() {
+        Assertions.assertFalse(viewer.isSidebarOpened());
+        Assertions.assertFalse(
+                viewer.getElement().getProperty("sidebarOpened", true));
+
+        viewer.setSidebarOpened(true);
+        Assertions.assertTrue(
+                viewer.getElement().getProperty("sidebarOpened", false));
+        Assertions.assertTrue(viewer.isSidebarOpened());
+
+        viewer.setSidebarOpened(false);
+        Assertions.assertFalse(
+                viewer.getElement().getProperty("sidebarOpened", true));
+        Assertions.assertFalse(viewer.isSidebarOpened());
+    }
+
+    @Test
+    void setSidebarButtonVisible_isSidebarButtonVisible() {
+        Assertions.assertTrue(viewer.isSidebarButtonVisible());
+        Assertions.assertFalse(
+                viewer.getElement().hasProperty("sidebarButtonHidden"));
+
+        viewer.setSidebarButtonVisible(false);
+        Assertions.assertTrue(
+                viewer.getElement().getProperty("sidebarButtonHidden", false));
+        Assertions.assertFalse(viewer.isSidebarButtonVisible());
+
+        viewer.setSidebarButtonVisible(true);
+        Assertions.assertFalse(
+                viewer.getElement().getProperty("sidebarButtonHidden", true));
+        Assertions.assertTrue(viewer.isSidebarButtonVisible());
+    }
+
+    @Test
+    void setSidebarOpened_sidebarOpenedChangeEventFired() {
+        var events = new ArrayList<SidebarOpenedChangeEvent>();
+        viewer.addSidebarOpenedChangeListener(events::add);
+
+        viewer.setSidebarOpened(true);
+
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertFalse(events.get(0).isFromClient());
+        Assertions.assertTrue(events.get(0).isSidebarOpened());
+    }
+
+    @Test
+    void sidebarOpenedOnClient_sidebarOpenedChangeEventFired() {
+        var events = new ArrayList<SidebarOpenedChangeEvent>();
+        viewer.addSidebarOpenedChangeListener(events::add);
+
+        fakeClientPropertyChange("sidebarOpened", true);
+        fakeClientPropertyChange("sidebarOpened", false);
+
+        Assertions.assertEquals(2, events.size());
+        Assertions.assertTrue(events.get(0).isFromClient());
+        Assertions.assertTrue(events.get(0).isSidebarOpened());
+        Assertions.assertTrue(events.get(1).isFromClient());
+        Assertions.assertFalse(events.get(1).isSidebarOpened());
+    }
+
+    @Test
+    void sidebarOpenedSynchronizedOnSidebarOpenedChangedEvent() {
+        Assertions.assertTrue(getSyncExpressions("sidebar-opened-changed")
                 .contains(JsonConstants.SYNCHRONIZE_PROPERTY_TOKEN
-                        + "toolbarCollapsed"));
+                        + "sidebarOpened"));
     }
 
     @Test
@@ -487,6 +584,21 @@ class PdfViewerTest {
     }
 
     @Test
+    void thumbnailClickOnClient_thumbnailClickEventFired() {
+        var eventRef = new AtomicReference<ThumbnailClickEvent>();
+        viewer.addThumbnailClickListener(eventRef::set);
+
+        var eventData = JacksonUtils.createObjectNode();
+        eventData.put("event.detail.page", 4);
+        fakeClientDomEvent("thumbnail-click", eventData);
+
+        var event = eventRef.get();
+        Assertions.assertNotNull(event);
+        Assertions.assertTrue(event.isFromClient());
+        Assertions.assertEquals(4, event.getPage());
+    }
+
+    @Test
     void documentErrorOnClient_documentErrorEventFired() {
         var eventRef = new AtomicReference<DocumentErrorEvent>();
         viewer.addDocumentErrorListener(eventRef::set);
@@ -509,18 +621,23 @@ class PdfViewerTest {
     @Test
     void setI18n_propertySet() {
         var i18n = new PdfViewerI18n().setPreviousPage("previousPage")
-                .setNextPage("nextPage").setPageError("pageError")
-                .setZoomIn("zoomIn").setZoomOut("zoomOut")
-                .setPageWidth("pageWidth").setPageFit("pageFit")
-                .setDocument("document").setLink("link").setGoToPage("goToPage")
-                .setExternalLink("externalLink").setDownload("download");
+                .setNextPage("nextPage").setPage("page")
+                .setPageError("pageError").setZoomIn("zoomIn")
+                .setZoomOut("zoomOut").setZoom("zoom").setPageWidth("pageWidth")
+                .setPageFit("pageFit").setDocument("document")
+                .setPageLabel("pageLabel").setLoading("loading").setLink("link")
+                .setGoToPage("goToPage").setExternalLink("externalLink")
+                .setDownload("download").setSidebar("sidebar")
+                .setThumbnails("thumbnails")
+                .setThumbnailLabel("thumbnailLabel");
         viewer.setI18n(i18n);
 
         Assertions.assertSame(i18n, viewer.getI18n());
         var json = (ObjectNode) viewer.getElement().getPropertyRaw("i18n");
-        var keys = List.of("previousPage", "nextPage", "pageError", "zoomIn",
-                "zoomOut", "pageWidth", "pageFit", "document", "link",
-                "goToPage", "externalLink", "download");
+        var keys = List.of("previousPage", "nextPage", "page", "pageError",
+                "zoomIn", "zoomOut", "zoom", "pageWidth", "pageFit", "document",
+                "pageLabel", "loading", "link", "goToPage", "externalLink",
+                "download", "sidebar", "thumbnails", "thumbnailLabel");
         Assertions.assertEquals(keys.size(), json.size());
         keys.forEach(
                 key -> Assertions.assertEquals(key, json.get(key).asString()));

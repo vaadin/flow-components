@@ -21,7 +21,7 @@ import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.HasValueAndElement;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.gridpro.GridPro.EditColumn;
-import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
+import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.tests.MockUIExtension;
 
@@ -163,12 +163,38 @@ class GridProEditColumnConfiguratorTest {
                 invocations.get(0));
     }
 
+    @Test
+    void customEditor_hiddenEditor_setsEditModeRenderer() {
+        TestEditor editor = new TestEditor();
+        editor.setVisible(false);
+        configurator.custom(editor, (item, value) -> {
+        });
+        ui.add(grid);
+
+        Assertions.assertEquals(
+                List.of(List.of(column.getElement(), editor.getElement())),
+                getSetEditModeRendererParameters());
+    }
+
+    @Test
+    void customEditor_hiddenColumn_setsEditModeRendererWhenShown() {
+        column.setVisible(false);
+        TestEditor editor = new TestEditor();
+        configurator.custom(editor, (item, value) -> {
+        });
+        ui.add(grid);
+        Assertions.assertEquals(List.of(), getSetEditModeRendererParameters());
+
+        column.setVisible(true);
+        Assertions.assertEquals(
+                List.of(List.of(column.getElement(), editor.getElement())),
+                getSetEditModeRendererParameters());
+    }
+
     private List<List<Object>> getSetEditModeRendererParameters() {
-        return ui.dumpPendingJavaScriptInvocations().stream()
-                .map(PendingJavaScriptInvocation::getInvocation)
-                .filter(invocation -> invocation.getExpression()
-                        .contains("gridProConnector.setEditModeRenderer("))
-                .map(invocation -> invocation.getParameters()).toList();
+        return ui.dumpJsCalls(column.getElement(), GridProJs.class).stream()
+                .filter(call -> "setEditModeRenderer".equals(call.methodName()))
+                .map(JsCall::arguments).toList();
     }
 
     @Tag("test-editor")

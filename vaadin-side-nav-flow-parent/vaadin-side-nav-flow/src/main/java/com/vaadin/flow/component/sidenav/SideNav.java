@@ -41,7 +41,7 @@ import com.vaadin.flow.internal.JacksonUtils;
  * @since 24.1
  */
 @Tag("vaadin-side-nav")
-@NpmPackage(value = "@vaadin/side-nav", version = "25.4.0-alpha6")
+@NpmPackage(value = "@vaadin/side-nav", version = "25.5.0-alpha1")
 @JsModule("@vaadin/side-nav/src/vaadin-side-nav.js")
 public class SideNav extends Component implements HasSideNavItems, HasSize,
         HasStyle, HasThemeVariant<SideNavVariant> {
@@ -54,6 +54,8 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      * Creates a new menu without any label.
      */
     public SideNav() {
+        // Workaround for: https://github.com/vaadin/flow/issues/3496
+        setExpanded(true);
     }
 
     /**
@@ -63,6 +65,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      *            the label to use
      */
     public SideNav(String label) {
+        this();
         setLabel(label);
     }
 
@@ -177,6 +180,43 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
      */
     public void setAutoExpand(boolean autoExpand) {
         getElement().setProperty("noAutoExpand", !autoExpand);
+    }
+
+    /**
+     * Gets the display mode of the root items.
+     *
+     * @return the display mode, {@link SideNavMode#FULL} by default
+     * @see #setMode(SideNavMode)
+     * @since 25.5
+     */
+    public SideNavMode getMode() {
+        return SideNavMode.fromValue(getElement().getProperty("mode"));
+    }
+
+    /**
+     * Sets the display mode of the root items, for example
+     * {@link SideNavMode#ICON_ONLY} to only show their icons. Use
+     * {@link SideNavItem#setPrefixComponent(Component)} to set the icon of an
+     * item. Root items without a prefix component are not affected by the mode.
+     * <p>
+     * In {@link SideNavMode#ICON_ONLY} and {@link SideNavMode#ICON_ON_TOP}
+     * modes, the root items show their child items in a popover, and the label
+     * of the side navigation menu is hidden. If the menu is collapsible, its
+     * toggle button stays visible.
+     * <p>
+     * The default is {@link SideNavMode#FULL}.
+     *
+     * @param mode
+     *            the display mode to set, not {@code null}
+     * @since 25.5
+     */
+    public void setMode(SideNavMode mode) {
+        Objects.requireNonNull(mode, "The mode should not be null");
+        if (mode == SideNavMode.FULL) {
+            getElement().removeProperty("mode");
+        } else {
+            getElement().setProperty("mode", mode.getValue());
+        }
     }
 
     /**
