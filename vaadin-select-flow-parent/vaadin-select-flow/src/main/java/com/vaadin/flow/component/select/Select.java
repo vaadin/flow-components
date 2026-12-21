@@ -50,6 +50,8 @@ import com.vaadin.flow.component.shared.HasValidationProperties;
 import com.vaadin.flow.component.shared.InputField;
 import com.vaadin.flow.component.shared.ValidationUtil;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.component.shared.internal.ValidationController;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.HasItemComponents;
@@ -110,6 +112,7 @@ import com.vaadin.flow.shared.Registration;
  */
 @Tag("vaadin-select")
 @NpmPackage(value = "@vaadin/select", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/select/src/vaadin-select.js")
 public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
         implements Focusable<Select<T>>, HasAriaDescription, HasAriaLabel,

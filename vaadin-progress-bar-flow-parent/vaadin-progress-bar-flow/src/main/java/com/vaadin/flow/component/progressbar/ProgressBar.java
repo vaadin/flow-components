@@ -22,6 +22,8 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.SignalBinding;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.signals.Signal;
@@ -36,6 +38,7 @@ import com.vaadin.flow.signals.Signal;
  */
 @Tag("vaadin-progress-bar")
 @NpmPackage(value = "@vaadin/progress-bar", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/progress-bar/src/vaadin-progress-bar.js")
 public class ProgressBar extends Component
         implements HasSize, HasStyle, HasThemeVariant<ProgressBarVariant> {

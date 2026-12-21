@@ -36,6 +36,8 @@ import com.vaadin.flow.component.shared.HasSuffix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.shared.Registration;
@@ -57,6 +59,7 @@ import com.vaadin.flow.shared.Registration;
  */
 @Tag("vaadin-tabsheet")
 @NpmPackage(value = "@vaadin/tabsheet", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/tabsheet/src/vaadin-tabsheet.js")
 public class TabSheet extends Component implements HasPrefix, HasStyle, HasSize,
         HasSuffix, HasThemeVariant<TabSheetVariant> {

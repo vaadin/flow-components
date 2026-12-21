@@ -33,6 +33,8 @@ import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.SlotUtils;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
 
@@ -52,6 +54,7 @@ import com.vaadin.flow.shared.Registration;
 @Tag("vaadin-message-input")
 @JsModule("@vaadin/message-input/src/vaadin-message-input.js")
 @NpmPackage(value = "@vaadin/message-input", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 public class MessageInput extends Component
         implements Focusable<MessageInput>, HasSize, HasStyle, HasEnabled,
         HasPrefix, HasTooltip, HasThemeVariant<MessageInputVariant> {

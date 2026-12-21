@@ -28,6 +28,8 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.grid.ColumnPathRenderer;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.data.provider.CompositeDataGenerator;
 import com.vaadin.flow.data.provider.DataGenerator;
 import com.vaadin.flow.data.provider.DataKeyMapper;
@@ -56,6 +58,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Tag("vaadin-grid-pro")
 @NpmPackage(value = "@vaadin/grid-pro", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.PRO)
 @JsModule("@vaadin/grid-pro/src/vaadin-grid-pro.js")
 @JsModule("@vaadin/grid-pro/src/vaadin-grid-pro-edit-column.js")
 @JsModule("./gridProConnector.js")

@@ -20,6 +20,8 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 
 /**
  * An accordion panel which could be opened or closed.
@@ -28,6 +30,7 @@ import com.vaadin.flow.component.details.Details;
  */
 @Tag("vaadin-accordion-panel")
 @NpmPackage(value = "@vaadin/accordion", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/accordion/src/vaadin-accordion-panel.js")
 public class AccordionPanel extends Details {
 

@@ -20,6 +20,8 @@ import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.data.binder.HasItemComponents;
 
 /**
@@ -33,6 +35,7 @@ import com.vaadin.flow.data.binder.HasItemComponents;
  */
 @Tag("vaadin-item")
 @NpmPackage(value = "@vaadin/item", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/item/src/vaadin-item.js")
 class VaadinItem<T> extends Component
         implements HasItemComponents.ItemComponent<T>, HasComponents {

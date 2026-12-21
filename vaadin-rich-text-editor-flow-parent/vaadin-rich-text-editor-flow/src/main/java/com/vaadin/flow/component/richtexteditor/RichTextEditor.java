@@ -31,6 +31,8 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.HasValueChangeMode;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -62,6 +64,7 @@ import tools.jackson.databind.node.ArrayNode;
  */
 @Tag("vaadin-rich-text-editor")
 @NpmPackage(value = "@vaadin/rich-text-editor", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.PRO)
 @JsModule("@vaadin/rich-text-editor/src/vaadin-rich-text-editor.js")
 public class RichTextEditor
         extends AbstractSinglePropertyField<RichTextEditor, String>

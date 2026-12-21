@@ -27,8 +27,10 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.SlotUtils;
+import com.vaadin.flow.component.shared.internal.BundledIn;
 import com.vaadin.flow.component.shared.internal.ModalRoot;
 import com.vaadin.flow.component.shared.internal.OverlayAutoAddController;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.Style;
 
@@ -49,6 +51,7 @@ import com.vaadin.flow.dom.Style;
  */
 @Tag("vaadin-login-overlay")
 @NpmPackage(value = "@vaadin/login", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/login/src/vaadin-login-overlay.js")
 @ModalRoot(slot = "footer")
 public class LoginOverlay extends AbstractLogin implements HasStyle {

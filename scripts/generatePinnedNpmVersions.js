@@ -23,11 +23,15 @@
  * component are what a Lit application installs; a React application gets them
  * from `@vaadin/react-components` instead.
  *
- * A module may also declare the React components themselves, in a
- * `REACT_COMPONENTS` map of a Java class, mapping each of their npm packages
- * to the packages it brings. Those are written for the React mode, with what
- * they bring as their `exclusions`, and at the version of the packages the
- * module declares, which the React components are released with.
+ * A class annotated with `@BundledIn(ReactBundle.CORE)` or
+ * `@BundledIn(ReactBundle.PRO)` declares that its `@vaadin/*` packages come
+ * with `@vaadin/react-components` or `@vaadin/react-components-pro`. Each React
+ * components package that the classes of the module are bundled in is written
+ * for the React mode, with those packages as its `exclusions`, and at their
+ * version, which the React components are released with. Flow merges the
+ * versions files of all modules and combines their exclusions. So a React
+ * application installs `@vaadin/react-components-pro` only when it uses a
+ * module bundled in it.
  *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
@@ -51,14 +55,15 @@ const mode = 'lit';
 
 const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"\s*\)/g;
 
-// Matches a `REACT_COMPONENTS = ...` declaration, then the whole
-// `static final Map<String, List<String>> REACT_COMPONENTS = Map.of(...)` of it,
-// and then each package of it with what it brings. Only an assignment counts as
-// a declaration, so that a javadoc reference to the map is not taken for one.
-const DECLARATION = 'REACT_COMPONENTS';
-const DECLARATION_REGEX = /\bREACT_COMPONENTS\s*=/;
-const REACT_COMPONENTS_REGEX = /\bREACT_COMPONENTS\s*=\s*Map\.of\(([\s\S]*?)\);/;
-const REACT_PACKAGE_REGEX = /"([^"]+)"\s*,\s*List\.of\(([\s\S]*?)\)/g;
+// Matches a `@BundledIn(...)` annotation, and then the one form of it that can
+// be read, so that an annotation in any other form stops the build rather than
+// being skipped.
+const BUNDLED_IN = /@BundledIn\b/;
+const BUNDLED_IN_REGEX = /@BundledIn\s*\(\s*ReactBundle\.(\w+)\s*\)/g;
+const REACT_BUNDLES = {
+  CORE: '@vaadin/react-components',
+  PRO: '@vaadin/react-components-pro'
+};
 
 function javaFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -93,43 +98,56 @@ function readNpmPackages(sources) {
 }
 
 /**
- * Reads the React components a module declares and the packages each of them
- * brings, from the `REACT_COMPONENTS` map of one of its classes. A module
- * that declares none is the normal case.
+ * Reads the React components packages the classes of the module are bundled
+ * in, from their `@BundledIn` annotations, mapped to the `@vaadin/*` packages
+ * of those classes. A module that declares none, such as a theme, is the normal
+ * case.
  *
- * A class that names `REACT_COMPONENTS` in a shape this cannot read stops the
- * build rather than silently shipping a versions file without the React
- * components, which would leave a React application installing every web
- * component next to them.
+ * An annotation that cannot be read, or that is on a class without a
+ * `@vaadin/*` package, stops the build rather than silently shipping a
+ * versions file without the React components, which would leave a React
+ * application installing the web components next to them.
  */
-function readReactComponents(sources) {
-  const naming = sources.filter(({ content }) => DECLARATION_REGEX.test(content));
-  if (naming.length === 0) {
-    return {};
-  }
-  if (naming.length > 1) {
-    console.error(`More than one ${DECLARATION} declaration in ${sourceDir}: ${naming.map(({ file }) => file).join(', ')}`);
-    process.exit(1);
-  }
-  const { file, content } = naming[0];
-  const declaration = REACT_COMPONENTS_REGEX.exec(content);
-  if (!declaration) {
-    console.error(`${file} names ${DECLARATION} but not as a 'Map.of' of package names to a 'List.of' of the packages they bring, so it cannot be read`);
-    process.exit(1);
-  }
-  const reactComponents = {};
-  for (const [, npmName, brought] of declaration[1].matchAll(REACT_PACKAGE_REGEX)) {
-    reactComponents[npmName] = [...brought.matchAll(/"([^"]+)"/g)].map(([, name]) => name);
-  }
-  if (Object.keys(reactComponents).length === 0) {
-    console.error(`The ${DECLARATION} of ${file} declares no package, so it cannot be read`);
-    process.exit(1);
-  }
-  return reactComponents;
+function readReactBundles(sources) {
+  const bundles = {};
+  const bundledBy = {};
+  sources
+    .filter(({ content }) => BUNDLED_IN.test(content))
+    .forEach(({ file, content }) => {
+      const annotations = [...content.matchAll(BUNDLED_IN_REGEX)];
+      if (annotations.length !== 1) {
+        console.error(`${file} must declare exactly one @BundledIn(ReactBundle.<name>) annotation`);
+        process.exit(1);
+      }
+      const bundle = annotations[0][1];
+      const reactName = REACT_BUNDLES[bundle];
+      if (!reactName) {
+        console.error(`${file} is bundled in an unknown ReactBundle.${bundle}`);
+        process.exit(1);
+      }
+      const bundled = [...content.matchAll(ANNOTATION_REGEX)]
+        .map(([, npmName]) => npmName)
+        .filter((npmName) => npmName.startsWith('@vaadin/'));
+      if (bundled.length === 0) {
+        console.error(`${file} declares @BundledIn but no @vaadin/* package with @NpmPackage`);
+        process.exit(1);
+      }
+      bundled.forEach((npmName) => {
+        const other = bundledBy[npmName];
+        if (other && other.reactName !== reactName) {
+          console.error(`${npmName} is bundled in ${other.reactName} in ${other.file} and in ${reactName} in ${file}`);
+          process.exit(1);
+        }
+        bundledBy[npmName] = { reactName, file };
+        bundles[reactName] = bundles[reactName] || new Set();
+        bundles[reactName].add(npmName);
+      });
+    });
+  return Object.fromEntries(Object.entries(bundles).map(([reactName, bundled]) => [reactName, [...bundled].sort()]));
 }
 
-// Read every source once: both the annotations and the React components come
-// out of the same files.
+// Read every source once: both the npm packages and the React components
+// packages come out of the same files.
 const sources = fs.existsSync(sourceDir)
   ? javaFiles(sourceDir).map((file) => ({ file, content: fs.readFileSync(file, 'utf8') }))
   : [];
@@ -162,27 +180,26 @@ npmNames.forEach((npmName) => {
 });
 
 // The React components are released with the components they wrap, so they
-// carry the version the module declares for its own packages rather than one
+// carry the version the module declares for those packages rather than one
 // written down a second time.
-const reactComponents = readReactComponents(sources);
-const reactNames = Object.keys(reactComponents).sort();
-if (reactNames.length > 0) {
-  const versionsDeclared = [...new Set(npmNames.map((npmName) => npmPackages[npmName].version))];
+const reactBundles = readReactBundles(sources);
+const reactNames = Object.keys(reactBundles).sort();
+reactNames.forEach((reactName) => {
+  const bundled = reactBundles[reactName];
+  const versionsDeclared = [...new Set(bundled.map((npmName) => npmPackages[npmName].version))];
   if (versionsDeclared.length !== 1) {
     console.error(
-      `The React components take the version of the packages of ${sourceDir}, which declares several: ${versionsDeclared.join(', ')}`
+      `${reactName} takes the version of the packages it brings, which ${sourceDir} declares with several: ${versionsDeclared.join(', ')}`
     );
     process.exit(1);
   }
-  reactNames.forEach((npmName) => {
-    versions[entryName(npmName)] = {
-      exclusions: reactComponents[npmName],
-      jsVersion: versionsDeclared[0],
-      mode: 'react',
-      npmName
-    };
-  });
-}
+  versions[entryName(reactName)] = {
+    exclusions: bundled,
+    jsVersion: versionsDeclared[0],
+    mode: 'react',
+    npmName: reactName
+  };
+});
 
 const content = `${JSON.stringify(versions, null, 4)}\n`;
 

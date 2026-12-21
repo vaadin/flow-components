@@ -34,6 +34,8 @@ import com.vaadin.flow.component.map.configuration.source.OSMSource;
 import com.vaadin.flow.component.map.configuration.source.Source;
 import com.vaadin.flow.component.map.configuration.source.VectorSource;
 import com.vaadin.flow.component.map.configuration.source.XYZSource;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.internal.JacksonUtils;
 
 import tools.jackson.databind.node.ArrayNode;
@@ -89,6 +91,7 @@ import tools.jackson.databind.node.ObjectNode;
 // node_modules entry. Keep version in sync with the one in @vaadin/map.
 @NpmPackage(value = "ol", version = "10.10.0")
 @NpmPackage(value = "proj4", version = "2.21.0")
+@BundledIn(ReactBundle.PRO)
 @JsModule("@vaadin/map/src/vaadin-map.js")
 @JsModule("./vaadin-map/mapConnector.ts")
 public class Map extends MapBase {

@@ -24,6 +24,8 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.internal.BundledIn;
+import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -59,6 +61,7 @@ import com.vaadin.flow.signals.local.ValueSignal;
  */
 @Tag("vaadin-pdf-viewer")
 @NpmPackage(value = "@vaadin/pdf-viewer", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.PRO)
 @JsModule("@vaadin/pdf-viewer/src/vaadin-pdf-viewer.js")
 public class PdfViewer extends Component implements HasSize {
 
