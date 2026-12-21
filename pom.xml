@@ -103,14 +103,9 @@
              merged integration tests WAR. Set it to off only for a module that
              still sends JavaScript as a string. -->
         <csp.mode>strict</csp.mode>
-        <!-- The npm package of the React components that brings the web
-             components of a module: usually @vaadin/react-components for a
-             free component module and the base module, and
-             @vaadin/react-components-pro for a commercial one. The versions
-             file of the module then declares it for the React mode, see
-             scripts/generatePinnedNpmVersions.js. A module that no React
-             package brings, such as a theme, sets it to none. The build of a
-             module that declares @vaadin npm packages fails when it is unset. -->
+        <!-- The React package that brings the web components of a module:
+             @vaadin/react-components, @vaadin/react-components-pro, or none.
+             See CONVENTIONS.md. -->
         <react.components.package/>
         <spotless.licence-header>${maven.multiModuleProjectDirectory}/scripts/templates/apache2-license-header.txt</spotless.licence-header>
         <spotless.npmExecutable/>
