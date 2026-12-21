@@ -39,9 +39,10 @@
  *
  * Nothing checks that a React components package really brings a package
  * bundled in it, as its contents are not known at build time. A React
- * application does not install a bundled package itself. So a new `@vaadin/*`
- * package must be released in `@vaadin/react-components` first, and a new
- * commercial component must be annotated, or React applications miss it.
+ * application does not install a bundled package itself. So release a new
+ * `@vaadin/*` package in the React components package it is bundled in before
+ * declaring it. Annotate a new commercial component, or React applications
+ * miss its package.
  *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
