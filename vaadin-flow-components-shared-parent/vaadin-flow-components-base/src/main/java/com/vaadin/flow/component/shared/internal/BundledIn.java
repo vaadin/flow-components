@@ -39,12 +39,15 @@ import com.vaadin.flow.component.dependency.NpmPackage;
  * are installed as they are.
  * <p>
  * Add it to every class that declares the {@link NpmPackage} of a web
- * component. A class without it is not bundled: a React application installs
- * its packages itself, next to the React components. Leave it out only for
- * packages no React components package brings, such as a theme.
+ * component. Leave it out only for packages no React components package brings,
+ * such as a theme. The build stops on a class that declares another
+ * {@code @vaadin/*} package without it.
  * <p>
- * The annotation is read from the sources when the versions file is generated.
- * It is not kept in the class files.
+ * The annotation is read from the sources when the versions file is generated,
+ * one source file at a time. It covers every {@code @vaadin/*} package declared
+ * in the same source file, also by nested classes. All annotations in a source
+ * file must name the same React components package. The annotation is not kept
+ * in the class files.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */

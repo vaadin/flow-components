@@ -215,6 +215,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Tag("vaadin-form-layout")
 @NpmPackage(value = "@vaadin/form-layout", version = "25.5.0-alpha1")
+@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/form-layout/src/vaadin-form-layout.js")
 public class FormLayout extends Component
         implements HasSize, HasStyle, HasComponents, ClickNotifier<FormLayout> {
@@ -401,6 +402,7 @@ public class FormLayout extends Component
      */
     @Tag("vaadin-form-item")
     @NpmPackage(value = "@vaadin/form-layout", version = "25.5.0-alpha1")
+    @BundledIn(ReactBundle.CORE)
     @JsModule("@vaadin/form-layout/src/vaadin-form-item.js")
     public static class FormItem extends Component
             implements HasComponents, HasStyle, ClickNotifier<FormItem> {

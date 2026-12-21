@@ -21,17 +21,21 @@
  *
  * The packages are pinned for the Lit mode, as the web components of a Flow
  * component are what a Lit application installs; a React application gets them
- * from `@vaadin/react-components` instead.
+ * from the React components packages instead.
  *
  * A class annotated with `@BundledIn(ReactBundle.CORE)` or
  * `@BundledIn(ReactBundle.PRO)` declares that its `@vaadin/*` packages come
  * with `@vaadin/react-components` or `@vaadin/react-components-pro`. Each React
- * components package that the classes of the module are bundled in is written
- * for the React mode, with those packages as its `exclusions`, and at their
- * version, which the React components are released with. Flow merges the
- * versions files of all modules and combines their exclusions. So a React
- * application installs `@vaadin/react-components-pro` only when it uses a
- * module bundled in it.
+ * components package the module's classes are bundled in is written for the
+ * React mode. Its `exclusions` are those packages. Its version is theirs, since
+ * the React components are released with them. Flow merges the versions files
+ * of all modules and combines their exclusions. So a React application installs
+ * `@vaadin/react-components-pro` only when it uses a module bundled in it.
+ *
+ * The annotation is read per source file: it covers every `@vaadin/*` package
+ * declared in that file. A source file declaring a `@vaadin/*` package without
+ * the annotation stops the build, unless all its packages are in
+ * `UNBUNDLED_PACKAGES`.
  *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
@@ -64,6 +68,10 @@ const REACT_BUNDLES = {
   CORE: '@vaadin/react-components',
   PRO: '@vaadin/react-components-pro'
 };
+
+// The `@vaadin/*` packages that are declared without `@BundledIn`, as no React
+// components package brings them: the themes.
+const UNBUNDLED_PACKAGES = ['@vaadin/aura', '@vaadin/vaadin-lumo-styles', '@vaadin/vaadin-themable-mixin'];
 
 function javaFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -103,46 +111,57 @@ function readNpmPackages(sources) {
  * of those classes. A module that declares none, such as a theme, is the normal
  * case.
  *
- * An annotation that cannot be read, or that is on a class without a
- * `@vaadin/*` package, stops the build rather than silently shipping a
- * versions file without the React components, which would leave a React
+ * An annotation that cannot be read, or a source file whose `@vaadin/*`
+ * packages are not bundled, stops the build rather than silently shipping a
+ * versions file without the React components. That would leave a React
  * application installing the web components next to them.
  */
 function readReactBundles(sources) {
   const bundles = {};
   const bundledBy = {};
-  sources
-    .filter(({ content }) => BUNDLED_IN.test(content))
-    .forEach(({ file, content }) => {
-      const annotations = [...content.matchAll(BUNDLED_IN_REGEX)];
-      if (annotations.length !== 1) {
-        console.error(`${file} must declare exactly one @BundledIn(ReactBundle.<name>) annotation`);
+  sources.forEach(({ file, content }) => {
+    const declared = [...content.matchAll(ANNOTATION_REGEX)]
+      .map(([, npmName]) => npmName)
+      .filter((npmName) => npmName.startsWith('@vaadin/'));
+    const annotated = (content.match(new RegExp(BUNDLED_IN.source, 'g')) || []).length;
+    const readable = [...content.matchAll(BUNDLED_IN_REGEX)].map(([, bundle]) => bundle);
+    if (annotated === 0) {
+      const unbundled = declared.filter((npmName) => !UNBUNDLED_PACKAGES.includes(npmName));
+      if (unbundled.length > 0) {
+        console.error(`${file} declares ${unbundled.join(', ')} without @BundledIn(ReactBundle.<name>)`);
         process.exit(1);
       }
-      const bundle = annotations[0][1];
-      const reactName = REACT_BUNDLES[bundle];
-      if (!reactName) {
-        console.error(`${file} is bundled in an unknown ReactBundle.${bundle}`);
+      return;
+    }
+    if (readable.length !== annotated) {
+      console.error(`${file} declares @BundledIn in another form than @BundledIn(ReactBundle.<name>)`);
+      process.exit(1);
+    }
+    const fileBundles = [...new Set(readable)];
+    if (fileBundles.length !== 1) {
+      console.error(`${file} declares several React components packages: ${fileBundles.join(', ')}`);
+      process.exit(1);
+    }
+    const reactName = REACT_BUNDLES[fileBundles[0]];
+    if (!reactName) {
+      console.error(`${file} is bundled in an unknown ReactBundle.${fileBundles[0]}`);
+      process.exit(1);
+    }
+    if (declared.length === 0) {
+      console.error(`${file} declares @BundledIn but no @vaadin/* package with @NpmPackage`);
+      process.exit(1);
+    }
+    declared.forEach((npmName) => {
+      const other = bundledBy[npmName];
+      if (other && other.reactName !== reactName) {
+        console.error(`${npmName} is bundled in ${other.reactName} in ${other.file} and in ${reactName} in ${file}`);
         process.exit(1);
       }
-      const bundled = [...content.matchAll(ANNOTATION_REGEX)]
-        .map(([, npmName]) => npmName)
-        .filter((npmName) => npmName.startsWith('@vaadin/'));
-      if (bundled.length === 0) {
-        console.error(`${file} declares @BundledIn but no @vaadin/* package with @NpmPackage`);
-        process.exit(1);
-      }
-      bundled.forEach((npmName) => {
-        const other = bundledBy[npmName];
-        if (other && other.reactName !== reactName) {
-          console.error(`${npmName} is bundled in ${other.reactName} in ${other.file} and in ${reactName} in ${file}`);
-          process.exit(1);
-        }
-        bundledBy[npmName] = { reactName, file };
-        bundles[reactName] = bundles[reactName] || new Set();
-        bundles[reactName].add(npmName);
-      });
+      bundledBy[npmName] = { reactName, file };
+      bundles[reactName] = bundles[reactName] || new Set();
+      bundles[reactName].add(npmName);
     });
+  });
   return Object.fromEntries(Object.entries(bundles).map(([reactName, bundled]) => [reactName, [...bundled].sort()]));
 }
 
