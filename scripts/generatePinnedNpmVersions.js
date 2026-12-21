@@ -29,14 +29,21 @@
  * they bring as their `exclusions`, and at the version of the `@vaadin`
  * packages the module declares, which the React components are released with.
  *
- * Several modules may declare the same React package, each listing only the
+ * A module whose own web components a React package brings may instead name
+ * that package with `--react-package=<npm-name>`, which the root pom passes
+ * from the `react.components.package` property of the module. The package is
+ * then written for the React mode with the `@vaadin` packages of the module as
+ * its `exclusions`. This is how each commercial component module declares
+ * `@vaadin/react-components-pro`.
+ *
+ * Several modules may declare the same React package, each with only the
  * packages of its own that the React package brings. Flow merges the entries of
  * all versions files and combines their exclusions. An application gets the
  * React package only when a module that declares it is on its classpath. The
  * package then excludes the packages of every such module.
  *
  * Usage:
- *   node generatePinnedNpmVersions.js <source-dir> <output-file>
+ *   node generatePinnedNpmVersions.js <source-dir> <output-file> [--react-package=<npm-name>]
  *
  * Example
  *   node ../../scripts/generatePinnedNpmVersions.js src/main/java \
@@ -46,13 +53,21 @@
 const fs = require('fs');
 const path = require('path');
 
-if (process.argv.length !== 4) {
-  console.error('Usage: node generatePinnedNpmVersions.js <source-dir> <output-file>');
+const REACT_PACKAGE_OPTION = '--react-package=';
+const options = process.argv.slice(4);
+if (
+  process.argv.length < 4 ||
+  options.length > 1 ||
+  options.some((option) => !option.startsWith(REACT_PACKAGE_OPTION))
+) {
+  console.error('Usage: node generatePinnedNpmVersions.js <source-dir> <output-file> [--react-package=<npm-name>]');
   process.exit(1);
 }
 
 const sourceDir = process.argv[2];
 const outputFile = process.argv[3];
+// Empty when the module does not set the property, which is the normal case.
+const reactPackage = options.length > 0 ? options[0].substring(REACT_PACKAGE_OPTION.length) : '';
 const mode = 'lit';
 
 const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"\s*\)/g;
@@ -61,12 +76,10 @@ const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version
 // `static final Map<String, List<String>> REACT_COMPONENTS = Map.of(...)` of it,
 // and then each package of it with what it brings. Only an assignment counts as
 // a declaration, so that a javadoc reference to the map is not taken for one.
-// The formatter may break a short declaration before `.of(`, so whitespace is
-// allowed around the dot.
 const DECLARATION = 'REACT_COMPONENTS';
 const DECLARATION_REGEX = /\bREACT_COMPONENTS\s*=/;
-const REACT_COMPONENTS_REGEX = /\bREACT_COMPONENTS\s*=\s*Map\s*\.\s*of\(([\s\S]*?)\);/;
-const REACT_PACKAGE_REGEX = /"([^"]+)"\s*,\s*List\s*\.\s*of\(([\s\S]*?)\)/g;
+const REACT_COMPONENTS_REGEX = /\bREACT_COMPONENTS\s*=\s*Map\.of\(([\s\S]*?)\);/;
+const REACT_PACKAGE_REGEX = /"([^"]+)"\s*,\s*List\.of\(([\s\S]*?)\)/g;
 
 function javaFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -175,6 +188,13 @@ npmNames.forEach((npmName) => {
 // such as the libraries a web component is built on, have versions of their
 // own and say nothing about it.
 const reactComponents = readReactComponents(sources);
+if (reactPackage) {
+  if (reactComponents[reactPackage]) {
+    console.error(`${reactPackage} is declared both in ${DECLARATION} and with ${REACT_PACKAGE_OPTION} for ${sourceDir}`);
+    process.exit(1);
+  }
+  reactComponents[reactPackage] = npmNames.filter((npmName) => npmName.startsWith('@vaadin/'));
+}
 const reactNames = Object.keys(reactComponents).sort();
 if (reactNames.length > 0) {
   const versionsDeclared = [

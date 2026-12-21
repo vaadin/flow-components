@@ -75,8 +75,9 @@ final class TransitiveNpmPackages implements Serializable {
      * <p>
      * Only the package of the free components is declared here, as every
      * component module depends on this one. Each commercial component module
-     * declares the commercial package for its own web component. An application
-     * that uses only free components therefore does not install it.
+     * declares the commercial package for its own web component, through the
+     * {@code react.components.package} property of its pom. An application that
+     * uses only free components therefore does not install it.
      * <p>
      * The list says which packages it brings today. Nothing derives it from the
      * components, so a free component that is added has to be added here as
