@@ -33,9 +33,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
-import com.vaadin.flow.component.shared.internal.BundledIn;
 import com.vaadin.flow.component.shared.internal.ModalRoot;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.Style;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.server.VaadinService;
@@ -52,7 +50,6 @@ import tools.jackson.databind.node.ArrayNode;
  */
 @Tag("vaadin-popover")
 @NpmPackage(value = "@vaadin/popover", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/popover/src/vaadin-popover.js")
 @JsModule("./vaadin-popover/popover.ts")
 public class Popover extends Component implements HasAriaLabel, HasAriaRole,

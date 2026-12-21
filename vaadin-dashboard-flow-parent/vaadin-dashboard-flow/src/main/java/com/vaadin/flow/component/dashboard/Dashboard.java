@@ -32,8 +32,7 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
+import com.vaadin.flow.component.shared.internal.BundledInReactPro;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.SignalBinding;
@@ -66,7 +65,7 @@ import tools.jackson.databind.node.ObjectNode;
 @JsModule("@vaadin/dashboard/src/vaadin-dashboard.js")
 @JsModule("./flow-component-renderer.js")
 @NpmPackage(value = "@vaadin/dashboard", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.PRO)
+@BundledInReactPro
 public class Dashboard extends Component
         implements HasWidgets, HasSize, HasThemeVariant<DashboardVariant> {
 

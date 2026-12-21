@@ -25,8 +25,6 @@ import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasPrefix;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.SignalBinding;
 import com.vaadin.flow.internal.UrlUtil;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -50,7 +48,6 @@ import com.vaadin.flow.signals.Signal;
  */
 @Tag("vaadin-breadcrumbs-item")
 @NpmPackage(value = "@vaadin/breadcrumbs", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/breadcrumbs/src/vaadin-breadcrumbs-item.js")
 public class BreadcrumbsItem extends Component
         implements HasText, HasEnabled, HasPrefix {

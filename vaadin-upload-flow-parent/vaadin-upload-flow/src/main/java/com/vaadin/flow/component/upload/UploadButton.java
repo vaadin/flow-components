@@ -21,8 +21,6 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 
 /**
  * A button component for triggering file uploads. When clicked, it opens a file
@@ -42,7 +40,6 @@ import com.vaadin.flow.component.shared.internal.ReactBundle;
  */
 @Tag("vaadin-upload-button")
 @NpmPackage(value = "@vaadin/upload", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/upload/src/vaadin-upload-button.js")
 public class UploadButton extends Button implements HasUploadManager {
 

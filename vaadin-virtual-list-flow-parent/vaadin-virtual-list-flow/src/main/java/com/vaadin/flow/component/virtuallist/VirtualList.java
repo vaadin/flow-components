@@ -32,8 +32,6 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.internal.AllowInert;
 import com.vaadin.flow.component.shared.HasThemeVariant;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.component.virtuallist.paging.PagelessDataCommunicator;
 import com.vaadin.flow.data.binder.HasDataProvider;
 import com.vaadin.flow.data.provider.ArrayUpdater;
@@ -75,7 +73,6 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Tag("vaadin-virtual-list")
 @NpmPackage(value = "@vaadin/virtual-list", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/virtual-list/src/vaadin-virtual-list.js")
 @JsModule("./flow-component-renderer.js")
 @JsModule("./vaadin-virtual-list/virtualListConnector.ts")

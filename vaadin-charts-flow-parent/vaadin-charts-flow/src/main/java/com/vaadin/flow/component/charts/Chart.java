@@ -68,8 +68,7 @@ import com.vaadin.flow.component.charts.util.ChartSerialization.JsonWithFunction
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
+import com.vaadin.flow.component.shared.internal.BundledInReactPro;
 import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.shared.Registration;
 
@@ -92,7 +91,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Tag("vaadin-chart")
 @NpmPackage(value = "@vaadin/charts", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.PRO)
+@BundledInReactPro
 @JsModule("@vaadin/charts/src/vaadin-chart.js")
 public class Chart extends Component implements HasStyle, HasSize, HasTheme {
 

@@ -20,8 +20,6 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 
 /**
  * Server-side component for the {@code <vaadin-drawer-toggle>} element. It is a
@@ -35,7 +33,6 @@ import com.vaadin.flow.component.shared.internal.ReactBundle;
  */
 @Tag("vaadin-drawer-toggle")
 @NpmPackage(value = "@vaadin/app-layout", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/app-layout/src/vaadin-drawer-toggle.js")
 public class DrawerToggle extends Button {
 

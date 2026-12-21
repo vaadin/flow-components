@@ -39,9 +39,6 @@ import com.vaadin.flow.component.dependency.NpmPackage;
  * the version is the one the web components depend on anyway, so it only writes
  * down what npm would install transitively.
  * <p>
- * The React components bring all of these packages, so they are bundled in
- * {@code @vaadin/react-components}.
- * <p>
  * Packages that are not released with the components, such as
  * {@code @vaadin/router} or {@code @vaadin/vaadin-usage-statistics}, have
  * versions of their own and are left to the platform to pin.
@@ -57,7 +54,6 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 @NpmPackage(value = "@vaadin/input-container", version = "25.5.0-alpha1")
 @NpmPackage(value = "@vaadin/lit-renderer", version = "25.5.0-alpha1")
 @NpmPackage(value = "@vaadin/overlay", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 final class TransitiveNpmPackages implements Serializable {
 
     private TransitiveNpmPackages() {

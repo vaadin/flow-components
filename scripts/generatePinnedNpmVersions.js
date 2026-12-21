@@ -23,19 +23,18 @@
  * component are what a Lit application installs; a React application gets them
  * from the React components packages instead.
  *
- * A class annotated with `@BundledIn(ReactBundle.CORE)` or
- * `@BundledIn(ReactBundle.PRO)` declares that its `@vaadin/*` packages come
- * with `@vaadin/react-components` or `@vaadin/react-components-pro`. Each React
- * components package the module's classes are bundled in is written for the
- * React mode. Its `exclusions` are those packages. Its version is theirs, since
+ * The `@vaadin/*` packages of a module come with `@vaadin/react-components`,
+ * or with `@vaadin/react-components-pro` for a class annotated with
+ * `@BundledInReactPro`. Each React components package the module's classes are
+ * bundled in is written for the React mode. Its `exclusions` are those packages. Its version is theirs, since
  * the React components are released with them. Flow merges the versions files
  * of all modules and combines their exclusions. So a React application installs
  * `@vaadin/react-components-pro` only when it uses a module bundled in it.
  *
  * The annotation is read per source file: it covers every `@vaadin/*` package
- * declared in that file. A source file declaring a `@vaadin/*` package without
- * the annotation stops the build, unless all its packages are in
- * `UNBUNDLED_PACKAGES`.
+ * declared in that file. The packages in `UNBUNDLED_PACKAGES`, the themes, are
+ * not bundled in either. A package bundled in both by different source files
+ * of the module stops the build.
  *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
@@ -59,18 +58,12 @@ const mode = 'lit';
 
 const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"\s*\)/g;
 
-// Matches a `@BundledIn(...)` annotation, and then the one form of it that can
-// be read, so that an annotation in any other form stops the build rather than
-// being skipped.
-const BUNDLED_IN = /@BundledIn\b/;
-const BUNDLED_IN_REGEX = /@BundledIn\s*\(\s*ReactBundle\.(\w+)\s*\)/g;
-const REACT_BUNDLES = {
-  CORE: '@vaadin/react-components',
-  PRO: '@vaadin/react-components-pro'
-};
+const BUNDLED_IN_PRO_REGEX = /@BundledInReactPro\b/;
+const REACT_COMPONENTS = '@vaadin/react-components';
+const REACT_COMPONENTS_PRO = '@vaadin/react-components-pro';
 
-// The `@vaadin/*` packages that are declared without `@BundledIn`, as no React
-// components package brings them: the themes.
+// The `@vaadin/*` packages that no React components package brings: the
+// themes.
 const UNBUNDLED_PACKAGES = ['@vaadin/aura', '@vaadin/vaadin-lumo-styles', '@vaadin/vaadin-themable-mixin'];
 
 function javaFiles(dir) {
@@ -107,14 +100,12 @@ function readNpmPackages(sources) {
 
 /**
  * Reads the React components packages the classes of the module are bundled
- * in, from their `@BundledIn` annotations, mapped to the `@vaadin/*` packages
- * of those classes. A module that declares none, such as a theme, is the normal
- * case.
+ * in, mapped to the `@vaadin/*` packages of those classes. A module that
+ * declares none, such as a theme, is the normal case.
  *
- * An annotation that cannot be read, or a source file whose `@vaadin/*`
- * packages are not bundled, stops the build rather than silently shipping a
- * versions file without the React components. That would leave a React
- * application installing the web components next to them.
+ * A package bundled in `@vaadin/react-components-pro` by one source file and
+ * in `@vaadin/react-components` by another stops the build, as it means
+ * `@BundledInReactPro` is missing from one of them.
  */
 function readReactBundles(sources) {
   const bundles = {};
@@ -122,33 +113,10 @@ function readReactBundles(sources) {
   sources.forEach(({ file, content }) => {
     const declared = [...content.matchAll(ANNOTATION_REGEX)]
       .map(([, npmName]) => npmName)
-      .filter((npmName) => npmName.startsWith('@vaadin/'));
-    const annotated = (content.match(new RegExp(BUNDLED_IN.source, 'g')) || []).length;
-    const readable = [...content.matchAll(BUNDLED_IN_REGEX)].map(([, bundle]) => bundle);
-    if (annotated === 0) {
-      const unbundled = declared.filter((npmName) => !UNBUNDLED_PACKAGES.includes(npmName));
-      if (unbundled.length > 0) {
-        console.error(`${file} declares ${unbundled.join(', ')} without @BundledIn(ReactBundle.<name>)`);
-        process.exit(1);
-      }
-      return;
-    }
-    if (readable.length !== annotated) {
-      console.error(`${file} declares @BundledIn in another form than @BundledIn(ReactBundle.<name>)`);
-      process.exit(1);
-    }
-    const fileBundles = [...new Set(readable)];
-    if (fileBundles.length !== 1) {
-      console.error(`${file} declares several React components packages: ${fileBundles.join(', ')}`);
-      process.exit(1);
-    }
-    const reactName = REACT_BUNDLES[fileBundles[0]];
-    if (!reactName) {
-      console.error(`${file} is bundled in an unknown ReactBundle.${fileBundles[0]}`);
-      process.exit(1);
-    }
-    if (declared.length === 0) {
-      console.error(`${file} declares @BundledIn but no @vaadin/* package with @NpmPackage`);
+      .filter((npmName) => npmName.startsWith('@vaadin/') && !UNBUNDLED_PACKAGES.includes(npmName));
+    const reactName = BUNDLED_IN_PRO_REGEX.test(content) ? REACT_COMPONENTS_PRO : REACT_COMPONENTS;
+    if (reactName === REACT_COMPONENTS_PRO && declared.length === 0) {
+      console.error(`${file} declares @BundledInReactPro but no bundled @vaadin/* package with @NpmPackage`);
       process.exit(1);
     }
     declared.forEach((npmName) => {

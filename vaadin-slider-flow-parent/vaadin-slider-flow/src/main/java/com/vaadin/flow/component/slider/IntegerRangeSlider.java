@@ -18,8 +18,6 @@ package com.vaadin.flow.component.slider;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 
 /**
  * IntegerRangeSlider is an input field that allows the user to select an
@@ -35,7 +33,6 @@ import com.vaadin.flow.component.shared.internal.ReactBundle;
  */
 @Tag("vaadin-range-slider")
 @NpmPackage(value = "@vaadin/slider", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/slider/src/vaadin-range-slider.js")
 public class IntegerRangeSlider extends
         NumberRangeSlider<IntegerRangeSlider, IntegerRangeSliderValue, Integer> {

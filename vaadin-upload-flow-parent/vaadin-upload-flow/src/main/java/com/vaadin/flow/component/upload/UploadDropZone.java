@@ -23,8 +23,6 @@ import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 
 /**
  * A drop zone component for file uploads. When files are dropped on this
@@ -48,7 +46,6 @@ import com.vaadin.flow.component.shared.internal.ReactBundle;
  */
 @Tag("vaadin-upload-drop-zone")
 @NpmPackage(value = "@vaadin/upload", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/upload/src/vaadin-upload-drop-zone.js")
 public class UploadDropZone extends Component
         implements HasEnabled, HasUploadManager, HasSize {

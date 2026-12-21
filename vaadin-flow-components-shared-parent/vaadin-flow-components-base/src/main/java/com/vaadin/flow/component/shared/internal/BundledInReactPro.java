@@ -24,42 +24,36 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 
 /**
  * Declares that the {@code @vaadin/*} npm packages of the annotated class come
- * with the given React components package.
+ * with {@code @vaadin/react-components-pro}, the commercial React components,
+ * rather than with {@code @vaadin/react-components}.
  * <p>
  * A React application installs the web components through the React components
- * packages instead of one by one. The versions file a module ships declares
- * each React components package its classes are bundled in, for the React mode.
- * It lists the {@code @vaadin/*} packages of those classes as its exclusions,
- * so a React application does not install them itself. A module whose classes
- * are not bundled in a React components package does not make a React
- * application install it.
+ * packages instead of one by one. The versions file a module ships declares the
+ * React components package its classes are bundled in, for the React mode. It
+ * lists the {@code @vaadin/*} packages of those classes as its exclusions, so a
+ * React application does not install them itself. A React application installs
+ * {@code @vaadin/react-components-pro} only when a module with an annotated
+ * class is on the classpath.
  * <p>
- * Only the {@code @vaadin/*} packages of the class, declared with
- * {@link NpmPackage}, are bundled. Other packages, such as {@code date-fns},
- * are installed as they are.
+ * Without the annotation, the {@code @vaadin/*} packages of a class are bundled
+ * in {@code @vaadin/react-components}. The theme packages are the exception, as
+ * no React components package brings them. Only the {@code @vaadin/*} packages
+ * declared with {@link NpmPackage} are bundled. Other packages, such as
+ * {@code date-fns}, are installed as they are.
  * <p>
- * Add it to every class that declares the {@link NpmPackage} of a web
- * component. Leave it out only for packages no React components package brings,
- * such as a theme. The build stops on a class that declares another
- * {@code @vaadin/*} package without it.
+ * Add it to every class that declares the {@link NpmPackage} of a commercial
+ * web component. The build stops when one source file of a module bundles a
+ * package in {@code @vaadin/react-components-pro} and another bundles it in
+ * {@code @vaadin/react-components}.
  * <p>
  * The annotation is read from the sources when the versions file is generated,
  * one source file at a time. It covers every {@code @vaadin/*} package declared
- * in the same source file, also by nested classes. All annotations in a source
- * file must name the same React components package. The annotation is not kept
- * in the class files.
+ * in the same source file, also by nested classes. It is not kept in the class
+ * files.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
 @Retention(RetentionPolicy.SOURCE)
 @Target(ElementType.TYPE)
-public @interface BundledIn {
-
-    /**
-     * The React components package that brings the {@code @vaadin/*} packages
-     * of the annotated class.
-     *
-     * @return the React components package
-     */
-    ReactBundle value();
+public @interface BundledInReactPro {
 }

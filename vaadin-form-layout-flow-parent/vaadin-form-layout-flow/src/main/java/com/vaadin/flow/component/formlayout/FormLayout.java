@@ -34,8 +34,6 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.shared.SlotUtils;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.ElementFactory;
 import com.vaadin.flow.internal.JacksonUtils;
@@ -215,7 +213,6 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Tag("vaadin-form-layout")
 @NpmPackage(value = "@vaadin/form-layout", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("@vaadin/form-layout/src/vaadin-form-layout.js")
 public class FormLayout extends Component
         implements HasSize, HasStyle, HasComponents, ClickNotifier<FormLayout> {
@@ -402,7 +399,6 @@ public class FormLayout extends Component
      */
     @Tag("vaadin-form-item")
     @NpmPackage(value = "@vaadin/form-layout", version = "25.5.0-alpha1")
-    @BundledIn(ReactBundle.CORE)
     @JsModule("@vaadin/form-layout/src/vaadin-form-item.js")
     public static class FormItem extends Component
             implements HasComponents, HasStyle, ClickNotifier<FormItem> {
@@ -512,7 +508,6 @@ public class FormLayout extends Component
      */
     @Tag("vaadin-form-row")
     @NpmPackage(value = "@vaadin/form-layout", version = "25.5.0-alpha1")
-    @BundledIn(ReactBundle.CORE)
     @JsModule("@vaadin/form-layout/src/vaadin-form-row.js")
     public static class FormRow extends Component implements HasComponents {
 

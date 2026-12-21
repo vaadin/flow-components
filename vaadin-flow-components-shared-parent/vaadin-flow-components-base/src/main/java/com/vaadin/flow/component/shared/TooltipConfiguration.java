@@ -20,8 +20,6 @@ import java.io.Serializable;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
-import com.vaadin.flow.component.shared.internal.BundledIn;
-import com.vaadin.flow.component.shared.internal.ReactBundle;
 import com.vaadin.flow.server.VaadinService;
 
 /**
@@ -31,7 +29,6 @@ import com.vaadin.flow.server.VaadinService;
  * @since 23.3
  */
 @NpmPackage(value = "@vaadin/tooltip", version = "25.5.0-alpha1")
-@BundledIn(ReactBundle.CORE)
 @JsModule("./tooltip.ts")
 public class TooltipConfiguration implements Serializable {
 
