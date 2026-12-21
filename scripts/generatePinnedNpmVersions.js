@@ -27,8 +27,11 @@
  * root pom passes from the `react.components.package` property of the module.
  * The package is then written for the React mode, with the `@vaadin` packages
  * of the module as its `exclusions`, and at their version, which the React
- * components are released with. A module that leaves the property empty, such
- * as a theme, gets no React entry.
+ * components are released with. A module that no React package brings, such
+ * as a theme, sets the property to `none` and gets no React entry. A module
+ * that declares `@vaadin` packages without setting the property stops the
+ * build, so that a new module cannot silently leave its web components to be
+ * installed one by one in a React application.
  *
  * Several modules declare the same React package, each with only its own
  * packages as the exclusions. Flow merges the entries of all versions files and
@@ -60,8 +63,11 @@ if (
 
 const sourceDir = process.argv[2];
 const outputFile = process.argv[3];
-// Empty for a module that no React package brings, such as a theme.
-const reactPackage = options.length > 0 ? options[0].substring(REACT_PACKAGE_OPTION.length) : '';
+// Empty when the module does not set the property, and `none` for a module
+// that no React package brings.
+const REACT_PACKAGE_NONE = 'none';
+const reactPackageOption = options.length > 0 ? options[0].substring(REACT_PACKAGE_OPTION.length) : '';
+const reactPackage = reactPackageOption === REACT_PACKAGE_NONE ? '' : reactPackageOption;
 const mode = 'lit';
 
 const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"\s*\)/g;
@@ -134,8 +140,14 @@ npmNames.forEach((npmName) => {
 // rather than one written down a second time. Other packages of the module,
 // such as the libraries a web component is built on, have versions of their
 // own and say nothing about it.
+const brought = npmNames.filter((npmName) => npmName.startsWith('@vaadin/'));
+if (brought.length > 0 && !reactPackageOption) {
+  console.error(
+    `${sourceDir} declares ${brought.join(', ')} but no React package that brings them. Set the react.components.package property of the module to that package, or to '${REACT_PACKAGE_NONE}' if no React package brings them.`
+  );
+  process.exit(1);
+}
 if (reactPackage) {
-  const brought = npmNames.filter((npmName) => npmName.startsWith('@vaadin/'));
   const versionsDeclared = [...new Set(brought.map((npmName) => npmPackages[npmName].version))];
   if (versionsDeclared.length !== 1) {
     console.error(
