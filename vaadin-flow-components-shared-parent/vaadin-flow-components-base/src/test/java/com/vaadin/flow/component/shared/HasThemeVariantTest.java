@@ -15,6 +15,7 @@
  */
 package com.vaadin.flow.component.shared;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Tag;
@@ -69,6 +72,21 @@ class HasThemeVariantTest extends AbstractSignalsTest {
         component.setThemeVariant(TestComponentVariant.TEST_VARIANT, false);
 
         Assertions.assertTrue(component.getThemeNames().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void setThemeVariant_overriddenAddRemove_callsOverride(boolean set) {
+        OverridingTestComponent component = new OverridingTestComponent();
+        component.getThemeNames()
+                .add(TestComponentVariant.TEST_VARIANT_2.getVariantName());
+
+        component.setThemeVariant(TestComponentVariant.TEST_VARIANT_2, set);
+
+        Assertions.assertEquals(List.of(TestComponentVariant.TEST_VARIANT_2),
+                set ? component.added : component.removed);
+        Assertions.assertEquals(set, component.getThemeNames().contains(
+                TestComponentVariant.TEST_VARIANT_2.getVariantName()));
     }
 
     @Test
@@ -216,4 +234,20 @@ class HasThemeVariantTest extends AbstractSignalsTest {
             implements HasThemeVariant<TestComponentVariant> {
     }
 
+    private static class OverridingTestComponent extends TestComponent {
+        private final List<TestComponentVariant> added = new ArrayList<>();
+        private final List<TestComponentVariant> removed = new ArrayList<>();
+
+        @Override
+        public void addThemeVariants(TestComponentVariant... variants) {
+            added.addAll(List.of(variants));
+            super.addThemeVariants(variants);
+        }
+
+        @Override
+        public void removeThemeVariants(TestComponentVariant... variants) {
+            removed.addAll(List.of(variants));
+            super.removeThemeVariants(variants);
+        }
+    }
 }
