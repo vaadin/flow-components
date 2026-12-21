@@ -37,6 +37,12 @@
  * not bundled in either. A package bundled in both by different source files
  * of the module stops the build.
  *
+ * Nothing checks that a React components package really brings a package
+ * bundled in it, as its contents are not known at build time. A React
+ * application does not install a bundled package itself. So a new `@vaadin/*`
+ * package must be released in `@vaadin/react-components` first, and a new
+ * commercial component must be annotated, or React applications miss it.
+ *
  * Usage:
  *   node generatePinnedNpmVersions.js <source-dir> <output-file>
  *
