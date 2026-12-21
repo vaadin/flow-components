@@ -104,11 +104,11 @@
              still sends JavaScript as a string. -->
         <csp.mode>strict</csp.mode>
         <!-- The npm package of the React components that brings the web
-             components of a module, for a module whose web components are not
-             in @vaadin/react-components. The versions file of the module then
-             declares it for the React mode, see scripts/generatePinnedNpmVersions.js.
-             Each commercial component module sets it to
-             @vaadin/react-components-pro. -->
+             components of a module: @vaadin/react-components for a free
+             component module and the base module, @vaadin/react-components-pro
+             for a commercial one. The versions file of the module then declares
+             it for the React mode, see scripts/generatePinnedNpmVersions.js.
+             Left empty for a module that no React package brings. -->
         <react.components.package/>
         <spotless.licence-header>${maven.multiModuleProjectDirectory}/scripts/templates/apache2-license-header.txt</spotless.licence-header>
         <spotless.npmExecutable/>
@@ -621,9 +621,8 @@
                 <!-- Generates the versions file that pins the npm versions of the
                     packages a module ships, from the @NpmPackage annotations declaring
                     them. A module opts in by declaring this plugin in its own build,
-                    with no configuration of its own. A module whose web components
-                    a React package other than @vaadin/react-components brings also
-                    sets the react.components.package property. -->
+                    with no configuration of its own other than the
+                    react.components.package property. -->
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>

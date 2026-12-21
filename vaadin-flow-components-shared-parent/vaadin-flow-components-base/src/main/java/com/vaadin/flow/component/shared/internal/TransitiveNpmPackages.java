@@ -16,8 +16,6 @@
 package com.vaadin.flow.component.shared.internal;
 
 import java.io.Serializable;
-import java.util.List;
-import java.util.Map;
 
 import com.vaadin.flow.component.dependency.NpmPackage;
 
@@ -57,60 +55,6 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 @NpmPackage(value = "@vaadin/lit-renderer", version = "25.5.0-alpha1")
 @NpmPackage(value = "@vaadin/overlay", version = "25.5.0-alpha1")
 final class TransitiveNpmPackages implements Serializable {
-
-    /**
-     * The npm package of the React components, mapped to the packages it brings
-     * itself.
-     * <p>
-     * A React application installs the components through it instead of
-     * installing the web components one by one, so the packages listed here are
-     * left out of its {@code package.json} while their versions stay locked.
-     * The versions file of this module declares it for the React mode, at the
-     * version of the components, which the React components are released with.
-     * <p>
-     * It is not declared with {@link NpmPackage}, unlike the packages above:
-     * that annotation adds the package to the {@code package.json} of every
-     * application, whichever mode it uses, and a Lit application must not
-     * install the React components.
-     * <p>
-     * Only the package of the free components is declared here, as every
-     * component module depends on this one. Each commercial component module
-     * declares the commercial package for its own web component, through the
-     * {@code react.components.package} property of its pom. An application that
-     * uses only free components therefore does not install it.
-     * <p>
-     * The list says which packages it brings today. Nothing derives it from the
-     * components, so a free component that is added has to be added here as
-     * well.
-     */
-    static final Map<String, List<String>> REACT_COMPONENTS = Map.of(
-            "@vaadin/react-components",
-            List.of("@vaadin/accordion", "@vaadin/app-layout", "@vaadin/avatar",
-                    "@vaadin/avatar-group", "@vaadin/badge",
-                    "@vaadin/breadcrumbs", "@vaadin/button", "@vaadin/card",
-                    "@vaadin/checkbox", "@vaadin/checkbox-group",
-                    "@vaadin/combo-box", "@vaadin/component-base",
-                    "@vaadin/confirm-dialog", "@vaadin/context-menu",
-                    "@vaadin/custom-field", "@vaadin/date-picker",
-                    "@vaadin/date-time-picker", "@vaadin/details",
-                    "@vaadin/dialog", "@vaadin/email-field",
-                    "@vaadin/field-highlighter", "@vaadin/form-layout",
-                    "@vaadin/grid", "@vaadin/horizontal-layout", "@vaadin/icon",
-                    "@vaadin/icons", "@vaadin/input-container",
-                    "@vaadin/integer-field", "@vaadin/item", "@vaadin/list-box",
-                    "@vaadin/lit-renderer", "@vaadin/login", "@vaadin/markdown",
-                    "@vaadin/master-detail-layout", "@vaadin/menu-bar",
-                    "@vaadin/message-input", "@vaadin/message-list",
-                    "@vaadin/multi-select-combo-box", "@vaadin/notification",
-                    "@vaadin/number-field", "@vaadin/overlay",
-                    "@vaadin/password-field", "@vaadin/popover",
-                    "@vaadin/progress-bar", "@vaadin/radio-group",
-                    "@vaadin/scroller", "@vaadin/select", "@vaadin/side-nav",
-                    "@vaadin/slider", "@vaadin/split-layout", "@vaadin/switch",
-                    "@vaadin/tabs", "@vaadin/tabsheet", "@vaadin/text-area",
-                    "@vaadin/text-field", "@vaadin/time-picker",
-                    "@vaadin/tooltip", "@vaadin/upload",
-                    "@vaadin/vertical-layout", "@vaadin/virtual-list"));
 
     private TransitiveNpmPackages() {
     }

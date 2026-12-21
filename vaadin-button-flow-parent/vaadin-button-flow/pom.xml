@@ -11,6 +11,7 @@
     <name>Vaadin Button</name>
     <description>Vaadin Button</description>
     <properties>
+        <react.components.package>@vaadin/react-components</react.components.package>
         <surefire.argLine>-javaagent:${org.mockito:mockito-core:jar}</surefire.argLine>
     </properties>
     <dependencies>

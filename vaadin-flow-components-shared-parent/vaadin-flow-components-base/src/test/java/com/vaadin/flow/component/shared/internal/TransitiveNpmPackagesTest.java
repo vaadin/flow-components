@@ -33,7 +33,7 @@ class TransitiveNpmPackagesTest {
     private static final String VERSIONS_FILE = "META-INF/VAADIN/versions/vaadin-flow-components-base-versions.json";
 
     @Test
-    void versionsFile_declaresOnlyFreeReactComponentsForReactMode()
+    void versionsFile_declaresFreeReactComponentsExcludingOwnPackages()
             throws IOException {
         JsonNode versions;
         try (InputStream stream = getClass().getClassLoader()
@@ -43,12 +43,23 @@ class TransitiveNpmPackagesTest {
                     new String(stream.readAllBytes(), StandardCharsets.UTF_8));
         }
 
-        List<String> reactPackages = StreamSupport
+        List<JsonNode> reactEntries = StreamSupport
                 .stream(versions.spliterator(), false)
                 .filter(entry -> "react".equals(entry.get("mode").asString()))
-                .map(entry -> entry.get("npmName").asString()).toList();
-
-        Assertions.assertEquals(List.of("@vaadin/react-components"),
-                reactPackages);
+                .toList();
+        Assertions.assertEquals(1, reactEntries.size());
+        JsonNode reactEntry = reactEntries.get(0);
+        Assertions.assertEquals("@vaadin/react-components",
+                reactEntry.get("npmName").asString());
+        Assertions
+                .assertEquals(
+                        List.of("@vaadin/a11y-base", "@vaadin/component-base",
+                                "@vaadin/field-base", "@vaadin/input-container",
+                                "@vaadin/lit-renderer", "@vaadin/overlay",
+                                "@vaadin/tooltip"),
+                        StreamSupport
+                                .stream(reactEntry.get("exclusions")
+                                        .spliterator(), false)
+                                .map(JsonNode::asString).toList());
     }
 }
