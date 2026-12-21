@@ -21,16 +21,26 @@
  *
  * The packages are pinned for the Lit mode, as the web components of a Flow
  * component are what a Lit application installs; a React application gets them
- * from `@vaadin/react-components` instead.
+ * from the package of the React components that brings them instead.
  *
- * A module may also declare the React components themselves, in a
- * `REACT_COMPONENTS` map of a Java class, mapping each of their npm packages
- * to the packages it brings. Those are written for the React mode, with what
- * they bring as their `exclusions`, and at the version of the packages the
- * module declares, which the React components are released with.
+ * A module names that package with `--react-package=<npm-name>`, which the
+ * root pom passes from the `react.components.package` property of the module.
+ * The package is then written for the React mode, with the `@vaadin` packages
+ * of the module as its `exclusions`, and at their version, which the React
+ * components are released with. A module that no React package brings, such
+ * as a theme, sets the property to `none` and gets no React entry. A module
+ * that declares `@vaadin` packages without setting the property stops the
+ * build, so that a new module cannot silently leave its web components to be
+ * installed one by one in a React application.
+ *
+ * Several modules declare the same React package, each with only its own
+ * packages as the exclusions. Flow merges the entries of all versions files and
+ * combines their exclusions. An application gets a React package only when a
+ * module that declares it is on its classpath, so `@vaadin/react-components-pro`
+ * is installed only along with a commercial component module.
  *
  * Usage:
- *   node generatePinnedNpmVersions.js <source-dir> <output-file>
+ *   node generatePinnedNpmVersions.js <source-dir> <output-file> [--react-package=<npm-name>]
  *
  * Example
  *   node ../../scripts/generatePinnedNpmVersions.js src/main/java \
@@ -40,25 +50,27 @@
 const fs = require('fs');
 const path = require('path');
 
-if (process.argv.length !== 4) {
-  console.error('Usage: node generatePinnedNpmVersions.js <source-dir> <output-file>');
+const REACT_PACKAGE_OPTION = '--react-package=';
+const options = process.argv.slice(4);
+if (
+  process.argv.length < 4 ||
+  options.length > 1 ||
+  options.some((option) => !option.startsWith(REACT_PACKAGE_OPTION))
+) {
+  console.error('Usage: node generatePinnedNpmVersions.js <source-dir> <output-file> [--react-package=<npm-name>]');
   process.exit(1);
 }
 
 const sourceDir = process.argv[2];
 const outputFile = process.argv[3];
+// Empty when the module does not set the property, and `none` for a module
+// that no React package brings.
+const REACT_PACKAGE_NONE = 'none';
+const reactPackageOption = options.length > 0 ? options[0].substring(REACT_PACKAGE_OPTION.length) : '';
+const reactPackage = reactPackageOption === REACT_PACKAGE_NONE ? '' : reactPackageOption;
 const mode = 'lit';
 
 const ANNOTATION_REGEX = /@NpmPackage\s*\(\s*value\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"\s*\)/g;
-
-// Matches a `REACT_COMPONENTS = ...` declaration, then the whole
-// `static final Map<String, List<String>> REACT_COMPONENTS = Map.of(...)` of it,
-// and then each package of it with what it brings. Only an assignment counts as
-// a declaration, so that a javadoc reference to the map is not taken for one.
-const DECLARATION = 'REACT_COMPONENTS';
-const DECLARATION_REGEX = /\bREACT_COMPONENTS\s*=/;
-const REACT_COMPONENTS_REGEX = /\bREACT_COMPONENTS\s*=\s*Map\.of\(([\s\S]*?)\);/;
-const REACT_PACKAGE_REGEX = /"([^"]+)"\s*,\s*List\.of\(([\s\S]*?)\)/g;
 
 function javaFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -92,44 +104,6 @@ function readNpmPackages(sources) {
   return packages;
 }
 
-/**
- * Reads the React components a module declares and the packages each of them
- * brings, from the `REACT_COMPONENTS` map of one of its classes. A module
- * that declares none is the normal case.
- *
- * A class that names `REACT_COMPONENTS` in a shape this cannot read stops the
- * build rather than silently shipping a versions file without the React
- * components, which would leave a React application installing every web
- * component next to them.
- */
-function readReactComponents(sources) {
-  const naming = sources.filter(({ content }) => DECLARATION_REGEX.test(content));
-  if (naming.length === 0) {
-    return {};
-  }
-  if (naming.length > 1) {
-    console.error(`More than one ${DECLARATION} declaration in ${sourceDir}: ${naming.map(({ file }) => file).join(', ')}`);
-    process.exit(1);
-  }
-  const { file, content } = naming[0];
-  const declaration = REACT_COMPONENTS_REGEX.exec(content);
-  if (!declaration) {
-    console.error(`${file} names ${DECLARATION} but not as a 'Map.of' of package names to a 'List.of' of the packages they bring, so it cannot be read`);
-    process.exit(1);
-  }
-  const reactComponents = {};
-  for (const [, npmName, brought] of declaration[1].matchAll(REACT_PACKAGE_REGEX)) {
-    reactComponents[npmName] = [...brought.matchAll(/"([^"]+)"/g)].map(([, name]) => name);
-  }
-  if (Object.keys(reactComponents).length === 0) {
-    console.error(`The ${DECLARATION} of ${file} declares no package, so it cannot be read`);
-    process.exit(1);
-  }
-  return reactComponents;
-}
-
-// Read every source once: both the annotations and the React components come
-// out of the same files.
 const sources = fs.existsSync(sourceDir)
   ? javaFiles(sourceDir).map((file) => ({ file, content: fs.readFileSync(file, 'utf8') }))
   : [];
@@ -161,27 +135,34 @@ npmNames.forEach((npmName) => {
   };
 });
 
-// The React components are released with the components they wrap, so they
-// carry the version the module declares for its own packages rather than one
-// written down a second time.
-const reactComponents = readReactComponents(sources);
-const reactNames = Object.keys(reactComponents).sort();
-if (reactNames.length > 0) {
-  const versionsDeclared = [...new Set(npmNames.map((npmName) => npmPackages[npmName].version))];
+// The React components are released with the web components they wrap, so
+// they carry the version the module declares for its own `@vaadin` packages
+// rather than one written down a second time. Other packages of the module,
+// such as the libraries a web component is built on, have versions of their
+// own and say nothing about it.
+const brought = npmNames.filter((npmName) => npmName.startsWith('@vaadin/'));
+if (brought.length > 0 && !reactPackageOption) {
+  console.error(
+    `${sourceDir} declares ${brought.join(', ')} but no React package that brings them. Set the react.components.package property of the module to that package, or to '${REACT_PACKAGE_NONE}' if no React package brings them.`
+  );
+  process.exit(1);
+}
+if (reactPackage) {
+  const versionsDeclared = [...new Set(brought.map((npmName) => npmPackages[npmName].version))];
   if (versionsDeclared.length !== 1) {
     console.error(
-      `The React components take the version of the packages of ${sourceDir}, which declares several: ${versionsDeclared.join(', ')}`
+      `${reactPackage} takes the version of the @vaadin packages of ${sourceDir}, which declares ${
+        versionsDeclared.length === 0 ? 'none' : `several: ${versionsDeclared.join(', ')}`
+      }`
     );
     process.exit(1);
   }
-  reactNames.forEach((npmName) => {
-    versions[entryName(npmName)] = {
-      exclusions: reactComponents[npmName],
-      jsVersion: versionsDeclared[0],
-      mode: 'react',
-      npmName
-    };
-  });
+  versions[entryName(reactPackage)] = {
+    exclusions: brought,
+    jsVersion: versionsDeclared[0],
+    mode: 'react',
+    npmName: reactPackage
+  };
 }
 
 const content = `${JSON.stringify(versions, null, 4)}\n`;
@@ -191,7 +172,7 @@ fs.writeFileSync(outputFile, content);
 
 const pinned = [
   `${npmNames.join(', ')} for mode ${mode}`,
-  reactNames.length > 0 ? `${reactNames.join(', ')} for mode react` : undefined
+  reactPackage ? `${reactPackage} for mode react` : undefined
 ].filter(Boolean);
 
 console.log(`Wrote ${outputFile} pinning ${pinned.join(' and ')}`);

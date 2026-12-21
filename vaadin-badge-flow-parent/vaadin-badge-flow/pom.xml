@@ -10,6 +10,9 @@
     <packaging>jar</packaging>
     <name>Vaadin Badge</name>
     <description>Vaadin Badge</description>
+    <properties>
+        <react.components.package>@vaadin/react-components</react.components.package>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.vaadin</groupId>
