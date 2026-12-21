@@ -16,7 +16,9 @@
 package com.vaadin.flow.component.grid;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,6 +113,25 @@ class GridItemDetailsDataTest {
         ui.fakeClientCommunication();
 
         Assertions.assertEquals(List.of(), detailsItems);
+    }
+
+    @Test
+    void removeRenderer_detailsOpenedClearedForVisibleDetails() {
+        grid.setItemDetailsRenderer(new ComponentRenderer<>(
+                item -> new Span("Details of " + item)));
+        ui.add(grid);
+        grid.setDetailsVisible("Item 1", true);
+        ui.fakeClientCommunication();
+
+        var detailsOpened = new HashMap<String, Boolean>();
+        // Runs after the details generator, so it sees the data sent to the
+        // client
+        grid.addDataGenerator((item, json) -> detailsOpened.put(item,
+                json.has("detailsOpened")));
+        grid.setItemDetailsRenderer(null);
+        ui.fakeClientCommunication();
+
+        Assertions.assertEquals(Map.of("Item 1", false), detailsOpened);
     }
 
     private void assertDetailsDataGeneratedOnlyForVisibleDetails() {
