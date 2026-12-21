@@ -26,10 +26,11 @@
  * The `@vaadin/*` packages of a module come with `@vaadin/react-components`,
  * or with `@vaadin/react-components-pro` for a class annotated with
  * `@BundledInReactPro`. Each React components package the module's classes are
- * bundled in is written for the React mode. Its `exclusions` are those packages. Its version is theirs, since
- * the React components are released with them. Flow merges the versions files
- * of all modules and combines their exclusions. So a React application installs
- * `@vaadin/react-components-pro` only when it uses a module bundled in it.
+ * bundled in is written for the React mode. Its `exclusions` are those
+ * packages. Its version is theirs, since the React components are released
+ * with them. Flow merges the versions files of all modules and combines their
+ * exclusions. So a React application installs `@vaadin/react-components-pro`
+ * only when it uses a module bundled in it.
  *
  * The annotation is read per source file: it covers every `@vaadin/*` package
  * declared in that file. The packages in `UNBUNDLED_PACKAGES`, the themes, are
