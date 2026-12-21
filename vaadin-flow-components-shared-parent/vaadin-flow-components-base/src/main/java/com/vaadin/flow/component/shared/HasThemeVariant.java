@@ -15,7 +15,9 @@
  */
 package com.vaadin.flow.component.shared;
 
+import java.lang.reflect.Array;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import com.vaadin.flow.component.HasTheme;
@@ -67,12 +69,19 @@ public interface HasThemeVariant<TVariantEnum extends ThemeVariant>
      *            to remove it
      * @since 25.0
      */
-    @SuppressWarnings("unchecked")
     default void setThemeVariant(TVariantEnum variant, boolean set) {
+        Objects.requireNonNull(variant, "Theme variant must not be null");
+        // A plain varargs call would pass a ThemeVariant[], which the bridge
+        // method of an addThemeVariants or removeThemeVariants override fails
+        // to cast to the concrete variant array type
+        @SuppressWarnings("unchecked")
+        TVariantEnum[] variants = (TVariantEnum[]) Array
+                .newInstance(variant.getClass(), 1);
+        variants[0] = variant;
         if (set) {
-            addThemeVariants(variant);
+            addThemeVariants(variants);
         } else {
-            removeThemeVariants(variant);
+            removeThemeVariants(variants);
         }
     }
 
