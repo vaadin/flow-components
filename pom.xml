@@ -109,7 +109,7 @@
              declares it for the React mode, see scripts/generatePinnedNpmVersions.js.
              Each commercial component module sets it to
              @vaadin/react-components-pro. -->
-        <react.components.package></react.components.package>
+        <react.components.package/>
         <spotless.licence-header>${maven.multiModuleProjectDirectory}/scripts/templates/apache2-license-header.txt</spotless.licence-header>
         <spotless.npmExecutable/>
         <spotless.nodeExecutable/>
