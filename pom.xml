@@ -104,6 +104,10 @@
              merged integration tests WAR. Set it to off only for a module that
              still sends JavaScript as a string. -->
         <csp.mode>strict</csp.mode>
+        <!-- The React package that brings the web components of a module:
+             @vaadin/react-components, @vaadin/react-components-pro, or none.
+             See CONVENTIONS.md. -->
+        <react.components.package/>
         <spotless.licence-header>${maven.multiModuleProjectDirectory}/scripts/templates/apache2-license-header.txt</spotless.licence-header>
         <spotless.npmExecutable/>
         <spotless.nodeExecutable/>
@@ -615,7 +619,8 @@
                 <!-- Generates the versions file that pins the npm versions of the
                     packages a module ships, from the @NpmPackage annotations declaring
                     them. A module opts in by declaring this plugin in its own build,
-                    with no configuration of its own. -->
+                    with no configuration of its own other than the
+                    react.components.package property. -->
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
@@ -634,6 +639,7 @@
                                     <argument>${maven.multiModuleProjectDirectory}/scripts/generatePinnedNpmVersions.js</argument>
                                     <argument>src/main/java</argument>
                                     <argument>${project.build.outputDirectory}/META-INF/VAADIN/versions/${project.artifactId}-versions.json</argument>
+                                    <argument>--react-package=${react.components.package}</argument>
                                 </arguments>
                             </configuration>
                         </execution>
