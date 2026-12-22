@@ -51,6 +51,12 @@ public class BasicIT extends AbstractComponentIT {
     }
 
     @Test
+    public void getHeaderCellContent_returnsContentByColumn() {
+        Assert.assertEquals("Age", grid.getHeaderCellContent(0, 0).getText());
+        Assert.assertEquals("Name", grid.getHeaderCellContent(0, 1).getText());
+    }
+
+    @Test
     public void headerSorterIsRendered() {
         GridTHTDElement headerCell = grid.getHeaderCell(1);
         Assert.assertTrue(headerCell.$("vaadin-grid-sorter").exists());

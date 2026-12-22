@@ -128,11 +128,11 @@ public class GridProElement extends TestBenchElement {
         List<WebElement> headerRows = thead.findElements(By.tagName("tr"));
         List<WebElement> headerCells = headerRows.get(rowIndex)
                 .findElements(By.tagName("th"));
-        String slotName = headerCells.get(columnIndex)
-                .findElement(By.tagName("slot")).getDomAttribute("name");
+        WebElement slot = headerCells.get(columnIndex)
+                .findElement(By.tagName("slot"));
 
-        return findElement(By.cssSelector(
-                "vaadin-grid-cell-content[slot='" + slotName + "']"));
+        return (TestBenchElement) executeScript(
+                "return arguments[0].assignedNodes()[0];", slot);
     }
 
     /**

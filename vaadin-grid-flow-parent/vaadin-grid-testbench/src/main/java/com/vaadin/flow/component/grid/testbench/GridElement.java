@@ -380,11 +380,11 @@ public class GridElement extends TestBenchElement {
         List<WebElement> headerRows = thead.findElements(By.tagName("tr"));
         List<WebElement> headerCells = headerRows.get(rowIndex)
                 .findElements(By.tagName("th"));
-        String slotName = headerCells.get(columnIndex)
-                .findElement(By.tagName("slot")).getDomAttribute("name");
+        WebElement slot = headerCells.get(columnIndex)
+                .findElement(By.tagName("slot"));
 
-        return findElement(By.cssSelector(
-                "vaadin-grid-cell-content[slot='" + slotName + "']"));
+        return (TestBenchElement) executeScript(
+                "return arguments[0].assignedNodes()[0];", slot);
     }
 
     /**
@@ -434,11 +434,11 @@ public class GridElement extends TestBenchElement {
         List<WebElement> footerRows = tfoot.findElements(By.tagName("tr"));
         List<WebElement> footerCells = footerRows.get(rowIndex)
                 .findElements(By.tagName("td"));
-        String slotName = footerCells.get(columnIndex)
-                .findElement(By.tagName("slot")).getDomAttribute("name");
+        WebElement slot = footerCells.get(columnIndex)
+                .findElement(By.tagName("slot"));
 
-        return findElement(By.cssSelector(
-                "vaadin-grid-cell-content[slot='" + slotName + "']"));
+        return (TestBenchElement) executeScript(
+                "return arguments[0].assignedNodes()[0];", slot);
     }
 
     /**
