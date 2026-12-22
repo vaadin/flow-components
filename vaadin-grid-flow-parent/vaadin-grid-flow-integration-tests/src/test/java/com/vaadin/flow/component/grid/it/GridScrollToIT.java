@@ -132,9 +132,8 @@ public class GridScrollToIT extends AbstractComponentIT {
         // Find the content element of the first visible row cell
         var slot = grid.getCell(grid.getFirstVisibleRowIndex(), 0)
                 .findElement(By.tagName("slot"));
-        var content = grid
-                .findElement(By.cssSelector("vaadin-grid-cell-content[slot='"
-                        + slot.getPropertyString("name") + "']"));
+        var content = (WebElement) executeScript(
+                "return arguments[0].assignedNodes()[0];", slot);
         // Expect the content element to be displayed
         Assert.assertTrue(content.isDisplayed());
     }

@@ -60,6 +60,17 @@ public class GridHeaderFooterRowIT extends AbstractComponentIT {
     }
 
     @Test
+    public void appendFooters_getFooterCellContent_returnsContentByRowAndColumn() {
+        grid = $(GridElement.class).id("grid2");
+        clickButton("append-footer-2");
+        clickButton("append-footer-2");
+
+        Assert.assertEquals("0", grid.getFooterCellContent(0, 0).getText());
+        Assert.assertEquals("3", grid.getFooterCellContent(0, 3).getText());
+        Assert.assertEquals("6", grid.getFooterCellContent(1, 2).getText());
+    }
+
+    @Test
     public void setHeaderComponent_appendHeader_componentIsPreserved() {
         clickButton("append-header");
         clickButton("set-components-for-headers");
