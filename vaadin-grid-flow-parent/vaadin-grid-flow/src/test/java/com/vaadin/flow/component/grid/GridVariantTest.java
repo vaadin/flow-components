@@ -24,7 +24,6 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
-import com.vaadin.flow.signals.local.ValueSignal;
 import com.vaadin.tests.AbstractSignalsTest;
 
 class GridVariantTest extends AbstractSignalsTest {
@@ -59,6 +58,13 @@ class GridVariantTest extends AbstractSignalsTest {
 
         grid.setThemeVariant(GridVariant.NO_BORDER, false);
         Assertions.assertTrue(grid.getThemeNames().isEmpty());
+    }
+
+    @Test
+    void setThemeVariant_nullVariant_throws() {
+        var grid = new Grid<>();
+        Assertions.assertThrows(NullPointerException.class,
+                () -> grid.setThemeVariant(null, true));
     }
 
     @Test
@@ -101,20 +107,15 @@ class GridVariantTest extends AbstractSignalsTest {
                 (c, v) -> c.setThemeVariant(variant, v), true, false);
     }
 
-    @Test
-    void bindThemeVariants_themeNamesFollowSignal() {
-        var grid = new Grid<>();
-        ui.add(grid);
-        var signal = new ValueSignal<>(List.of(GridVariant.NO_BORDER));
-        grid.bindThemeVariants(signal);
-        Assertions.assertEquals(Set.of(GridVariant.NO_BORDER.getVariantName()),
-                grid.getThemeNames());
-
-        signal.set(
-                List.of(GridVariant.ROW_STRIPES, GridVariant.COLUMN_BORDERS));
-        Assertions.assertEquals(
-                Set.of(GridVariant.ROW_STRIPES.getVariantName(),
-                        GridVariant.COLUMN_BORDERS.getVariantName()),
-                grid.getThemeNames());
+    @TestFactory
+    Stream<DynamicTest> bindThemeVariants() {
+        return generateOneWayBindingTests(Grid::new, Grid::bindThemeVariants,
+                c -> Stream.of(GridVariant.NO_BORDER, GridVariant.ROW_STRIPES)
+                        .filter(v -> c.getThemeNames()
+                                .contains(v.getVariantName()))
+                        .toList(),
+                (c, v) -> c.setThemeVariants(v.toArray(GridVariant[]::new)),
+                List.of(GridVariant.NO_BORDER),
+                List.of(GridVariant.ROW_STRIPES));
     }
 }
