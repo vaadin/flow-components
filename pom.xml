@@ -415,7 +415,7 @@
                             <vaadin.productionMode>false</vaadin.productionMode>
                             <vaadin.reuseDevServer>true</vaadin.reuseDevServer>
                             <vaadin.frontend.hotdeploy>true</vaadin.frontend.hotdeploy>
-                            <vaadin.contentSecurityPolicy>${csp.mode}</vaadin.contentSecurityPolicy>
+                            <vaadin.contentSecurityPolicyOverride>${csp.mode}</vaadin.contentSecurityPolicyOverride>
                         </systemProperties>
                     </configuration>
                     <executions>
