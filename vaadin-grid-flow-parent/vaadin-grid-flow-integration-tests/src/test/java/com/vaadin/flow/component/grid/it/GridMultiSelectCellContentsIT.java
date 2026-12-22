@@ -35,7 +35,7 @@ public class GridMultiSelectCellContentsIT extends AbstractComponentIT {
     @Before
     public void init() {
         open();
-        grid = $(GridElement.class).first();
+        grid = $(GridElement.class).single();
         waitUntil(driver -> grid.getRowCount() > 0);
     }
 
