@@ -33,7 +33,7 @@ import java.util.Objects;
  * @param data
  *            the raw file data, not {@code null}
  * @author Vaadin Ltd
- * @since 25.3
+ * @since 25.4
  */
 public record AiAttachment(String name, String mimeType,
         byte[] data) implements Serializable {

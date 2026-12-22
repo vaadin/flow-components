@@ -85,6 +85,7 @@ public interface HasMenuItems extends Serializable {
      * @return the added {@link MenuItem} component
      * @see MenuItem#setDownloadHandler(DownloadHandler)
      * @see MenuItem#setDownloadTarget(DownloadTarget)
+     * @since 25.4
      */
     default MenuItem addItem(String text, DownloadHandler downloadHandler,
             DownloadTarget downloadTarget) {

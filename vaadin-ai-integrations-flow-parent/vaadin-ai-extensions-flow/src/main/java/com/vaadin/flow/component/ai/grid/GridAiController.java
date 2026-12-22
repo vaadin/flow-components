@@ -104,7 +104,7 @@ import tools.jackson.databind.JsonNode;
  * @see AiDataRow
  * @see GridRenderer
  * @see GridState
- * @since 25.3
+ * @since 25.4
  */
 public class GridAiController implements AiController {
 

@@ -23,8 +23,11 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.slf4j.event.Level;
 
 import com.github.valfirst.slf4jtest.TestLoggerFactory;
+import com.vaadin.flow.component.AbstractField;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.HasValue;
+import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.ai.AiTurnEvents;
 import com.vaadin.flow.component.ai.common.ConfidenceLevel;
 import com.vaadin.flow.component.ai.common.PageRegion;
@@ -851,6 +854,19 @@ class SourceTrackingTest {
             Assertions.assertTrue(controller.getFieldSource(field).isEmpty(),
                     "A rejected write must not leave a source behind");
         }
+
+        @Test
+        void valueTheFieldRefusesStoresNoSource() {
+            var field = new RefusingField();
+            var controller = trackingControllerFor(field);
+
+            var result = fill(controller, field, "\"Acme\"", TRACKED_SOURCE);
+
+            Assertions.assertFalse(rejectedIsEmpty(result),
+                    "The field must refuse the value, got: " + result);
+            Assertions.assertTrue(controller.getFieldSource(field).isEmpty(),
+                    "A refused write must not leave a source behind");
+        }
     }
 
     @Nested
@@ -975,6 +991,32 @@ class SourceTrackingTest {
             Assertions.assertEquals("new snippet",
                     controller.getFieldSource(field).orElseThrow().extracts()
                             .get(0).text());
+        }
+
+        @Test
+        void refillingAFieldKeepsOneSourceListener() {
+            // The listener that drops a source goes with it: listeners stay
+            // on the field and are serialized with the UI.
+            var field = new TestField();
+            var controller = trackingControllerFor(field);
+            fill(controller, field, "\"first\"", TRACKED_SOURCE);
+            var listeners = valueChangeListenerCount(field);
+
+            fill(controller, field, "\"second\"", TRACKED_SOURCE);
+
+            Assertions.assertEquals(listeners, valueChangeListenerCount(field));
+        }
+
+        @Test
+        void sourcelessWriteRemovesTheSourceListener() {
+            var field = new TestField();
+            var controller = trackingControllerFor(field);
+            var listeners = valueChangeListenerCount(field);
+            fill(controller, field, "\"Acme\"", TRACKED_SOURCE);
+
+            fill(controller, field, "\"edited\"");
+
+            Assertions.assertEquals(listeners, valueChangeListenerCount(field));
         }
 
         @Test
@@ -1271,6 +1313,11 @@ class SourceTrackingTest {
         return JacksonUtils.readTree(response);
     }
 
+    private static int valueChangeListenerCount(Component field) {
+        return ComponentUtil.getListeners(field,
+                AbstractField.ComponentValueChangeEvent.class).size();
+    }
+
     private static boolean rejectedIsEmpty(JsonNode result) {
         return !result.path("rejected").iterator().hasNext();
     }
@@ -1282,5 +1329,24 @@ class SourceTrackingTest {
     private static String fillFormSchema(FormAiController controller) {
         return findTool(controller.getTools(), "fill_form")
                 .getParametersSchema();
+    }
+
+    /** Field that refuses every value it is given. */
+    @Tag("refusing-field")
+    private static class RefusingField
+            extends AbstractField<RefusingField, String> {
+        RefusingField() {
+            super("");
+        }
+
+        @Override
+        public void setValue(String value) {
+            throw new IllegalArgumentException("refused");
+        }
+
+        @Override
+        protected void setPresentationValue(String value) {
+            // No DOM in tests, so there is nothing to render.
+        }
     }
 }

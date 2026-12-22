@@ -11,6 +11,7 @@
     <name>Vaadin Login</name>
     <description>Vaadin Login</description>
     <properties>
+        <react.components.package>@vaadin/react-components</react.components.package>
         <surefire.argLine>-javaagent:${org.mockito:mockito-core:jar}</surefire.argLine>
     </properties>
     <dependencies>

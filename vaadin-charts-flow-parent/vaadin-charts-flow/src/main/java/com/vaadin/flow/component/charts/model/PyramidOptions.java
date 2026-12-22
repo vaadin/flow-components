@@ -384,6 +384,7 @@ public abstract class PyramidOptions extends AbstractPlotOptions {
 
     /**
      * @see #setPointDescriptionFormatterFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getPointDescriptionFormatterFunction() {
         return pointDescriptionFormatter;
@@ -416,6 +417,8 @@ public abstract class PyramidOptions extends AbstractPlotOptions {
      * Clears the function set with
      * {@link #setPointDescriptionFormatterFunction(ChartFunction)}, for the
      * subclasses that implement {@link #setPointDescriptionFormatter(String)}.
+     * 
+     * @since 25.4
      */
     protected void clearPointDescriptionFormatterFunction() {
         pointDescriptionFormatter = null;

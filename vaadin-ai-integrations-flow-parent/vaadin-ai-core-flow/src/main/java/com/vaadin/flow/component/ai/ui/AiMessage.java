@@ -23,7 +23,7 @@ import java.time.Instant;
  *
  * @author Vaadin Ltd
  * @see AiMessageList
- * @since 25.3
+ * @since 25.4
  */
 public interface AiMessage extends Serializable {
 

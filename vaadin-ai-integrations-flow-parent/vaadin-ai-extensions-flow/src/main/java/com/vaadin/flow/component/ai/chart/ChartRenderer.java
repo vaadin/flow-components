@@ -60,6 +60,7 @@ public final class ChartRenderer implements Serializable {
      *            the SQL queries to execute (one per series), not {@code null}
      * @param configJson
      *            the chart configuration JSON, or {@code null} to keep current
+     * @since 25.4
      */
     public static void renderChart(Chart chart, QueryExecutor queryExecutor,
             DataConverter dataConverter, List<String> queries,

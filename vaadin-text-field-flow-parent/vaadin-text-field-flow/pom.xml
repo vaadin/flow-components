@@ -11,6 +11,7 @@
     <name>Vaadin Text Field</name>
     <description>Vaadin Text Field</description>
     <properties>
+        <react.components.package>@vaadin/react-components</react.components.package>
         <surefire.argLine>-javaagent:${org.mockito:mockito-core:jar}</surefire.argLine>
     </properties>
     <dependencies>

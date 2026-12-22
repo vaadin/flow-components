@@ -341,6 +341,23 @@ class QueryFieldOptionsToolTest {
     }
 
     @Test
+    void queryFieldOptionsRendersNullItemAsEmptyLabelWithoutCallingLabeler() {
+        // A null item never reaches the explicit labeler, which, like
+        // Project::code here, need not handle null.
+        var alpha = new Project("P-1", "Alpha");
+        var combo = new SingleSelectField<Project>();
+        var controller = new FormAiController(new Div(combo));
+        controller.fieldValueOptions(ValueOptions.forField(combo)
+                .options((filter, limit) -> Arrays.asList(null, alpha))
+                .itemLabelGenerator(Project::code));
+        controller.onRequest(requestEvent());
+
+        var result = executeQueryFieldOptions(controller, combo, "", 10);
+
+        Assertions.assertEquals("\nP-1\n", result);
+    }
+
+    @Test
     void queryFieldOptionsRendersItemsViaFieldsItemLabelGeneratorByDefault() {
         // With no explicit labeler on ValueOptions, the query callback's
         // items render through the field's setItemLabelGenerator. No

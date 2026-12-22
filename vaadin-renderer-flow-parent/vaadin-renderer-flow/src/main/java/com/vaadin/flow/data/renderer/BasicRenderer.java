@@ -48,6 +48,8 @@ import com.vaadin.flow.function.ValueProvider;
 public abstract class BasicRenderer<SOURCE, TARGET>
         extends ComponentRenderer<Component, SOURCE> {
 
+    private static final String TEMPLATE_EXPRESSION = "${item.label}";
+
     private final ValueProvider<SOURCE, TARGET> valueProvider;
 
     /**
@@ -72,12 +74,13 @@ public abstract class BasicRenderer<SOURCE, TARGET>
 
     @Override
     protected String getTemplateExpression() {
-        return "${item.label}";
+        return TEMPLATE_EXPRESSION;
     }
 
     @Override
     protected CompiledLitTemplate getTemplate() {
-        return builtInTemplates().basicRenderer();
+        return builtInTemplateUnlessOverridden(TEMPLATE_EXPRESSION,
+                builtInTemplates().basicRenderer());
     }
 
     protected ValueProvider<SOURCE, TARGET> getValueProvider() {

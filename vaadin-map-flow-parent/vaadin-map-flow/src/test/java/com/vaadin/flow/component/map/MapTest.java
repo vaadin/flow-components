@@ -8,6 +8,12 @@
  */
 package com.vaadin.flow.component.map;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.StreamSupport;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +23,9 @@ import com.vaadin.flow.component.map.configuration.layer.Layer;
 import com.vaadin.flow.component.map.configuration.layer.TileLayer;
 import com.vaadin.flow.component.map.configuration.source.OSMSource;
 import com.vaadin.flow.component.shared.HasThemeVariant;
+import com.vaadin.flow.internal.JacksonUtils;
+
+import tools.jackson.databind.JsonNode;
 
 class MapTest {
     @Test
@@ -112,5 +121,34 @@ class MapTest {
     void implementsHasThemeVariant() {
         Assertions
                 .assertTrue(HasThemeVariant.class.isAssignableFrom(Map.class));
+    }
+
+    @Test
+    void versionsFile_declaresCommercialReactComponentsAtWebComponentVersion()
+            throws IOException {
+        JsonNode versions;
+        try (InputStream stream = getClass().getClassLoader()
+                .getResourceAsStream(
+                        "META-INF/VAADIN/versions/vaadin-map-flow-versions.json")) {
+            Assertions.assertNotNull(stream, "versions file not found");
+            versions = JacksonUtils.readTree(
+                    new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+        }
+
+        List<JsonNode> reactEntries = StreamSupport
+                .stream(versions.spliterator(), false)
+                .filter(entry -> "react".equals(entry.get("mode").asString()))
+                .toList();
+        Assertions.assertEquals(1, reactEntries.size());
+        JsonNode reactEntry = reactEntries.get(0);
+        Assertions.assertEquals("@vaadin/react-components-pro",
+                reactEntry.get("npmName").asString());
+        Assertions.assertEquals(List.of("@vaadin/map"), StreamSupport
+                .stream(reactEntry.get("exclusions").spliterator(), false)
+                .map(JsonNode::asString).toList());
+        // The module also declares ol and proj4, which have versions of their
+        // own, so the React components must take the version of @vaadin/map
+        Assertions.assertEquals(versions.get("map").get("jsVersion").asString(),
+                reactEntry.get("jsVersion").asString());
     }
 }

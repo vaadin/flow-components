@@ -52,6 +52,7 @@ public class ContextButtonMenuItem extends AbstractConfigurationObject {
 
     /**
      * @see #setOnclickFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getOnclickFunction() {
         return onclick;

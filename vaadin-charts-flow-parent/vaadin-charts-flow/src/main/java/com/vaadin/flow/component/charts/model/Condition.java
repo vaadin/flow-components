@@ -52,6 +52,7 @@ public class Condition extends AbstractConfigurationObject {
 
     /**
      * @see #setCallbackFunction(ChartFunction)
+     * @since 25.4
      */
     public ChartFunction getCallbackFunction() {
         return callback;

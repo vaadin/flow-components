@@ -10,6 +10,9 @@
     <packaging>jar</packaging>
     <name>Vaadin Field Highlighter</name>
     <description>Vaadin Field Highlighter</description>
+    <properties>
+        <react.components.package>@vaadin/react-components</react.components.package>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.vaadin</groupId>
