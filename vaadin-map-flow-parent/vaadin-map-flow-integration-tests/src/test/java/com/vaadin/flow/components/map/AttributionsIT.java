@@ -17,10 +17,9 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/attributions")
-public class AttributionsIT extends AbstractComponentIT {
+public class AttributionsIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement setupOSMSource;
     private TestBenchElement setupXYZSource;

@@ -15,10 +15,9 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/preserve-on-refresh")
-public class PreserveOnRefreshIT extends AbstractComponentIT {
+public class PreserveOnRefreshIT extends AbstractMapIT {
     private TestBenchElement customizeMap;
 
     @Before

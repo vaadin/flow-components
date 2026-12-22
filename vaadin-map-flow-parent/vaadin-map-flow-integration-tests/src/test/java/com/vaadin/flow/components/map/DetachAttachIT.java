@@ -19,10 +19,9 @@ import com.vaadin.flow.component.map.Assets;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/detach-attach")
-public class DetachAttachIT extends AbstractComponentIT {
+public class DetachAttachIT extends AbstractMapIT {
     private TestBenchElement detachMap;
     private TestBenchElement attachMap;
     private TestBenchElement moveMap;

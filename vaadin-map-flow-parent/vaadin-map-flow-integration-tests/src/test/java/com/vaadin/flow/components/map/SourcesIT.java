@@ -15,14 +15,13 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 /**
  * Test suite for testing the synchronization of properties for different types
  * of sources
  */
 @TestPath("vaadin-map/sources")
-public class SourcesIT extends AbstractComponentIT {
+public class SourcesIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement setupTileWMSSource;
     private TestBenchElement setupXYZSource;

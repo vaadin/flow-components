@@ -16,10 +16,9 @@ import org.openqa.selenium.interactions.Actions;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/feature-drag-drop")
-public class FeatureDragDropIT extends AbstractComponentIT {
+public class FeatureDragDropIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement eventFeatureIdOutput;
     private TestBenchElement eventCoordinatesOutput;
