@@ -49,6 +49,7 @@ import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
+import com.vaadin.flow.component.HasTheme;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.Synchronize;
 import com.vaadin.flow.component.Tag;
@@ -68,11 +69,11 @@ import com.vaadin.flow.component.grid.editor.EditorRenderer;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.internal.AllowInert;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
-import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.SelectionPreservationHandler;
 import com.vaadin.flow.component.shared.SelectionPreservationMode;
 import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.shared.Tooltip.TooltipPosition;
+import com.vaadin.flow.component.shared.internal.SignalBindingUtil;
 import com.vaadin.flow.data.binder.BeanPropertySet;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.PropertyDefinition;
@@ -227,9 +228,8 @@ import tools.jackson.databind.node.ObjectNode;
 @JsModule("./flow-component-renderer.js")
 @JsModule("./vaadin-grid/gridConnector.ts")
 @JsModule("@vaadin/tooltip/src/vaadin-tooltip.js")
-public class Grid<T> extends Component
-        implements HasStyle, HasSize, Focusable<Grid<T>>,
-        SortNotifier<Grid<T>, GridSortOrder<T>>, HasThemeVariant<GridVariant>,
+public class Grid<T> extends Component implements HasStyle, HasSize,
+        Focusable<Grid<T>>, SortNotifier<Grid<T>, GridSortOrder<T>>, HasTheme,
         HasDataGenerators<T>, HasListDataView<T, GridListDataView<T>>,
         HasDataView<T, Void, GridDataView<T>>,
         HasLazyDataView<T, Void, GridLazyDataView<T>> {
@@ -2780,11 +2780,9 @@ public class Grid<T> extends Component
      *            theme variants to add
      * @since 2.0
      */
-    @Override
     public void addThemeVariants(GridVariant... variants) {
-        // Kept for binary compatibility with code compiled against versions
-        // where Grid did not implement HasThemeVariant
-        HasThemeVariant.super.addThemeVariants(variants);
+        getThemeNames().addAll(
+                Stream.of(variants).map(GridVariant::getVariantName).toList());
     }
 
     /**
@@ -2794,11 +2792,94 @@ public class Grid<T> extends Component
      *            theme variants to remove
      * @since 2.0
      */
-    @Override
     public void removeThemeVariants(GridVariant... variants) {
-        // Kept for binary compatibility with code compiled against versions
-        // where Grid did not implement HasThemeVariant
-        HasThemeVariant.super.removeThemeVariants(variants);
+        getThemeNames().removeAll(
+                Stream.of(variants).map(GridVariant::getVariantName).toList());
+    }
+
+    /**
+     * Adds or removes the given theme variant for this component.
+     *
+     * @param variant
+     *            the theme variant to add or remove, not {@code null}
+     * @param set
+     *            {@code true} to add the theme variant, {@code false} to remove
+     *            it
+     */
+    public void setThemeVariant(GridVariant variant, boolean set) {
+        Objects.requireNonNull(variant, "Theme variant must not be null");
+        setThemeVariants(set, variant);
+    }
+
+    /**
+     * Sets the theme variants of this component. This method overwrites any
+     * previous set theme variants.
+     *
+     * @param variants
+     *            the theme variants to set
+     */
+    public void setThemeVariants(GridVariant... variants) {
+        getThemeNames().clear();
+        addThemeVariants(variants);
+    }
+
+    /**
+     * Adds or removes the given theme variants for this component.
+     *
+     * @param set
+     *            {@code true} to add the theme variants, {@code false} to
+     *            remove them
+     * @param variants
+     *            the theme variants to add or remove
+     */
+    public void setThemeVariants(boolean set, GridVariant... variants) {
+        if (set) {
+            addThemeVariants(variants);
+        } else {
+            removeThemeVariants(variants);
+        }
+    }
+
+    /**
+     * Binds the presence of the given theme variant to a {@link Signal}. This
+     * is a shortcut for calling {@link #bindThemeName(String, Signal)} with the
+     * variant name.
+     *
+     * @param variant
+     *            the theme variant to bind, not {@code null}
+     * @param signal
+     *            the boolean signal to bind to, not {@code null}
+     * @return a {@link SignalBinding} that can be used to register
+     *         {@link SignalBinding#onChange(com.vaadin.flow.function.SerializableConsumer)
+     *         onChange} callbacks
+     * @see #bindThemeName(String, Signal)
+     */
+    public SignalBinding<Boolean> bindThemeVariant(GridVariant variant,
+            Signal<Boolean> signal) {
+        return bindThemeName(variant.getVariantName(), signal);
+    }
+
+    /**
+     * Binds the theme variants of this component to a {@link Signal} so that
+     * the theme list is dynamically updated to match the signal's value. Only
+     * one group binding is allowed per component.
+     * <p>
+     * This is a typed variant of {@link #bindThemeNames(Signal)} that works
+     * with theme variant enums instead of raw theme name strings.
+     *
+     * @param variants
+     *            the signal providing the list of theme variants, not
+     *            {@code null}
+     * @return a {@link SignalBinding} that can be used to register
+     *         {@link SignalBinding#onChange(com.vaadin.flow.function.SerializableConsumer)
+     *         onChange} callbacks
+     * @see #bindThemeNames(Signal)
+     */
+    public SignalBinding<List<GridVariant>> bindThemeVariants(
+            Signal<List<GridVariant>> variants) {
+        return SignalBindingUtil.mapBinding(variants,
+                list -> list.stream().map(GridVariant::getVariantName).toList(),
+                this::bindThemeNames);
     }
 
     /**

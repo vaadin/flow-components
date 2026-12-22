@@ -35,12 +35,10 @@ import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.data.renderer.Rendering;
 import com.vaadin.flow.dom.Element;
-import com.vaadin.flow.dom.SignalBinding;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.function.ValueProvider;
 import com.vaadin.flow.internal.JacksonSerializer;
 import com.vaadin.flow.shared.Registration;
-import com.vaadin.flow.signals.Signal;
 
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -805,72 +803,5 @@ public class GridPro<E> extends Grid<E> {
     public void removeThemeVariants(GridProVariant... variants) {
         getThemeNames().removeAll(Stream.of(variants)
                 .map(GridProVariant::getVariantName).toList());
-    }
-
-    /**
-     * Adds or removes the given theme variant for this component.
-     *
-     * @param variant
-     *            the theme variant to add or remove, not {@code null}
-     * @param set
-     *            {@code true} to add the theme variant, {@code false} to remove
-     *            it
-     */
-    public void setThemeVariant(GridProVariant variant, boolean set) {
-        Objects.requireNonNull(variant, "Theme variant must not be null");
-        setThemeVariants(set, variant);
-    }
-
-    /**
-     * Sets the theme variants of this component. This method overwrites any
-     * previous set theme variants.
-     *
-     * @param variants
-     *            the theme variants to set
-     */
-    public void setThemeVariants(GridProVariant... variants) {
-        getThemeNames().clear();
-        addThemeVariants(variants);
-    }
-
-    /**
-     * Adds or removes the given theme variants for this component.
-     *
-     * @param set
-     *            {@code true} to add the theme variants, {@code false} to
-     *            remove them
-     * @param variants
-     *            the theme variants to add or remove
-     */
-    public void setThemeVariants(boolean set, GridProVariant... variants) {
-        if (set) {
-            addThemeVariants(variants);
-        } else {
-            removeThemeVariants(variants);
-        }
-    }
-
-    /**
-     * Binds the presence of the given theme variant to a {@link Signal}. This
-     * is a shortcut for calling {@link #bindThemeName(String, Signal)} with the
-     * variant name.
-     * <p>
-     * The inherited {@link #bindThemeVariants(Signal)} only accepts
-     * {@link com.vaadin.flow.component.grid.GridVariant} values. To bind a list
-     * of {@link GridProVariant} values, use {@link #bindThemeNames(Signal)}
-     * with their variant names.
-     *
-     * @param variant
-     *            the theme variant to bind, not {@code null}
-     * @param signal
-     *            the boolean signal to bind to, not {@code null}
-     * @return a {@link SignalBinding} that can be used to register
-     *         {@link SignalBinding#onChange(com.vaadin.flow.function.SerializableConsumer)
-     *         onChange} callbacks
-     * @see #bindThemeName(String, Signal)
-     */
-    public SignalBinding<Boolean> bindThemeVariant(GridProVariant variant,
-            Signal<Boolean> signal) {
-        return bindThemeName(variant.getVariantName(), signal);
     }
 }

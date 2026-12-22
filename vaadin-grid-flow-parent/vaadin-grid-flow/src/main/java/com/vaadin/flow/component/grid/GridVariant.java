@@ -15,14 +15,12 @@
  */
 package com.vaadin.flow.component.grid;
 
-import com.vaadin.flow.component.shared.ThemeVariant;
-
 /**
  * Set of theme variants applicable for {@code vaadin-grid} component.
  * 
  * @since 2.0
  */
-public enum GridVariant implements ThemeVariant {
+public enum GridVariant {
     LUMO_NO_BORDER("no-border"),
     LUMO_NO_ROW_BORDERS("no-row-borders"),
     LUMO_COLUMN_BORDERS("column-borders"),
@@ -76,7 +74,6 @@ public enum GridVariant implements ThemeVariant {
      *
      * @return variant name
      */
-    @Override
     public String getVariantName() {
         return variant;
     }

@@ -15,12 +15,19 @@
  */
 package com.vaadin.flow.component.grid;
 
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 
-import com.vaadin.flow.component.shared.HasThemeVariant;
+import com.vaadin.flow.signals.local.ValueSignal;
+import com.vaadin.tests.AbstractSignalsTest;
 
-class GridVariantTest {
+class GridVariantTest extends AbstractSignalsTest {
 
     @Test
     void addThemeVariant_themeNamesContainsThemeVariant() {
@@ -44,19 +51,70 @@ class GridVariantTest {
     }
 
     @Test
-    void implementsHasThemeVariant() {
-        Assertions
-                .assertTrue(HasThemeVariant.class.isAssignableFrom(Grid.class));
-    }
-
-    @Test
     void setThemeVariant_addsAndRemovesThemeVariant() {
         var grid = new Grid<>();
         grid.setThemeVariant(GridVariant.NO_BORDER, true);
-        Assertions.assertTrue(grid.getThemeNames()
-                .contains(GridVariant.NO_BORDER.getVariantName()));
+        Assertions.assertEquals(Set.of(GridVariant.NO_BORDER.getVariantName()),
+                grid.getThemeNames());
 
         grid.setThemeVariant(GridVariant.NO_BORDER, false);
         Assertions.assertTrue(grid.getThemeNames().isEmpty());
+    }
+
+    @Test
+    void setThemeVariants_replacesExistingThemeVariants() {
+        var grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.NO_BORDER);
+        grid.setThemeVariants(GridVariant.ROW_STRIPES,
+                GridVariant.COLUMN_BORDERS);
+
+        Assertions.assertEquals(
+                Set.of(GridVariant.ROW_STRIPES.getVariantName(),
+                        GridVariant.COLUMN_BORDERS.getVariantName()),
+                grid.getThemeNames());
+    }
+
+    @Test
+    void setThemeVariantsWithFlag_addsAndRemovesThemeVariants() {
+        var grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.NO_BORDER);
+        grid.setThemeVariants(true, GridVariant.ROW_STRIPES,
+                GridVariant.COLUMN_BORDERS);
+        Assertions.assertEquals(
+                Set.of(GridVariant.NO_BORDER.getVariantName(),
+                        GridVariant.ROW_STRIPES.getVariantName(),
+                        GridVariant.COLUMN_BORDERS.getVariantName()),
+                grid.getThemeNames());
+
+        grid.setThemeVariants(false, GridVariant.ROW_STRIPES,
+                GridVariant.COLUMN_BORDERS);
+        Assertions.assertEquals(Set.of(GridVariant.NO_BORDER.getVariantName()),
+                grid.getThemeNames());
+    }
+
+    @TestFactory
+    Stream<DynamicTest> bindThemeVariant() {
+        var variant = GridVariant.ROW_STRIPES;
+        return generateOneWayBindingTests(Grid::new,
+                (c, s) -> c.bindThemeVariant(variant, s),
+                c -> c.getThemeNames().contains(variant.getVariantName()),
+                (c, v) -> c.setThemeVariant(variant, v), true, false);
+    }
+
+    @Test
+    void bindThemeVariants_themeNamesFollowSignal() {
+        var grid = new Grid<>();
+        ui.add(grid);
+        var signal = new ValueSignal<>(List.of(GridVariant.NO_BORDER));
+        grid.bindThemeVariants(signal);
+        Assertions.assertEquals(Set.of(GridVariant.NO_BORDER.getVariantName()),
+                grid.getThemeNames());
+
+        signal.set(
+                List.of(GridVariant.ROW_STRIPES, GridVariant.COLUMN_BORDERS));
+        Assertions.assertEquals(
+                Set.of(GridVariant.ROW_STRIPES.getVariantName(),
+                        GridVariant.COLUMN_BORDERS.getVariantName()),
+                grid.getThemeNames());
     }
 }
