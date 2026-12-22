@@ -854,6 +854,11 @@ public class GridPro<E> extends Grid<E> {
      * Binds the presence of the given theme variant to a {@link Signal}. This
      * is a shortcut for calling {@link #bindThemeName(String, Signal)} with the
      * variant name.
+     * <p>
+     * The inherited {@link #bindThemeVariants(Signal)} only accepts
+     * {@link com.vaadin.flow.component.grid.GridVariant} values. To bind a list
+     * of {@link GridProVariant} values, use {@link #bindThemeNames(Signal)}
+     * with their variant names.
      *
      * @param variant
      *            the theme variant to bind, not {@code null}
