@@ -49,7 +49,6 @@ import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
-import com.vaadin.flow.component.HasTheme;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.Synchronize;
 import com.vaadin.flow.component.Tag;
@@ -69,6 +68,7 @@ import com.vaadin.flow.component.grid.editor.EditorRenderer;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.internal.AllowInert;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
+import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.SelectionPreservationHandler;
 import com.vaadin.flow.component.shared.SelectionPreservationMode;
 import com.vaadin.flow.component.shared.SlotUtils;
@@ -227,8 +227,9 @@ import tools.jackson.databind.node.ObjectNode;
 @JsModule("./flow-component-renderer.js")
 @JsModule("./vaadin-grid/gridConnector.ts")
 @JsModule("@vaadin/tooltip/src/vaadin-tooltip.js")
-public class Grid<T> extends Component implements HasStyle, HasSize,
-        Focusable<Grid<T>>, SortNotifier<Grid<T>, GridSortOrder<T>>, HasTheme,
+public class Grid<T> extends Component
+        implements HasStyle, HasSize, Focusable<Grid<T>>,
+        SortNotifier<Grid<T>, GridSortOrder<T>>, HasThemeVariant<GridVariant>,
         HasDataGenerators<T>, HasListDataView<T, GridListDataView<T>>,
         HasDataView<T, Void, GridDataView<T>>,
         HasLazyDataView<T, Void, GridLazyDataView<T>> {
@@ -2779,9 +2780,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      *            theme variants to add
      * @since 2.0
      */
+    @Override
     public void addThemeVariants(GridVariant... variants) {
-        getThemeNames().addAll(
-                Stream.of(variants).map(GridVariant::getVariantName).toList());
+        // Kept for binary compatibility with code compiled against versions
+        // where Grid did not implement HasThemeVariant
+        HasThemeVariant.super.addThemeVariants(variants);
     }
 
     /**
@@ -2791,9 +2794,11 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
      *            theme variants to remove
      * @since 2.0
      */
+    @Override
     public void removeThemeVariants(GridVariant... variants) {
-        getThemeNames().removeAll(
-                Stream.of(variants).map(GridVariant::getVariantName).toList());
+        // Kept for binary compatibility with code compiled against versions
+        // where Grid did not implement HasThemeVariant
+        HasThemeVariant.super.removeThemeVariants(variants);
     }
 
     /**

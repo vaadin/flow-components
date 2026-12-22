@@ -18,6 +18,8 @@ package com.vaadin.flow.component.grid;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import com.vaadin.flow.component.shared.HasThemeVariant;
+
 class GridVariantTest {
 
     @Test
@@ -39,5 +41,22 @@ class GridVariantTest {
         var themeNames = grid.getThemeNames();
         Assertions.assertFalse(
                 themeNames.contains(GridVariant.NO_BORDER.getVariantName()));
+    }
+
+    @Test
+    void implementsHasThemeVariant() {
+        Assertions
+                .assertTrue(HasThemeVariant.class.isAssignableFrom(Grid.class));
+    }
+
+    @Test
+    void setThemeVariant_addsAndRemovesThemeVariant() {
+        var grid = new Grid<>();
+        grid.setThemeVariant(GridVariant.NO_BORDER, true);
+        Assertions.assertTrue(grid.getThemeNames()
+                .contains(GridVariant.NO_BORDER.getVariantName()));
+
+        grid.setThemeVariant(GridVariant.NO_BORDER, false);
+        Assertions.assertTrue(grid.getThemeNames().isEmpty());
     }
 }

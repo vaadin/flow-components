@@ -8,12 +8,14 @@
  */
 package com.vaadin.flow.component.gridpro;
 
+import com.vaadin.flow.component.shared.ThemeVariant;
+
 /**
  * Set of theme variants applicable for {@code vaadin-grid-pro} component.
  * 
  * @since 23.1
  */
-public enum GridProVariant {
+public enum GridProVariant implements ThemeVariant {
     LUMO_NO_BORDER("no-border"),
     LUMO_NO_ROW_BORDERS("no-row-borders"),
     LUMO_COLUMN_BORDERS("column-borders"),
@@ -83,6 +85,7 @@ public enum GridProVariant {
      *
      * @return variant name
      */
+    @Override
     public String getVariantName() {
         return variant;
     }
