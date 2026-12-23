@@ -17,9 +17,8 @@ import com.vaadin.flow.component.charts.model.AbstractConfigurationObject;
 import com.vaadin.flow.component.charts.model.Lang;
 import com.vaadin.flow.component.charts.model.style.Theme;
 import com.vaadin.flow.component.charts.util.ChartSerialization;
-import com.vaadin.flow.component.charts.util.ChartSerialization.JsonWithFunctions;
 
-import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The ChartOptions configures a page local global options like localized texts
@@ -46,11 +45,9 @@ public class ChartOptions extends AbstractConfigurationObject {
             return;
         }
 
-        JsonWithFunctions json = StringFunctionReporter
+        JsonNode json = StringFunctionReporter
                 .report(ChartSerialization.toJsonWithFunctions(this));
-        ui.getElement().executeJs(ChartJs.class).setHighchartsOptions(
-                (ObjectNode) json.json(), json.functionPaths(),
-                json.functionArray());
+        ui.getElement().executeJs(ChartJs.class).setHighchartsOptions(json);
     }
 
     /**

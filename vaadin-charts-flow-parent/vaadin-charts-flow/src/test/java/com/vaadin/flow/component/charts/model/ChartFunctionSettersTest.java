@@ -23,10 +23,12 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.charts.util.ChartSerialization;
-import com.vaadin.flow.component.charts.util.ChartSerialization.JsonWithFunctions;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsSnippets;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.POJONode;
 
 /**
  * Checks the {@link ChartFunction} setter of every function option of the
@@ -115,22 +117,18 @@ class ChartFunctionSettersTest {
     }
 
     @Test
-    void setFunction_functionCollectedWithItsPath() throws Exception {
+    void setFunction_functionInJsonAsPojo() throws Exception {
         for (FunctionOption option : functionOptions()) {
             AbstractConfigurationObject object = (AbstractConfigurationObject) option
                     .type().getConstructor().newInstance();
             option.setter().invoke(object, FUNCTION);
 
-            JsonWithFunctions json = ChartSerialization
-                    .toJsonWithFunctions(object);
+            JsonNode json = ChartSerialization.toJsonWithFunctions(object);
 
-            Assertions.assertEquals(List.of(FUNCTION), json.functions(),
+            Assertions.assertSame(FUNCTION,
+                    ((POJONode) json.get(option.option())).getPojo(),
                     option.toString());
-            Assertions.assertEquals("[[\"" + option.option() + "\"]]",
-                    json.functionPaths().toString(), option.toString());
-            Assertions.assertFalse(json.json().has(option.option()),
-                    option.toString());
-            Assertions.assertFalse(json.json().has("_fn_" + option.option()),
+            Assertions.assertFalse(json.has("_fn_" + option.option()),
                     option.toString());
         }
     }
