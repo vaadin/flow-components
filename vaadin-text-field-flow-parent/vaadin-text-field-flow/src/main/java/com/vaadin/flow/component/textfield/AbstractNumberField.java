@@ -45,6 +45,8 @@ import com.vaadin.flow.signals.Signal;
 public abstract class AbstractNumberField<C extends AbstractNumberField<C, T>, T extends Number>
         extends TextFieldBase<C, T> {
 
+    private static final String INPUT_ELEMENT_VALUE_PROPERTY = "_inputElementValue";
+
     private AbstractNumberFieldI18n i18n;
     /*
      * Note: setters and getters for min/max/step needed to be duplicated in
@@ -173,7 +175,7 @@ public abstract class AbstractNumberField<C extends AbstractNumberField<C, T>, T
             // In all these cases, ValueChangeEvent isn't fired, so
             // we call setModelValue manually to trigger validation.
             setModelValue(getEmptyValue(), true);
-        }).synchronizeProperty("_inputElementValue");
+        }).synchronizeProperty(INPUT_ELEMENT_VALUE_PROPERTY);
     }
 
     @Override
@@ -195,7 +197,9 @@ public abstract class AbstractNumberField<C extends AbstractNumberField<C, T>, T
         super.setValueChangeMode(valueChangeMode);
 
         getSynchronizationRegistration()
-                .synchronizeProperty("_inputElementValue");
+                .synchronizeProperty(INPUT_ELEMENT_VALUE_PROPERTY);
+        getShortcutSyncRegistration()
+                .synchronizeProperty(INPUT_ELEMENT_VALUE_PROPERTY);
     }
 
     @Override
@@ -392,11 +396,11 @@ public abstract class AbstractNumberField<C extends AbstractNumberField<C, T>, T
     }
 
     private String getInputElementValue() {
-        return getElement().getProperty("_inputElementValue", "");
+        return getElement().getProperty(INPUT_ELEMENT_VALUE_PROPERTY, "");
     }
 
     private void setInputElementValue(String value) {
-        getElement().setProperty("_inputElementValue", value);
+        getElement().setProperty(INPUT_ELEMENT_VALUE_PROPERTY, value);
     }
 
     @Override
