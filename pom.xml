@@ -761,6 +761,9 @@
                             <artifactId>flow-maven-plugin</artifactId>
                             <configuration>
                                 <frontendDirectory>./frontend</frontendDirectory>
+                                <!-- A production build runs only with the
+                                     policy mode it is built for -->
+                                <contentSecurityPolicy>${csp.mode}</contentSecurityPolicy>
                             </configuration>
                             <executions>
                                 <execution>
