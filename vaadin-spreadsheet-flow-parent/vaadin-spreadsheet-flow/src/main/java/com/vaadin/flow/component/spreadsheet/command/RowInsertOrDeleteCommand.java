@@ -9,6 +9,7 @@
 package com.vaadin.flow.component.spreadsheet.command;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -16,6 +17,8 @@ import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 
 import com.vaadin.flow.component.spreadsheet.Spreadsheet;
+import com.vaadin.flow.component.spreadsheet.SpreadsheetTable;
+import com.vaadin.flow.function.SerializableRunnable;
 
 /**
  * Command to insert or delete a row
@@ -25,6 +28,8 @@ import com.vaadin.flow.component.spreadsheet.Spreadsheet;
 public class RowInsertOrDeleteCommand extends SpreadsheetCommand {
 
     private final int row;
+    private final List<SpreadsheetTable> affectedTables;
+    private List<SerializableRunnable> restoreTables;
     private boolean wasDeleted = false;
     private RowData rowData;
 
@@ -33,6 +38,13 @@ public class RowInsertOrDeleteCommand extends SpreadsheetCommand {
         super(spreadsheet);
         row = headerRange.getFirstRow();
         rowData = new RowData(spreadsheet);
+
+        // Capture tables before their ranges change so undo and redo update
+        // the same tables, even when the deleted row was the last data row.
+        affectedTables = spreadsheet.getTablesForActiveSheet().stream()
+                .filter(table -> row > table.getFullTableRegion().getFirstRow()
+                        && row <= table.getFullTableRegion().getLastRow())
+                .toList();
     }
 
     @Override
@@ -62,6 +74,7 @@ public class RowInsertOrDeleteCommand extends SpreadsheetCommand {
         spreadsheet.setMaxRows(rows + 1);
         restoreOldCellValues();
         spreadsheet.refreshAllCellValues();
+        updateAffectedTables(1);
     }
 
     public void deleteRow() {
@@ -75,6 +88,17 @@ public class RowInsertOrDeleteCommand extends SpreadsheetCommand {
             spreadsheet.shiftRows(row + 1, (rows - 1), -1, true, true);
         }
         spreadsheet.setMaxRows(rows - 1);
+        updateAffectedTables(-1);
+    }
+
+    private void updateAffectedTables(int delta) {
+        if (restoreTables == null) {
+            restoreTables = affectedTables.stream()
+                    .map(table -> table.onRowCountChanged(row, delta)).toList();
+        } else {
+            restoreTables.forEach(SerializableRunnable::run);
+            restoreTables = null;
+        }
     }
 
     private void captureOldValues() {

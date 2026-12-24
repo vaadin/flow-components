@@ -16,12 +16,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.util.AreaReference;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFTable;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTAutoFilter;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTTable;
+
+import com.vaadin.flow.function.SerializableRunnable;
 
 /**
  * Represents a "table" inside a spreadsheet.
@@ -243,6 +247,42 @@ public class SpreadsheetTable implements Serializable {
      */
     public CellRangeAddress getFullTableRegion() {
         return fullTableRegion;
+    }
+
+    /**
+     * Updates the table after inserting or deleting data rows.
+     * <p>
+     * For internal use only. May be renamed or removed in a future release.
+     *
+     * @param row
+     *            the first inserted or deleted data row, 0-based
+     * @param delta
+     *            the change in the number of data rows
+     * @return an action that restores the previous table state
+     */
+    public SerializableRunnable onRowCountChanged(int row, int delta) {
+        int previousLastRow = fullTableRegion.getLastRow();
+        fullTableRegion.setLastRow(fullTableRegion.getLastRow() + delta);
+        updateTableReferences();
+        return () -> {
+            fullTableRegion.setLastRow(previousLastRow);
+            updateTableReferences();
+        };
+    }
+
+    /**
+     * Synchronizes the backing worksheet auto-filter and XSSF table references,
+     * when present, with the current table region.
+     */
+    private void updateTableReferences() {
+        if (ctWorksheetAutoFilter != null) {
+            ctWorksheetAutoFilter.setRef(fullTableRegion.formatAsString());
+        }
+        if (xssfTable != null) {
+            xssfTable.setCellReferences(
+                    new AreaReference(fullTableRegion.formatAsString(),
+                            SpreadsheetVersion.EXCEL2007));
+        }
     }
 
     /**
