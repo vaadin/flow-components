@@ -76,7 +76,7 @@ class JsonTreeSerializationTest {
 
     private static JsonNode assertSameAsToJSON(
             AbstractConfigurationObject object) {
-        JsonNode tree = ChartSerialization.toJsonWithFunctions(object).json();
+        JsonNode tree = ChartSerialization.toJsonWithFunctions(object);
         assertNoPojoNode(tree);
         Assertions.assertEquals(
                 JacksonUtils.readTree(ChartSerialization.toJSON(object)), tree);

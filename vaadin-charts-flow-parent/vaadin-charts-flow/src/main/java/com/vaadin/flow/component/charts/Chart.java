@@ -64,14 +64,13 @@ import com.vaadin.flow.component.charts.model.DrilldownCallback.DrilldownDetails
 import com.vaadin.flow.component.charts.model.PlotOptionsTimeline;
 import com.vaadin.flow.component.charts.model.Series;
 import com.vaadin.flow.component.charts.util.ChartSerialization;
-import com.vaadin.flow.component.charts.util.ChartSerialization.JsonWithFunctions;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.internal.UsageStatistics;
 import com.vaadin.flow.shared.Registration;
 
-import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Vaadin Charts is a feature-rich interactive charting library for Vaadin. It
@@ -192,18 +191,10 @@ public class Chart extends Component implements HasStyle, HasSize, HasTheme {
     public void drawChart(boolean resetConfiguration) {
         validateTimelineAndConfiguration();
 
-        JsonWithFunctions json = StringFunctionReporter
+        JsonNode json = StringFunctionReporter
                 .report(ChartSerialization.toJsonWithFunctions(configuration));
-        ObjectNode configurationNode = (ObjectNode) json.json();
-
-        if (json.hasFunctions()) {
-            getElement().executeJs(ChartJs.class).updateConfiguration(
-                    configurationNode, resetConfiguration, json.functionPaths(),
-                    json.functionArray());
-        } else {
-            getElement().callJsFunction("updateConfiguration",
-                    configurationNode, resetConfiguration);
-        }
+        getElement().callJsFunction("updateConfiguration", json,
+                resetConfiguration);
     }
 
     /**
@@ -743,12 +734,11 @@ public class Chart extends Component implements HasStyle, HasSize, HasTheme {
 
         private void callClientSideAddSeriesAsDrilldown(int seriesIndex,
                 int pointIndex, Series drilldownSeries) {
-            JsonWithFunctions json = StringFunctionReporter
+            JsonNode json = StringFunctionReporter
                     .report(ChartSerialization.toJsonWithFunctions(
                             (AbstractConfigurationObject) drilldownSeries));
-            getElement().executeJs(ChartJs.class).addSeriesAsDrilldown(
-                    seriesIndex, pointIndex, (ObjectNode) json.json(),
-                    json.functionPaths(), json.functionArray());
+            getElement().executeJs(ChartJs.class)
+                    .addSeriesAsDrilldown(seriesIndex, pointIndex, json);
         }
 
         private Series resolveSeriesFor(int seriesIndex) {

@@ -8,8 +8,11 @@
  */
 package com.vaadin.flow.component.charts;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,9 +35,8 @@ import com.vaadin.flow.component.charts.model.Tooltip;
 import com.vaadin.flow.component.charts.model.YAxis;
 import com.vaadin.flow.component.charts.model.style.Theme;
 import com.vaadin.flow.component.charts.util.ChartSerialization;
-import com.vaadin.flow.component.charts.util.ChartSerialization.JsonWithFunctions;
-import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.data.provider.ListDataProvider;
+import com.vaadin.flow.internal.JacksonCodec;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
@@ -43,7 +45,7 @@ import com.vaadin.flow.server.ContentSecurityPolicyMode;
 import com.vaadin.tests.MockUIExtension;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.POJONode;
 
 class ChartFunctionTest {
 
@@ -98,7 +100,7 @@ class ChartFunctionTest {
     }
 
     @Test
-    void toJsonWithFunctions_functionsRemovedFromJsonWithTheirPaths() {
+    void toJsonWithFunctions_functionsInTreeAsPojos() {
         ChartFunction tooltipFormatter = FORMATTERS.scaled(1, "%");
         ChartFunction labelFormatter = FORMATTERS.scaled(1000, "k");
         chart.getConfiguration().getTooltip()
@@ -106,22 +108,17 @@ class ChartFunctionTest {
         chart.getConfiguration()
                 .setSeries(withFormatter(new ListSeries(1, 2), labelFormatter));
 
-        JsonWithFunctions json = ChartSerialization
+        JsonNode json = ChartSerialization
                 .toJsonWithFunctions(chart.getConfiguration());
 
-        Assertions.assertFalse(json.json().get("tooltip").has("formatter"));
-        Assertions.assertFalse(json.json().get("series").get(0)
-                .get("dataLabels").has("formatter"));
-        Assertions.assertEquals(
-                List.of("[\"series\",0,\"dataLabels\",\"formatter\"]",
-                        "[\"tooltip\",\"formatter\"]"),
-                paths(json.functionPaths()));
-        Assertions.assertEquals(List.of(labelFormatter, tooltipFormatter),
-                json.functions());
+        Assertions.assertSame(tooltipFormatter,
+                pojo(json.get("tooltip").get("formatter")));
+        Assertions.assertSame(labelFormatter, pojo(
+                json.get("series").get(0).get("dataLabels").get("formatter")));
     }
 
     @Test
-    void toJsonWithFunctions_functionInAxis_pathThroughAxisList() {
+    void toJsonWithFunctions_functionInAxis_inAxisList() {
         ChartFunction function = FORMATTERS.scaled(1000, "k");
         Configuration configuration = chart.getConfiguration();
         configuration.getxAxis().getLabels().setFormatterFunction(function);
@@ -130,50 +127,14 @@ class ChartFunctionTest {
         second.getLabels().setFormatterFunction(function);
         configuration.addyAxis(second);
 
-        JsonWithFunctions json = ChartSerialization
-                .toJsonWithFunctions(configuration);
+        JsonNode json = ChartSerialization.toJsonWithFunctions(configuration);
 
-        Assertions.assertEquals(
-                List.of("[\"xAxis\",\"labels\",\"formatter\"]",
-                        "[\"yAxis\",1,\"labels\",\"formatter\"]"),
-                paths(json.functionPaths()));
-    }
-
-    @Test
-    void toJsonWithFunctions_cspOff_stringFunctionNotReported() {
-        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.OFF);
-        chart.getConfiguration().getTooltip().setFormatter("function() {}");
-        chart.getConfiguration().setSeries(withFormatter(new ListSeries(1, 2),
-                FORMATTERS.scaled(1000, "k")));
-
-        JsonWithFunctions json = ChartSerialization
-                .toJsonWithFunctions(chart.getConfiguration());
-
-        Assertions.assertTrue(json.hasFunctions());
-        Assertions.assertFalse(json.hasStringFunction());
-    }
-
-    @Test
-    void toJsonWithFunctions_stringFunctions_foundWithTheirOptionPaths() {
-        ui.setContentSecurityPolicyMode(ContentSecurityPolicyMode.WARN);
-        Configuration configuration = chart.getConfiguration();
-        configuration.getTooltip().setFormatter("function() { return 1; }");
-        DataLabels dataLabels = new DataLabels(true);
-        dataLabels.setFormatter("function() { return 2; }");
-        PlotOptionsLine plotOptions = new PlotOptionsLine();
-        plotOptions.setDataLabels(dataLabels);
-        ListSeries series = new ListSeries(1, 2);
-        series.setPlotOptions(plotOptions);
-        configuration.setSeries(new ListSeries(1, 2), series);
-
-        JsonWithFunctions json = ChartSerialization
-                .toJsonWithFunctions(configuration);
-
-        Assertions.assertEquals(List.of(
-                Map.entry("series[1].dataLabels.formatter",
-                        "function() { return 2; }"),
-                Map.entry("tooltip.formatter", "function() { return 1; }")),
-                List.copyOf(json.stringFunctions().entrySet()));
+        Assertions.assertSame(function,
+                pojo(json.get("xAxis").get("labels").get("formatter")));
+        Assertions.assertFalse(
+                json.get("yAxis").get(0).path("labels").has("formatter"));
+        Assertions.assertSame(function,
+                pojo(json.get("yAxis").get(1).get("labels").get("formatter")));
     }
 
     @Test
@@ -200,8 +161,7 @@ class ChartFunctionTest {
         configuration.addSeries(new DataProviderSeries<>(
                 new ListDataProvider<>(List.of(1, 2)), Integer::doubleValue));
 
-        JsonNode tree = ChartSerialization.toJsonWithFunctions(configuration)
-                .json();
+        JsonNode tree = ChartSerialization.toJsonWithFunctions(configuration);
 
         // Compared as text: numbers can get other node types in a tree
         Assertions.assertEquals(ChartSerialization.toJSON(configuration),
@@ -225,7 +185,7 @@ class ChartFunctionTest {
     }
 
     @Test
-    void attached_drawChartWithFunction_sendsFunctionAsArgument() {
+    void attached_drawChartWithFunction_sendsFunctionInConfiguration() {
         ChartFunction function = FORMATTERS.scaled(1000, "k");
         chart.getConfiguration().getTooltip().setFormatterFunction(function);
         ui.add(chart);
@@ -233,14 +193,12 @@ class ChartFunctionTest {
 
         chart.drawChart();
 
-        // One dump only: a dump clears all pending invocations
-        List<PendingJavaScriptInvocation> invocations = ui
-                .dumpPendingJavaScriptInvocations();
-        Assertions.assertEquals(1, invocations.size());
-        JsCall call = invocations.get(0).getInvocation().getJsCall();
-        Assertions.assertEquals(ChartJs.class, call.definitionType());
-        Assertions.assertEquals("updateConfiguration", call.methodName());
-        Assertions.assertEquals(function, call.flattenArguments().getLast());
+        List<Object> arguments = singleCall("updateConfiguration")
+                .flattenArguments();
+        Assertions.assertEquals(3, arguments.size());
+        Assertions.assertEquals(encode(function),
+                encode(arguments.get(1)).get("tooltip").get("formatter"));
+        Assertions.assertEquals(false, arguments.get(2));
     }
 
     @Test
@@ -255,7 +213,7 @@ class ChartFunctionTest {
     }
 
     @Test
-    void attached_addSeriesWithFunction_sendsFunctionAsArgument() {
+    void attached_addSeriesWithFunction_sendsFunctionInSeries() {
         ui.add(chart);
         ui.dumpPendingJavaScriptInvocations();
         ChartFunction function = FORMATTERS.scaled(1000, "k");
@@ -263,20 +221,17 @@ class ChartFunctionTest {
         chart.getConfiguration()
                 .addSeries(withFormatter(new ListSeries(1, 2), function));
 
-        JsCall call = singleChartJsCall();
-        Assertions.assertEquals("callElementFunction", call.methodName());
-        List<Object> arguments = call.flattenArguments();
-        Assertions.assertEquals("__callChartFunction", arguments.get(0));
-        Assertions.assertEquals(
-                "[\"addSeries\",{\"data\":[1,2],\"dataLabels\":{\"enabled\":true},\"type\":\"line\"}]",
-                arguments.get(1).toString());
-        Assertions.assertEquals(List.of("[1,\"dataLabels\",\"formatter\"]"),
-                paths((ArrayNode) arguments.get(2)));
-        Assertions.assertEquals(function, arguments.get(3));
+        List<Object> arguments = singleCall("__callChartFunction")
+                .flattenArguments();
+        Assertions.assertEquals("addSeries", arguments.get(1));
+        JsonNode series = encode(arguments.get(2));
+        Assertions.assertEquals("[1,2]", series.get("data").toString());
+        Assertions.assertEquals(encode(function),
+                series.get("dataLabels").get("formatter"));
     }
 
     @Test
-    void attached_addPointWithFunction_sendsFunctionAsArgument() {
+    void attached_addPointWithFunction_sendsFunctionInPoint() {
         DataSeries series = new DataSeries();
         series.add(new DataSeriesItem("a", 1));
         chart.getConfiguration().addSeries(series);
@@ -287,20 +242,17 @@ class ChartFunctionTest {
         series.add(withFormatter(new DataSeriesItem("b", 2), function), true,
                 false);
 
-        JsCall call = singleChartJsCall();
-        Assertions.assertEquals("callElementFunction", call.methodName());
-        List<Object> arguments = call.flattenArguments();
-        Assertions.assertEquals("__callSeriesFunction", arguments.get(0));
-        Assertions.assertEquals(
-                "[\"addPoint\",0,{\"dataLabels\":{\"enabled\":true},\"name\":\"b\",\"y\":2},true,false]",
-                arguments.get(1).toString());
-        Assertions.assertEquals(List.of("[2,\"dataLabels\",\"formatter\"]"),
-                paths((ArrayNode) arguments.get(2)));
-        Assertions.assertEquals(function, arguments.get(3));
+        List<Object> arguments = singleCall("__callSeriesFunction")
+                .flattenArguments();
+        Assertions.assertEquals(List.of("addPoint", 0),
+                arguments.subList(1, 3));
+        Assertions.assertEquals(encode(function),
+                encode(arguments.get(3)).get("dataLabels").get("formatter"));
+        Assertions.assertEquals(List.of(true, false), arguments.subList(4, 6));
     }
 
     @Test
-    void attached_updatePointWithFunction_sendsFunctionAsArgument() {
+    void attached_updatePointWithFunction_sendsFunctionInPoint() {
         DataSeries series = new DataSeries();
         series.add(new DataSeriesItem("a", 1));
         DataSeriesItem item = new DataSeriesItem("b", 2);
@@ -313,20 +265,16 @@ class ChartFunctionTest {
         withFormatter(item, function);
         series.update(item);
 
-        JsCall call = singleChartJsCall();
-        Assertions.assertEquals("callElementFunction", call.methodName());
-        List<Object> arguments = call.flattenArguments();
-        Assertions.assertEquals("__callPointFunction", arguments.get(0));
-        Assertions.assertEquals(
-                "[\"update\",0,1,{\"dataLabels\":{\"enabled\":true},\"name\":\"b\",\"y\":2}]",
-                arguments.get(1).toString());
-        Assertions.assertEquals(List.of("[3,\"dataLabels\",\"formatter\"]"),
-                paths((ArrayNode) arguments.get(2)));
-        Assertions.assertEquals(function, arguments.get(3));
+        List<Object> arguments = singleCall("__callPointFunction")
+                .flattenArguments();
+        Assertions.assertEquals(List.of("update", 0, 1),
+                arguments.subList(1, 4));
+        Assertions.assertEquals(encode(function),
+                encode(arguments.get(4)).get("dataLabels").get("formatter"));
     }
 
     @Test
-    void drilldownWithFunction_sendsFunctionAsArgument() {
+    void drilldownWithFunction_sendsFunctionInSeries() {
         chart.getConfiguration().addSeries(new DataSeries());
         DataSeries series = new DataSeries();
         series.setData(1, 2, 3);
@@ -340,19 +288,18 @@ class ChartFunctionTest {
         ComponentUtil.fireEvent(chart, new DrilldownEvent(chart, true, null,
                 null, null, null, 2, null, 1));
 
-        JsCall call = singleChartJsCall();
-        Assertions.assertEquals("addSeriesAsDrilldown", call.methodName());
-        List<Object> arguments = call.flattenArguments();
-        Assertions.assertEquals(5, arguments.size());
-        Assertions.assertFalse(((JsonNode) arguments.get(2)).get("dataLabels")
-                .has("formatter"));
-        Assertions.assertEquals(List.of("[\"dataLabels\",\"formatter\"]"),
-                paths((ArrayNode) arguments.get(3)));
-        Assertions.assertEquals(function, arguments.get(4));
+        List<JsCall> calls = ui.dumpJsCalls(chart.getElement(), ChartJs.class);
+        Assertions.assertEquals(1, calls.size());
+        Assertions.assertEquals("addSeriesAsDrilldown",
+                calls.get(0).methodName());
+        List<Object> arguments = calls.get(0).flattenArguments();
+        Assertions.assertEquals(3, arguments.size());
+        Assertions.assertEquals(encode(function),
+                encode(arguments.get(2)).get("dataLabels").get("formatter"));
     }
 
     @Test
-    void setThemeWithFunction_sendsFunctionAsArgument() {
+    void setThemeWithFunction_sendsFunctionInOptions() {
         ChartFunction function = FORMATTERS.scaled(1000, "k");
         Theme theme = new Theme();
         DataLabels dataLabels = new DataLabels(true);
@@ -365,23 +312,64 @@ class ChartFunctionTest {
                 ChartJs.class);
         Assertions.assertEquals(1, calls.size());
         List<Object> arguments = calls.get(0).flattenArguments();
-        Assertions.assertEquals(3, arguments.size());
-        Assertions.assertFalse(((JsonNode) arguments.get(0)).get("plotOptions")
-                .get("line").get("dataLabels").has("formatter"));
-        Assertions.assertEquals(List
-                .of("[\"plotOptions\",\"line\",\"dataLabels\",\"formatter\"]"),
-                paths((ArrayNode) arguments.get(1)));
-        Assertions.assertEquals(function, arguments.get(2));
+        Assertions.assertEquals(1, arguments.size());
+        Assertions.assertEquals(encode(function),
+                encode(arguments.get(0)).get("plotOptions").get("line")
+                        .get("dataLabels").get("formatter"));
     }
 
-    private JsCall singleChartJsCall() {
-        List<JsCall> calls = ui.dumpJsCalls(chart.getElement(), ChartJs.class);
+    @Test
+    void detached_drawChartWithFunction_functionSentAfterSessionSerialization()
+            throws Exception {
+        ChartFunction function = FORMATTERS.scaled(1000, "k");
+        chart.getConfiguration().getTooltip().setFormatterFunction(function);
+        // A call of a detached chart waits in the session until the chart is
+        // attached
+        chart.drawChart();
+
+        Chart copy = serializeAndDeserialize(chart);
+        ui.add(copy);
+
+        List<JsCall> calls = ui.dumpJsCalls(copy.getElement(),
+                "updateConfiguration");
+        // The waiting call, and the one of the attach
+        Assertions.assertEquals(2, calls.size());
+        for (JsCall call : calls) {
+            Assertions.assertEquals(encode(function),
+                    encode(call.flattenArguments().get(1)).get("tooltip")
+                            .get("formatter"));
+        }
+    }
+
+    private static <T> T serializeAndDeserialize(T object) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(object);
+        }
+        try (ObjectInputStream in = new ObjectInputStream(
+                new ByteArrayInputStream(bytes.toByteArray()))) {
+            @SuppressWarnings("unchecked")
+            T copy = (T) in.readObject();
+            return copy;
+        }
+    }
+
+    /**
+     * Encodes a value the way Flow sends it to the browser as an argument of a
+     * JavaScript call.
+     */
+    private static JsonNode encode(Object value) {
+        return JacksonCodec.encodeWithTypeInfo(value);
+    }
+
+    private JsCall singleCall(String functionName) {
+        List<JsCall> calls = ui.dumpJsCalls(chart.getElement(), functionName);
         Assertions.assertEquals(1, calls.size());
         return calls.get(0);
     }
 
-    private static List<String> paths(ArrayNode paths) {
-        return paths.valueStream().map(JsonNode::toString).toList();
+    private static Object pojo(JsonNode node) {
+        return ((POJONode) node).getPojo();
     }
 
     private static DataSeriesItem withFormatter(DataSeriesItem item,
