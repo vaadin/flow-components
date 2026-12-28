@@ -19,10 +19,9 @@ import com.vaadin.flow.component.map.Assets;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/marker-feature")
-public class MarkerFeatureIT extends AbstractComponentIT {
+public class MarkerFeatureIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement addDefaultMarkerFeature;
     private TestBenchElement addCustomMarkerFeature;

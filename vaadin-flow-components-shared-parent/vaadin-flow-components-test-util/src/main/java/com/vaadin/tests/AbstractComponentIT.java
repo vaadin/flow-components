@@ -24,6 +24,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.logging.Level;
@@ -36,8 +37,10 @@ import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.JavascriptException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeDriverService;
@@ -118,9 +121,13 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
 
     @After
     public void quitDriverPerMethod() {
-        if (!REUSE_DRIVER) {
-            tryQuitDriver(sharedDriver.get());
-            sharedDriver.remove();
+        try {
+            checkCspViolations();
+        } finally {
+            if (!REUSE_DRIVER) {
+                tryQuitDriver(sharedDriver.get());
+                sharedDriver.remove();
+            }
         }
     }
 
@@ -421,6 +428,117 @@ public abstract class AbstractComponentIT extends TestBenchTestCase {
      */
     protected void checkLogsForErrors() {
         checkLogsForErrors(msg -> false);
+    }
+
+    /**
+     * A Content Security Policy violation that the browser enforced.
+     *
+     * @param directive
+     *            the directive that was violated, such as {@code script-src}
+     * @param blockedUri
+     *            the URI of the blocked resource, or {@code inline} or
+     *            {@code eval} for blocked inline code
+     * @param source
+     *            the file and line of the code that caused the violation
+     * @param sample
+     *            the start of the blocked code, if the policy asks for it
+     * @param page
+     *            the URL of the page where the violation happened
+     */
+    public record CspViolation(String directive, String blockedUri,
+            String source, String sample, String page) {
+    }
+
+    /**
+     * Checks whether a Content Security Policy violation that the browser
+     * enforced is expected by the test, so that it does not fail the test. By
+     * default, no violation is expected.
+     *
+     * @param violation
+     *            the violation the browser enforced
+     * @return {@code true} if the violation does not fail the test
+     */
+    protected boolean isExpectedCspViolation(CspViolation violation) {
+        return false;
+    }
+
+    /**
+     * Fails if the browser enforced a Content Security Policy violation during
+     * the test that {@link #isExpectedCspViolation(CspViolation)} does not
+     * accept. Runs after every test.
+     * <p>
+     * The violations are recorded by {@link CspViolationCollector} in the
+     * session storage of the browser tab, so the check covers every page of the
+     * application that the test opened in that tab, also before a reload or a
+     * navigation. Reading them also clears them, so that the next test starts
+     * with none.
+     * <p>
+     * The browser enforces the policy only in production mode; in development
+     * mode Vaadin sends it as report-only, and nothing is recorded. When the
+     * Vaadin client of the page runs in production mode, as in the merged
+     * integration tests on CI, the page must have the collector, and the test
+     * fails if it does not. In development mode, such as in the integration
+     * tests of a single module, whose application does not include the
+     * collector, a page without it is not checked.
+     */
+    protected void checkCspViolations() {
+        if (getDriver() == null) {
+            return;
+        }
+        Object result;
+        try {
+            result = executeScript(
+                    """
+                            if (location.origin !== new URL(arguments[1]).origin) {
+                              return null;
+                            }
+                            const flow = window.Vaadin && window.Vaadin.Flow;
+                            const stored = sessionStorage.getItem(arguments[0]);
+                            sessionStorage.removeItem(arguments[0]);
+                            return {
+                              productionMode: !!(flow && flow.clients) &&
+                                Object.values(flow.clients).some(client => client.productionMode),
+                              installed: !!(flow && flow.cspViolationCollector),
+                              violations: stored ? JSON.parse(stored) : []
+                            };
+                            """,
+                    CspViolationCollector.STORAGE_KEY, getRootURL());
+        } catch (JavascriptException e) {
+            // A bug in the script above must not skip the check silently
+            throw e;
+        } catch (WebDriverException e) {
+            // No page to check, for example when the driver is closed or an
+            // alert is open
+            logger.debug("Skipped the Content Security Policy violation check",
+                    e);
+            return;
+        }
+        if (!(result instanceof Map<?, ?> page)) {
+            return;
+        }
+        if (Boolean.TRUE.equals(page.get("productionMode"))
+                && !Boolean.TRUE.equals(page.get("installed"))) {
+            throw new AssertionError(
+                    "The page runs in production mode, where the browser enforces the Content Security Policy, but "
+                            + CspViolationCollector.class.getSimpleName()
+                            + " did not install its script on the page, so violations cannot be checked");
+        }
+        List<CspViolation> unexpected = ((List<?>) page.get("violations"))
+                .stream().map(item -> (Map<?, ?>) item)
+                .map(item -> new CspViolation(
+                        Objects.toString(item.get("directive"), null),
+                        Objects.toString(item.get("blockedUri"), null),
+                        Objects.toString(item.get("source"), null),
+                        Objects.toString(item.get("sample"), null),
+                        Objects.toString(item.get("page"), null)))
+                .filter(violation -> !isExpectedCspViolation(violation))
+                .toList();
+        if (!unexpected.isEmpty()) {
+            throw new AssertionError(
+                    "The browser enforced Content Security Policy violations:\n"
+                            + unexpected.stream().map(CspViolation::toString)
+                                    .collect(Collectors.joining("\n")));
+        }
     }
 
     /**

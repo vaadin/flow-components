@@ -15,10 +15,9 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/line-string-feature")
-public class LineStringFeatureIT extends AbstractComponentIT {
+public class LineStringFeatureIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement updateCoordinates;
     private TestBenchElement updateStyle;

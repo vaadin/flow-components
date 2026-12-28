@@ -15,10 +15,9 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/view")
-public class ViewIT extends AbstractComponentIT {
+public class ViewIT extends AbstractMapIT {
 
     @Before
     public void init() {

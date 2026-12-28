@@ -15,10 +15,9 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/feature-layer")
-public class FeatureLayerIT extends AbstractComponentIT {
+public class FeatureLayerIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement addFeature;
     private TestBenchElement removeFirstFeature;

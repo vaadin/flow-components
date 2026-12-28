@@ -17,10 +17,9 @@ import org.junit.Test;
 import com.vaadin.flow.component.map.testbench.MapElement;
 import com.vaadin.flow.testutil.TestPath;
 import com.vaadin.testbench.TestBenchElement;
-import com.vaadin.tests.AbstractComponentIT;
 
 @TestPath("vaadin-map/feature-events")
-public class FeatureEventsIT extends AbstractComponentIT {
+public class FeatureEventsIT extends AbstractMapIT {
     private MapElement map;
     private TestBenchElement addGlobalFeatureClickListener;
     private TestBenchElement addFirstLayerFeatureClickListener;

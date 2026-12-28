@@ -35,6 +35,7 @@ import com.vaadin.flow.router.Route;
  */
 @Route("vaadin-checkbox-group-test-demo")
 public class CheckboxGroupDemoPage extends Div {
+    public static final String IMAGE_URL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
     public static class Person {
 
@@ -194,8 +195,7 @@ public class CheckboxGroupDemoPage extends Div {
         group.setItems(new Person(1, "Joe"), new Person(2, "John"),
                 new Person(3, "Bill"));
         group.setRenderer(new IconRenderer<>(item -> {
-            Image image = new Image("https://vaadin.com/images/vaadin-logo.svg",
-                    "");
+            Image image = new Image(IMAGE_URL, "");
             image.getStyle().set("height", "15px");
             image.getStyle().set("float", "left");
             image.getStyle().set("marginRight", "5px");

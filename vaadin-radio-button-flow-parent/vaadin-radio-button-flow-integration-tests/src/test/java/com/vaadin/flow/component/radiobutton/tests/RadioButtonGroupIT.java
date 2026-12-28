@@ -107,7 +107,7 @@ public class RadioButtonGroupIT extends AbstractComponentIT {
 
         WebElement anchor = buttons.get(2).findElement(By.tagName("img"));
 
-        Assert.assertEquals("https://vaadin.com/images/vaadin-logo.svg",
+        Assert.assertEquals(RadioButtonGroupDemoPage.IMAGE_URL,
                 anchor.getDomAttribute("src"));
 
         Assert.assertEquals("Bill", buttons.get(2).getText());

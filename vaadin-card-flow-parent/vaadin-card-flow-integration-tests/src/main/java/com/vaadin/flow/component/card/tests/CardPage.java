@@ -24,14 +24,14 @@ import com.vaadin.flow.router.Route;
 
 @Route("vaadin-card")
 public class CardPage extends Div {
+    public static final String IMAGE_URL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
     public CardPage() {
         Card card = new Card();
 
         card.setTitle(new Span("Title"));
         card.setSubtitle("Subtitle");
-        card.setMedia(
-                new Image("https://vaadin.com/images/vaadin-logo.svg", ""));
+        card.setMedia(new Image(IMAGE_URL, ""));
         card.setHeaderPrefix(new Span("Header prefix"));
         card.setHeaderSuffix(new Span("Header suffix"));
         card.add(new Span("Content text"),
