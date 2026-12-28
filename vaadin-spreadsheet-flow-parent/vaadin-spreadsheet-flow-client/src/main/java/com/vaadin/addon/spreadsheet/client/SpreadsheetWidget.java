@@ -134,8 +134,8 @@ public class SpreadsheetWidget extends Composite implements SheetHandler,
     private int[] horizontalScrollPositions;
     // private int firstVisibleTab; Not working in POI -> disabled
     private String[] sheetNames;
-    List<Integer> hiddenColumnIndexes;
-    List<Integer> hiddenRowIndexes;
+    Set<Integer> hiddenColumnIndexes;
+    Set<Integer> hiddenRowIndexes;
     private List<MergedRegion> mergedRegions;
     private boolean lockFormatColumns = true;
     private boolean lockFormatRows = true;
@@ -1541,7 +1541,7 @@ public class SpreadsheetWidget extends Composite implements SheetHandler,
             float size = entry.getValue();
             if (size == 0.0F) {
                 if (hiddenRowIndexes == null) {
-                    hiddenRowIndexes = new ArrayList<Integer>();
+                    hiddenRowIndexes = new HashSet<Integer>();
                     hiddenRowIndexes.add(index);
                 } else if (!hiddenRowIndexes.contains(index)) {
                     hiddenRowIndexes.add(index);
@@ -1567,7 +1567,7 @@ public class SpreadsheetWidget extends Composite implements SheetHandler,
             int size = entry.getValue();
             if (size == 0F) {
                 if (hiddenColumnIndexes == null) {
-                    hiddenColumnIndexes = new ArrayList<Integer>();
+                    hiddenColumnIndexes = new HashSet<Integer>();
                     hiddenColumnIndexes.add(index);
                 } else if (!hiddenColumnIndexes.contains(index)) {
                     hiddenColumnIndexes.add(index);
@@ -1838,11 +1838,11 @@ public class SpreadsheetWidget extends Composite implements SheetHandler,
     }
 
     public void setHiddenColumnIndexes(ArrayList<Integer> hiddenColumnIndexes) {
-        this.hiddenColumnIndexes = new ArrayList<Integer>(hiddenColumnIndexes);
+        this.hiddenColumnIndexes = new HashSet<Integer>(hiddenColumnIndexes);
     }
 
     public void setHiddenRowIndexes(ArrayList<Integer> hiddenRowIndexes) {
-        this.hiddenRowIndexes = new ArrayList<Integer>(hiddenRowIndexes);
+        this.hiddenRowIndexes = new HashSet<Integer>(hiddenRowIndexes);
     }
 
     public void setCellComments(HashMap<String, String> cellComments,
