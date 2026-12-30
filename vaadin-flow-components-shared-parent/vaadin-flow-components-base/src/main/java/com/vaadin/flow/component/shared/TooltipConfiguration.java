@@ -27,7 +27,7 @@ import com.vaadin.flow.server.VaadinService;
  *
  * @author Vaadin Ltd
  */
-@NpmPackage(value = "@vaadin/tooltip", version = "24.6.11")
+@NpmPackage(value = "@vaadin/tooltip", version = "24.6.12")
 @JsModule("./tooltip.ts")
 public class TooltipConfiguration implements Serializable {
 
