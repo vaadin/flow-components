@@ -8,12 +8,12 @@
     <parent>
         <groupId>com.vaadin</groupId>
         <artifactId>vaadin-parent</artifactId>
-        <version>2.2.1</version>
+        <version>3.0.0</version>
     </parent>
     <url>https://vaadin.com/components</url>
     <properties>
         <flow.version>24.5-SNAPSHOT</flow.version>
-        <testbench.version>9.3.10</testbench.version>
+        <testbench.version>9.3.17</testbench.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -571,7 +571,7 @@
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
-                <version>3.17.0</version>
+                <version>3.18.0</version>
             </dependency>
             <dependency>
                 <groupId>com.vaadin</groupId>
