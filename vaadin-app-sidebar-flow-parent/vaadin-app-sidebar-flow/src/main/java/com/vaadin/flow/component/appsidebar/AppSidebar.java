@@ -16,7 +16,6 @@
 package com.vaadin.flow.component.appsidebar;
 
 import java.util.Collection;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 import com.vaadin.experimental.FeatureFlags;
@@ -26,10 +25,10 @@ import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
-import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.dom.Element;
 
 /**
@@ -174,82 +173,34 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
 
         @Override
         public Stream<Component> getChildren() {
-            return sidebar.getChildren().filter(this::isInSection);
+            return SlotUtils.getComponentsInSlot(sidebar, slot);
         }
 
         @Override
         public void add(Collection<Component> components) {
-            components.forEach(this::assignSlot);
-            HasComponents.super.add(components);
+            SlotUtils.addToSlot(sidebar, slot,
+                    components.toArray(Component[]::new));
         }
 
         @Override
         public void remove(Collection<Component> components) {
-            for (Component component : components) {
-                if (component.getElement().getParent() != null
-                        && !isInSection(component)) {
-                    throw new IllegalArgumentException("The given component ("
-                            + component + ") is not a child of this section");
-                }
-            }
-            var removed = components.stream().filter(this::isInSection)
-                    .toList();
-            HasComponents.super.remove(components);
-            if (slot != null) {
-                removed.forEach(component -> component.getElement()
-                        .removeAttribute("slot"));
-            }
+            SlotUtils.removeFromSlot(sidebar, slot,
+                    components.toArray(Component[]::new));
         }
 
         @Override
         public void removeAll() {
-            remove(getChildren().toList());
+            SlotUtils.clearSlot(sidebar, slot);
         }
 
         @Override
         public void addComponentAtIndex(int index, Component component) {
-            var children = getChildren().toList();
-            if (index < 0 || index > children.size()) {
-                throw new IllegalArgumentException("The index " + index
-                        + " is out of bounds for a section with "
-                        + children.size() + " components");
-            }
-            // The components of the sections are interleaved in the element
-            // tree, so translate the section index to the element index.
-            var elementIndex = index == children.size()
-                    ? getElement().getChildCount()
-                    : getElement()
-                            .indexOfChild(children.get(index).getElement());
-            assignSlot(component);
-            HasComponents.super.addComponentAtIndex(elementIndex, component);
+            SlotUtils.addToSlotAtIndex(sidebar, slot, index, component);
         }
 
         @Override
         public void replace(Component oldComponent, Component newComponent) {
-            if (oldComponent == null || newComponent == null
-                    || isInSection(oldComponent) && isInSection(newComponent)) {
-                HasComponents.super.replace(oldComponent, newComponent);
-            } else if (isInSection(oldComponent)) {
-                var index = indexOf(oldComponent);
-                remove(oldComponent);
-                addComponentAtIndex(index, newComponent);
-            } else {
-                add(newComponent);
-            }
-        }
-
-        private boolean isInSection(Component component) {
-            var element = component.getElement();
-            return getElement().equals(element.getParent())
-                    && Objects.equals(slot, element.getAttribute("slot"));
-        }
-
-        private void assignSlot(Component component) {
-            if (slot != null) {
-                component.getElement().setAttribute("slot", slot);
-            } else if (!(component instanceof Text)) {
-                component.getElement().removeAttribute("slot");
-            }
+            SlotUtils.replaceInSlot(sidebar, slot, oldComponent, newComponent);
         }
     }
 }

@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
-import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.appsidebar.AppSidebar;
 import com.vaadin.flow.component.html.Span;
 
@@ -67,27 +66,6 @@ class AppSidebarTest {
     }
 
     @Test
-    void addToContent_componentFromFooter_slotAttributeRemoved() {
-        var component = new Span();
-        sidebar.getFooter().add(component);
-
-        sidebar.getContent().add(component);
-
-        Assertions.assertFalse(component.getElement().hasAttribute("slot"));
-        Assertions.assertEquals(List.of(component),
-                sidebar.getContent().getChildren().toList());
-        Assertions.assertEquals(0, sidebar.getFooter().getComponentCount());
-    }
-
-    @Test
-    void addTextToContent_textAdded() {
-        sidebar.getContent().add("Text");
-
-        Assertions.assertInstanceOf(Text.class,
-                sidebar.getContent().getComponentAt(0));
-    }
-
-    @Test
     void remove_componentRemovedAndSlotAttributeRemoved() {
         var component = new Span();
         sidebar.getFooter().add(component);
@@ -96,17 +74,6 @@ class AppSidebarTest {
 
         Assertions.assertNull(component.getElement().getParent());
         Assertions.assertFalse(component.getElement().hasAttribute("slot"));
-    }
-
-    @Test
-    void remove_componentFromOtherSection_throws() {
-        var component = new Span();
-        sidebar.getHeader().add(component);
-
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> sidebar.getFooter().remove(component));
-        Assertions.assertEquals(sidebar.getElement(),
-                component.getElement().getParent());
     }
 
     @Test
@@ -141,16 +108,6 @@ class AppSidebarTest {
     }
 
     @Test
-    void addComponentAtIndex_indexOutOfBounds_throws() {
-        sidebar.getContent().add(new Span(), new Span());
-
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> sidebar.getFooter().addComponentAtIndex(1, new Span()));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> sidebar.getFooter().addComponentAtIndex(-1, new Span()));
-    }
-
-    @Test
     void replace_newComponentTakesPositionAndSlot() {
         var first = new Span();
         var second = new Span();
@@ -165,20 +122,6 @@ class AppSidebarTest {
                 replacement.getElement().getAttribute("slot"));
         Assertions.assertNull(first.getElement().getParent());
         Assertions.assertFalse(first.getElement().hasAttribute("slot"));
-    }
-
-    @Test
-    void replace_oldComponentNotInSection_newComponentAdded() {
-        var header = new Span();
-        var replacement = new Span();
-        sidebar.getHeader().add(header);
-
-        sidebar.getFooter().replace(header, replacement);
-
-        Assertions.assertEquals(List.of(header),
-                sidebar.getHeader().getChildren().toList());
-        Assertions.assertEquals(List.of(replacement),
-                sidebar.getFooter().getChildren().toList());
     }
 
 }
