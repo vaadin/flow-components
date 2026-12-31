@@ -71,7 +71,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
 
     /**
      * Gets the container for the header of the sidebar, shown above the main
-     * content. Use it for components such as a search field. Empty by default.
+     * content. Empty by default.
      *
      * @return the header container
      */
