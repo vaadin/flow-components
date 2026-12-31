@@ -17,6 +17,7 @@ package com.vaadin.flow.component.appsidebar;
 
 import java.util.Collection;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import com.vaadin.experimental.FeatureFlags;
 import com.vaadin.flow.component.AttachEvent;
@@ -25,6 +26,7 @@ import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
+import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
@@ -40,8 +42,6 @@ import com.vaadin.flow.dom.Element;
  * sidebar.getContent().add(mainNavigation);
  * sidebar.getFooter().add(secondaryNavigation);
  * </pre>
- * <p>
- * Use {@link #setRail(boolean)} to show the sidebar as a rail.
  * <p>
  * This component is experimental and needs to be enabled with the
  * {@code com.vaadin.experimental.appSidebarComponent} feature flag, either in
@@ -60,9 +60,9 @@ import com.vaadin.flow.dom.Element;
 @JsModule("@vaadin/app-sidebar/src/vaadin-app-sidebar.js")
 public class AppSidebar extends Component implements HasSize, HasStyle {
 
-    private AppSidebarHeader header;
-    private AppSidebarContent content;
-    private AppSidebarFooter footer;
+    private final AppSidebarHeader header = new AppSidebarHeader(this);
+    private final AppSidebarContent content = new AppSidebarContent(this);
+    private final AppSidebarFooter footer = new AppSidebarFooter(this);
 
     /**
      * Gets the container for the header of the sidebar, shown above the main
@@ -71,9 +71,6 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      * @return the header container
      */
     public AppSidebarHeader getHeader() {
-        if (header == null) {
-            header = new AppSidebarHeader(this);
-        }
         return header;
     }
 
@@ -85,9 +82,6 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      * @return the content container
      */
     public AppSidebarContent getContent() {
-        if (content == null) {
-            content = new AppSidebarContent(this);
-        }
         return content;
     }
 
@@ -99,64 +93,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      * @return the footer container
      */
     public AppSidebarFooter getFooter() {
-        if (footer == null) {
-            footer = new AppSidebarFooter(this);
-        }
         return footer;
-    }
-
-    /**
-     * Gets whether the sidebar is shown as a rail.
-     *
-     * @return {@code true} if the sidebar is shown as a rail, {@code false}
-     *         otherwise. The default is {@code false}.
-     * @see #setRail(boolean)
-     */
-    public boolean isRail() {
-        return getElement().getProperty("rail", false);
-    }
-
-    /**
-     * Sets whether the sidebar is shown as a rail. In a rail, the components
-     * that support it look as defined by
-     * {@link #setRailMode(AppSidebarRailMode)}, for example only showing their
-     * icons.
-     * <p>
-     * The default is {@code false}.
-     *
-     * @param rail
-     *            {@code true} to show the sidebar as a rail, {@code false} to
-     *            show it in full
-     */
-    public void setRail(boolean rail) {
-        getElement().setProperty("rail", rail);
-    }
-
-    /**
-     * Gets how the components in the sidebar look when the sidebar is shown as
-     * a rail.
-     *
-     * @return the rail mode, {@link AppSidebarRailMode#ICON_ONLY} by default
-     * @see #setRailMode(AppSidebarRailMode)
-     */
-    public AppSidebarRailMode getRailMode() {
-        return AppSidebarRailMode
-                .fromValue(getElement().getProperty("railMode"));
-    }
-
-    /**
-     * Sets how the components in the sidebar look when the sidebar is shown as
-     * a rail. The mode has no effect until you enable the rail with
-     * {@link #setRail(boolean)}.
-     * <p>
-     * The default is {@link AppSidebarRailMode#ICON_ONLY}.
-     *
-     * @param railMode
-     *            the rail mode to set, not {@code null}
-     */
-    public void setRailMode(AppSidebarRailMode railMode) {
-        Objects.requireNonNull(railMode, "The rail mode should not be null");
-        getElement().setProperty("railMode", railMode.getValue());
     }
 
     @Override
@@ -181,7 +118,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      */
     public static final class AppSidebarHeader extends AppSidebarSection {
         private AppSidebarHeader(AppSidebar sidebar) {
-            super("header-content", sidebar);
+            super(sidebar, "header-content");
         }
     }
 
@@ -193,7 +130,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      */
     public static final class AppSidebarContent extends AppSidebarSection {
         private AppSidebarContent(AppSidebar sidebar) {
-            super(null, sidebar);
+            super(sidebar, null);
         }
     }
 
@@ -204,94 +141,114 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      */
     public static final class AppSidebarFooter extends AppSidebarSection {
         private AppSidebarFooter(AppSidebar sidebar) {
-            super("footer", sidebar);
+            super(sidebar, "footer");
         }
     }
 
     /**
      * Defines the common behavior for adding and removing components in the
-     * header, content and footer of an {@link AppSidebar}. Components are added
-     * to a root wrapper element that is placed in the corresponding slot of the
-     * sidebar.
+     * header, content and footer of an {@link AppSidebar}. The components are
+     * direct children of the sidebar element and are placed in the slot of the
+     * section with their {@code slot} attribute.
      */
     abstract static class AppSidebarSection implements HasComponents {
-        private final Element root;
         private final AppSidebar sidebar;
+        private final String slot;
 
-        AppSidebarSection(String slotName, AppSidebar sidebar) {
+        AppSidebarSection(AppSidebar sidebar, String slot) {
             this.sidebar = sidebar;
-            root = new Element("div");
-            if (slotName != null) {
-                root.setAttribute("slot", slotName);
-            }
-            root.getStyle().set("display", "contents");
+            this.slot = slot;
+        }
+
+        /**
+         * Gets the element of the sidebar, which is the parent of the
+         * components in all sections.
+         *
+         * @return the element of the sidebar
+         */
+        @Override
+        public Element getElement() {
+            return sidebar.getElement();
         }
 
         @Override
-        public void add(Component... components) {
-            HasComponents.super.add(components);
-            updateSlotState();
+        public Stream<Component> getChildren() {
+            return sidebar.getChildren().filter(this::isInSection);
         }
 
         @Override
         public void add(Collection<Component> components) {
+            components.forEach(this::assignSlot);
             HasComponents.super.add(components);
-            updateSlotState();
-        }
-
-        @Override
-        public void add(String text) {
-            HasComponents.super.add(text);
-            updateSlotState();
-        }
-
-        @Override
-        public void remove(Component... components) {
-            HasComponents.super.remove(components);
-            updateSlotState();
         }
 
         @Override
         public void remove(Collection<Component> components) {
+            for (Component component : components) {
+                if (component.getElement().getParent() != null
+                        && !isInSection(component)) {
+                    throw new IllegalArgumentException("The given component ("
+                            + component + ") is not a child of this section");
+                }
+            }
+            var removed = components.stream().filter(this::isInSection)
+                    .toList();
             HasComponents.super.remove(components);
-            updateSlotState();
-        }
-
-        @Override
-        public void removeAll() {
-            HasComponents.super.removeAll();
-            updateSlotState();
-        }
-
-        @Override
-        public void addComponentAtIndex(int index, Component component) {
-            HasComponents.super.addComponentAtIndex(index, component);
-            updateSlotState();
-        }
-
-        @Override
-        public void addComponentAsFirst(Component component) {
-            HasComponents.super.addComponentAsFirst(component);
-            updateSlotState();
-        }
-
-        /**
-         * Attaches the root wrapper to the sidebar when it has children, and
-         * detaches it when it is empty. The web component shows the header and
-         * the footer whenever their slot has an assigned element, so an empty
-         * wrapper must not stay in the slot.
-         */
-        private void updateSlotState() {
-            if (root.getChildCount() == 0) {
-                root.removeFromParent();
-            } else if (root.getParent() == null) {
-                sidebar.getElement().appendChild(root);
+            if (slot != null) {
+                removed.forEach(component -> component.getElement()
+                        .removeAttribute("slot"));
             }
         }
 
         @Override
-        public Element getElement() {
-            return root;
+        public void removeAll() {
+            remove(getChildren().toList());
+        }
+
+        @Override
+        public void addComponentAtIndex(int index, Component component) {
+            var children = getChildren().toList();
+            if (index < 0 || index > children.size()) {
+                throw new IllegalArgumentException("The index " + index
+                        + " is out of bounds for a section with "
+                        + children.size() + " components");
+            }
+            // The components of the sections are interleaved in the element
+            // tree, so translate the section index to the element index.
+            var elementIndex = index == children.size()
+                    ? getElement().getChildCount()
+                    : getElement()
+                            .indexOfChild(children.get(index).getElement());
+            assignSlot(component);
+            HasComponents.super.addComponentAtIndex(elementIndex, component);
+        }
+
+        @Override
+        public void replace(Component oldComponent, Component newComponent) {
+            if (oldComponent == null || newComponent == null
+                    || isInSection(oldComponent) && isInSection(newComponent)) {
+                HasComponents.super.replace(oldComponent, newComponent);
+            } else if (isInSection(oldComponent)) {
+                var index = indexOf(oldComponent);
+                remove(oldComponent);
+                addComponentAtIndex(index, newComponent);
+            } else {
+                add(newComponent);
+            }
+        }
+
+        private boolean isInSection(Component component) {
+            var element = component.getElement();
+            return getElement().equals(element.getParent())
+                    && Objects.equals(slot, element.getAttribute("slot"));
+        }
+
+        private void assignSlot(Component component) {
+            if (slot != null) {
+                component.getElement().setAttribute("slot", slot);
+            } else if (!(component instanceof Text)) {
+                component.getElement().removeAttribute("slot");
+            }
         }
     }
 }

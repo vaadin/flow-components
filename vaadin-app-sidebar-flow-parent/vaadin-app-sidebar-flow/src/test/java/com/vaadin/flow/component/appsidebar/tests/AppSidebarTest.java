@@ -15,14 +15,15 @@
  */
 package com.vaadin.flow.component.appsidebar.tests;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
+import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.appsidebar.AppSidebar;
-import com.vaadin.flow.component.appsidebar.AppSidebarRailMode;
 import com.vaadin.flow.component.html.Span;
 
 class AppSidebarTest {
@@ -41,139 +42,143 @@ class AppSidebarTest {
     }
 
     @Test
-    void getSections_sameInstancesReturned() {
-        Assertions.assertSame(sidebar.getHeader(), sidebar.getHeader());
-        Assertions.assertSame(sidebar.getContent(), sidebar.getContent());
-        Assertions.assertSame(sidebar.getFooter(), sidebar.getFooter());
+    void addToSections_componentsAddedToSectionSlots() {
+        var header = new Span();
+        var content = new Span();
+        var footer = new Span();
+        sidebar.getFooter().add(footer);
+        sidebar.getContent().add(content);
+        sidebar.getHeader().add(header);
+
+        Assertions.assertEquals(List.of(footer, content, header),
+                sidebar.getChildren().toList());
+        Assertions.assertEquals("header-content",
+                header.getElement().getAttribute("slot"));
+        Assertions.assertFalse(content.getElement().hasAttribute("slot"));
+        Assertions.assertEquals("footer",
+                footer.getElement().getAttribute("slot"));
+
+        Assertions.assertEquals(List.of(header),
+                sidebar.getHeader().getChildren().toList());
+        Assertions.assertEquals(List.of(content),
+                sidebar.getContent().getChildren().toList());
+        Assertions.assertEquals(List.of(footer),
+                sidebar.getFooter().getChildren().toList());
     }
 
     @Test
-    void getSections_noComponentsAdded_noChildElements() {
-        sidebar.getHeader();
-        sidebar.getContent();
-        sidebar.getFooter();
+    void addToContent_componentFromFooter_slotAttributeRemoved() {
+        var component = new Span();
+        sidebar.getFooter().add(component);
 
-        Assertions.assertEquals(0, sidebar.getElement().getChildCount());
+        sidebar.getContent().add(component);
+
+        Assertions.assertFalse(component.getElement().hasAttribute("slot"));
+        Assertions.assertEquals(List.of(component),
+                sidebar.getContent().getChildren().toList());
+        Assertions.assertEquals(0, sidebar.getFooter().getComponentCount());
     }
 
     @Test
-    void addToHeader_containerAddedToHeaderContentSlot() {
-        assertContainerAddedToSlot(sidebar.getHeader(), "header-content");
+    void addTextToContent_textAdded() {
+        sidebar.getContent().add("Text");
+
+        Assertions.assertInstanceOf(Text.class,
+                sidebar.getContent().getComponentAt(0));
     }
 
     @Test
-    void addToContent_containerAddedToDefaultSlot() {
-        assertContainerAddedToSlot(sidebar.getContent(), null);
+    void remove_componentRemovedAndSlotAttributeRemoved() {
+        var component = new Span();
+        sidebar.getFooter().add(component);
+
+        sidebar.getFooter().remove(component);
+
+        Assertions.assertNull(component.getElement().getParent());
+        Assertions.assertFalse(component.getElement().hasAttribute("slot"));
     }
 
     @Test
-    void addToFooter_containerAddedToFooterSlot() {
-        assertContainerAddedToSlot(sidebar.getFooter(), "footer");
+    void remove_componentFromOtherSection_throws() {
+        var component = new Span();
+        sidebar.getHeader().add(component);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> sidebar.getFooter().remove(component));
+        Assertions.assertEquals(sidebar.getElement(),
+                component.getElement().getParent());
     }
 
     @Test
-    void removeLastComponent_containerRemoved() {
+    void removeAll_onlySectionComponentsRemoved() {
+        var header = new Span();
+        var content = new Span();
+        sidebar.getHeader().add(header);
+        sidebar.getContent().add(content);
+        sidebar.getFooter().add(new Span(), new Span());
+
+        sidebar.getFooter().removeAll();
+
+        Assertions.assertEquals(List.of(header, content),
+                sidebar.getChildren().toList());
+    }
+
+    @Test
+    void addComponentAtIndex_componentAddedAtSectionIndex() {
         var first = new Span();
         var second = new Span();
-        var footer = sidebar.getFooter();
-        footer.add(first, second);
+        var third = new Span();
+        sidebar.getFooter().add(first);
+        sidebar.getContent().add(new Span());
+        sidebar.getFooter().add(third);
 
-        footer.remove(first);
-        Assertions.assertEquals(sidebar.getElement(),
-                footer.getElement().getParent());
+        sidebar.getFooter().addComponentAtIndex(1, second);
 
-        footer.remove(second);
-        Assertions.assertNull(footer.getElement().getParent());
+        Assertions.assertEquals("footer",
+                second.getElement().getAttribute("slot"));
+        Assertions.assertEquals(List.of(first, second, third),
+                sidebar.getFooter().getChildren().toList());
     }
 
     @Test
-    void removeAll_containerRemoved() {
-        var footer = sidebar.getFooter();
-        footer.add(new Span(), new Span());
+    void addComponentAtIndex_indexOutOfBounds_throws() {
+        sidebar.getContent().add(new Span(), new Span());
 
-        footer.removeAll();
-
-        Assertions.assertNull(footer.getElement().getParent());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> sidebar.getFooter().addComponentAtIndex(1, new Span()));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> sidebar.getFooter().addComponentAtIndex(-1, new Span()));
     }
 
     @Test
-    void addComponentAtIndex_containerAdded() {
-        var footer = sidebar.getFooter();
+    void replace_newComponentTakesPositionAndSlot() {
+        var first = new Span();
+        var second = new Span();
+        var replacement = new Span();
+        sidebar.getFooter().add(first, second);
 
-        footer.addComponentAtIndex(0, new Span());
+        sidebar.getFooter().replace(first, replacement);
 
-        Assertions.assertEquals(sidebar.getElement(),
-                footer.getElement().getParent());
+        Assertions.assertEquals(List.of(replacement, second),
+                sidebar.getFooter().getChildren().toList());
+        Assertions.assertEquals("footer",
+                replacement.getElement().getAttribute("slot"));
+        Assertions.assertNull(first.getElement().getParent());
+        Assertions.assertFalse(first.getElement().hasAttribute("slot"));
     }
 
     @Test
-    void addComponentAsFirst_containerAdded() {
-        var footer = sidebar.getFooter();
+    void replace_oldComponentNotInSection_newComponentAdded() {
+        var header = new Span();
+        var replacement = new Span();
+        sidebar.getHeader().add(header);
 
-        footer.addComponentAsFirst(new Span());
+        sidebar.getFooter().replace(header, replacement);
 
-        Assertions.assertEquals(sidebar.getElement(),
-                footer.getElement().getParent());
+        Assertions.assertEquals(List.of(header),
+                sidebar.getHeader().getChildren().toList());
+        Assertions.assertEquals(List.of(replacement),
+                sidebar.getFooter().getChildren().toList());
     }
 
-    @Test
-    void addText_containerAdded() {
-        var footer = sidebar.getFooter();
-
-        footer.add("Text");
-
-        Assertions.assertEquals(sidebar.getElement(),
-                footer.getElement().getParent());
-    }
-
-    @Test
-    void setRail_isRail() {
-        Assertions.assertFalse(sidebar.isRail());
-        Assertions.assertFalse(sidebar.getElement().getProperty("rail", false));
-
-        sidebar.setRail(true);
-        Assertions.assertTrue(sidebar.isRail());
-        Assertions.assertTrue(sidebar.getElement().getProperty("rail", false));
-
-        sidebar.setRail(false);
-        Assertions.assertFalse(sidebar.isRail());
-        Assertions.assertFalse(sidebar.getElement().getProperty("rail", false));
-    }
-
-    @Test
-    void setRailMode_getRailMode() {
-        Assertions.assertEquals(AppSidebarRailMode.ICON_ONLY,
-                sidebar.getRailMode());
-        Assertions.assertFalse(sidebar.getElement().hasProperty("railMode"));
-
-        sidebar.setRailMode(AppSidebarRailMode.ICON_ON_TOP);
-        Assertions.assertEquals(AppSidebarRailMode.ICON_ON_TOP,
-                sidebar.getRailMode());
-        Assertions.assertEquals("icon-on-top",
-                sidebar.getElement().getProperty("railMode"));
-
-        sidebar.setRailMode(AppSidebarRailMode.ICON_ONLY);
-        Assertions.assertEquals(AppSidebarRailMode.ICON_ONLY,
-                sidebar.getRailMode());
-        Assertions.assertEquals("icon-only",
-                sidebar.getElement().getProperty("railMode"));
-    }
-
-    @Test
-    void setRailModeToNull_throws() {
-        Assertions.assertThrows(NullPointerException.class,
-                () -> sidebar.setRailMode(null));
-    }
-
-    private void assertContainerAddedToSlot(HasComponents container,
-            String slot) {
-        var component = new Span();
-        container.add(component);
-
-        var root = container.getElement();
-        Assertions.assertEquals(root, component.getElement().getParent());
-        Assertions.assertEquals(sidebar.getElement(), root.getParent());
-        Assertions.assertEquals(slot, root.getAttribute("slot"));
-        Assertions.assertEquals("contents", root.getStyle().get("display"));
-    }
 }

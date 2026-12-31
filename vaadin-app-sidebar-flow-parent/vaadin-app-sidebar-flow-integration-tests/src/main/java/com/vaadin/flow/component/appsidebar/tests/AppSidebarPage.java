@@ -16,14 +16,11 @@
 package com.vaadin.flow.component.appsidebar.tests;
 
 import com.vaadin.flow.component.appsidebar.AppSidebar;
-import com.vaadin.flow.component.appsidebar.AppSidebarRailMode;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Input;
-import com.vaadin.flow.component.html.NativeButton;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
-import com.vaadin.flow.dom.Style;
 import com.vaadin.flow.router.Route;
 
 @Route("vaadin-app-sidebar")
@@ -51,18 +48,6 @@ public class AppSidebarPage extends Div {
         sidebar.getContent().add(mainNav);
         sidebar.getFooter().add(footerNav);
 
-        var toggleRail = new NativeButton("Toggle rail",
-                event -> sidebar.setRail(!sidebar.isRail()));
-        toggleRail.setId("toggle-rail");
-
-        var toggleRailMode = new NativeButton("Toggle rail mode",
-                event -> sidebar.setRailMode(
-                        sidebar.getRailMode() == AppSidebarRailMode.ICON_ONLY
-                                ? AppSidebarRailMode.ICON_ON_TOP
-                                : AppSidebarRailMode.ICON_ONLY));
-        toggleRailMode.setId("toggle-rail-mode");
-
-        getStyle().setDisplay(Style.Display.FLEX);
-        add(sidebar, new Div(toggleRail, toggleRailMode));
+        add(sidebar);
     }
 }
