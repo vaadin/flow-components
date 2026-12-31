@@ -34,8 +34,7 @@ import com.vaadin.flow.dom.Element;
 
 /**
  * App Sidebar is a sidebar for application navigation, with a header, a
- * scrollable content area and a footer. Add components to these areas with
- * {@link #getHeader()}, {@link #getContent()} and {@link #getFooter()}:
+ * scrollable content area and a footer.
  *
  * <pre>
  * AppSidebar sidebar = new AppSidebar();
