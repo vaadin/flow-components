@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.appsidebar.AppSidebar;
+import com.vaadin.flow.component.appsidebar.AppSidebarRailMode;
 import com.vaadin.flow.component.html.Span;
 
 class AppSidebarTest {
@@ -124,4 +125,83 @@ class AppSidebarTest {
         Assertions.assertFalse(first.getElement().hasAttribute("slot"));
     }
 
+    @Test
+    void setHeaderTitle_getHeaderTitle() {
+        Assertions.assertNull(sidebar.getHeaderTitle());
+        Assertions.assertFalse(sidebar.getElement().hasProperty("headerTitle"));
+
+        sidebar.setHeaderTitle("My App");
+        Assertions.assertEquals("My App", sidebar.getHeaderTitle());
+        Assertions.assertEquals("My App",
+                sidebar.getElement().getProperty("headerTitle"));
+
+        sidebar.setHeaderTitle(null);
+        Assertions.assertNull(sidebar.getHeaderTitle());
+        Assertions.assertFalse(sidebar.getElement().hasProperty("headerTitle"));
+    }
+
+    @Test
+    void setLogo_getLogo() {
+        Assertions.assertNull(sidebar.getLogo());
+
+        var logo = new Span();
+        sidebar.setLogo(logo);
+        Assertions.assertEquals(logo, sidebar.getLogo());
+        Assertions.assertEquals(sidebar.getElement(),
+                logo.getElement().getParent());
+        Assertions.assertEquals("logo", logo.getElement().getAttribute("slot"));
+
+        sidebar.setLogo(null);
+        Assertions.assertNull(sidebar.getLogo());
+        Assertions.assertNull(logo.getElement().getParent());
+        Assertions.assertFalse(logo.getElement().hasAttribute("slot"));
+    }
+
+    @Test
+    void setLogo_logoNotInSections() {
+        sidebar.setLogo(new Span());
+
+        Assertions.assertEquals(0, sidebar.getHeader().getComponentCount());
+        Assertions.assertEquals(0, sidebar.getContent().getComponentCount());
+        Assertions.assertEquals(0, sidebar.getFooter().getComponentCount());
+    }
+
+    @Test
+    void setRail_isRail() {
+        Assertions.assertFalse(sidebar.isRail());
+        Assertions.assertFalse(sidebar.getElement().getProperty("rail", false));
+
+        sidebar.setRail(true);
+        Assertions.assertTrue(sidebar.isRail());
+        Assertions.assertTrue(sidebar.getElement().getProperty("rail", false));
+
+        sidebar.setRail(false);
+        Assertions.assertFalse(sidebar.isRail());
+        Assertions.assertFalse(sidebar.getElement().getProperty("rail", false));
+    }
+
+    @Test
+    void setRailMode_getRailMode() {
+        Assertions.assertEquals(AppSidebarRailMode.ICON_ONLY,
+                sidebar.getRailMode());
+        Assertions.assertFalse(sidebar.getElement().hasProperty("railMode"));
+
+        sidebar.setRailMode(AppSidebarRailMode.ICON_ON_TOP);
+        Assertions.assertEquals(AppSidebarRailMode.ICON_ON_TOP,
+                sidebar.getRailMode());
+        Assertions.assertEquals("icon-on-top",
+                sidebar.getElement().getProperty("railMode"));
+
+        sidebar.setRailMode(AppSidebarRailMode.ICON_ONLY);
+        Assertions.assertEquals(AppSidebarRailMode.ICON_ONLY,
+                sidebar.getRailMode());
+        Assertions.assertEquals("icon-only",
+                sidebar.getElement().getProperty("railMode"));
+    }
+
+    @Test
+    void setRailModeToNull_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> sidebar.setRailMode(null));
+    }
 }
