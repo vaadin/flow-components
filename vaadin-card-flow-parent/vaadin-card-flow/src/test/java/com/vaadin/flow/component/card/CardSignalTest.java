@@ -74,7 +74,6 @@ class CardSignalTest extends AbstractSignalsTest {
 
         var exception = Assertions.assertThrows(BindingActiveException.class,
                 () -> card.removeAll());
-        // The message names the method that was called.
         Assertions.assertTrue(exception.getMessage().startsWith("removeAll"),
                 "Unexpected message: " + exception.getMessage());
         Assertions.assertEquals(1, card.getChildren().count());
