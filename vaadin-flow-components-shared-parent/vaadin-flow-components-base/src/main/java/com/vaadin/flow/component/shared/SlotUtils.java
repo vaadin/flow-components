@@ -26,6 +26,9 @@ import com.vaadin.flow.dom.Element;
 
 /**
  * Util methods for handling child elements inside slots.
+ * <p>
+ * The slot name {@code null} stands for the default slot, which holds the
+ * children that have no {@code slot} attribute.
  *
  * @author Vaadin Ltd
  * @since 23.1
@@ -38,13 +41,32 @@ public class SlotUtils {
      * @param parent
      *            the component to get children from, not {@code null}
      * @param slot
-     *            the name of the slot inside the parent, not {@code null}
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
      * @return the child elements of the parent that are inside the slot
      */
     public static Stream<Element> getElementsInSlot(HasElement parent,
             String slot) {
         return parent.getElement().getChildren()
-                .filter(child -> slot.equals(child.getAttribute("slot")));
+                .filter(child -> isInSlot(parent, slot, child));
+    }
+
+    /**
+     * Gets all the child components of the parent that are in the specified
+     * slot.
+     *
+     * @param parent
+     *            the component to get children from, not {@code null}
+     * @param slot
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
+     * @return the child components of the parent that are inside the slot
+     * @since 25.5
+     */
+    public static Stream<Component> getComponentsInSlot(HasElement parent,
+            String slot) {
+        return getElementsInSlot(parent, slot).map(Element::getComponent)
+                .flatMap(Optional::stream);
     }
 
     /**
@@ -53,13 +75,12 @@ public class SlotUtils {
      * @param parent
      *            the component whose slot to clear
      * @param slot
-     *            the name of the slot to clear
+     *            the name of the slot to clear, or {@code null} for the default
+     *            slot
      */
     public static void clearSlot(HasElement parent, String slot) {
-        getElementsInSlot(parent, slot).toList().forEach(element -> {
-            element.removeAttribute("slot");
-            parent.getElement().removeChild(element);
-        });
+        getElementsInSlot(parent, slot).toList()
+                .forEach(element -> removeElement(parent, element));
     }
 
     /**
@@ -69,7 +90,8 @@ public class SlotUtils {
      * @param parent
      *            the component to get child from, not {@code null}
      * @param slot
-     *            the name of the slot inside the parent, not {@code null}
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
      * @return a child component of the parent in the specified slot, or
      *         {@code null} if none is found
      */
@@ -85,11 +107,13 @@ public class SlotUtils {
      *            the parent component to add the components to, not
      *            {@code null}
      * @param slot
-     *            the name of the slot inside the parent, not {@code null}
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
      * @param components
      *            components to add to the specified slot.
      * @throws IllegalArgumentException
-     *             if any of the components is a {@link Text} component.
+     *             if any of the components is a {@link Text} component and the
+     *             slot is not the default slot.
      * @throws NullPointerException
      *             if the components array is null.
      * @since 24.0
@@ -100,12 +124,7 @@ public class SlotUtils {
 
         for (Component component : components) {
             if (component != null) {
-                if (component instanceof Text) {
-                    throw new IllegalArgumentException("Text as a " + slot
-                            + " slot content is not supported. "
-                            + "Consider wrapping the Text inside a Div.");
-                }
-
+                requireNoTextInNamedSlot(slot, component);
                 addElementToSlot(parent, component.getElement(), slot);
             }
         }
@@ -117,7 +136,8 @@ public class SlotUtils {
      * @param parent
      *            the parent component to add the elements to, not {@code null}
      * @param slot
-     *            the name of the slot inside the parent, not {@code null}
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
      * @param elements
      *            elements to add to the specified slot.
      * @throws NullPointerException
@@ -136,6 +156,133 @@ public class SlotUtils {
     }
 
     /**
+     * Adds a component to the specified slot in the parent component, at the
+     * given index among the children that are in that slot. Children in other
+     * slots are not counted.
+     *
+     * @param parent
+     *            the parent component to add the component to, not {@code null}
+     * @param slot
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
+     * @param index
+     *            the index among the children in the slot, from {@code 0} to
+     *            the number of children in the slot
+     * @param component
+     *            the component to add, not {@code null}
+     * @throws IllegalArgumentException
+     *             if the index is out of bounds, or if the component is a
+     *             {@link Text} component and the slot is not the default slot.
+     * @since 25.5
+     */
+    public static void addToSlotAtIndex(HasElement parent, String slot,
+            int index, Component component) {
+        Objects.requireNonNull(parent, "Parent cannot be null");
+        Objects.requireNonNull(component, "Component cannot be null");
+        requireNoTextInNamedSlot(slot, component);
+
+        var elements = getElementsInSlot(parent, slot).toList();
+        if (index < 0 || index > elements.size()) {
+            throw new IllegalArgumentException(
+                    "The index " + index + " is out of bounds for a slot with "
+                            + elements.size() + " children");
+        }
+
+        // The children of different slots are interleaved in the element
+        // tree, so translate the slot index to the element index.
+        var elementIndex = index == elements.size()
+                ? parent.getElement().getChildCount()
+                : parent.getElement().indexOfChild(elements.get(index));
+        setSlotAttribute(component.getElement(), slot);
+        parent.getElement().insertChild(elementIndex, component.getElement());
+    }
+
+    /**
+     * Removes the given components from the specified slot in the parent
+     * component. Components that have no parent are ignored.
+     *
+     * @param parent
+     *            the parent component to remove the components from, not
+     *            {@code null}
+     * @param slot
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
+     * @param components
+     *            the components to remove from the specified slot.
+     * @throws IllegalArgumentException
+     *             if any of the components has a parent but is not in the
+     *             specified slot of the parent component.
+     * @since 25.5
+     */
+    public static void removeFromSlot(HasElement parent, String slot,
+            Component... components) {
+        Objects.requireNonNull(parent, "Parent cannot be null");
+
+        var toRemove = Stream.of(components)
+                .filter(component -> component != null
+                        && component.getElement().getParent() != null)
+                .toList();
+        toRemove.forEach(component -> {
+            if (!isInSlot(parent, slot, component.getElement())) {
+                throw new IllegalArgumentException("The given component ("
+                        + component + ") is not in the " + slot + " slot");
+            }
+        });
+        toRemove.forEach(
+                component -> removeElement(parent, component.getElement()));
+    }
+
+    /**
+     * Replaces a component in the specified slot in the parent component with
+     * another component, which takes the position of the replaced one.
+     * <p>
+     * If the old component is {@code null} or not in the slot, the new
+     * component is added to the end of the slot. If the new component is
+     * {@code null}, the old component is removed. If both components are in the
+     * slot, they swap positions.
+     *
+     * @param parent
+     *            the parent component that has the slot, not {@code null}
+     * @param slot
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
+     * @param oldComponent
+     *            the component to replace, can be {@code null}
+     * @param newComponent
+     *            the component to put in its place, can be {@code null}
+     * @since 25.5
+     */
+    public static void replaceInSlot(HasElement parent, String slot,
+            Component oldComponent, Component newComponent) {
+        Objects.requireNonNull(parent, "Parent cannot be null");
+
+        if (newComponent == null) {
+            removeFromSlot(parent, slot, oldComponent);
+            return;
+        }
+        if (oldComponent == null
+                || !isInSlot(parent, slot, oldComponent.getElement())) {
+            addToSlot(parent, slot, newComponent);
+            return;
+        }
+
+        var components = getComponentsInSlot(parent, slot).toList();
+        var oldIndex = components.indexOf(oldComponent);
+        var newIndex = components.indexOf(newComponent);
+        if (newIndex < 0) {
+            removeFromSlot(parent, slot, oldComponent);
+            addToSlotAtIndex(parent, slot, oldIndex, newComponent);
+        } else {
+            // Swap: move the latter component to the position of the former,
+            // then the former to the position after where the latter was.
+            var first = Math.min(oldIndex, newIndex);
+            var second = Math.max(oldIndex, newIndex);
+            addToSlotAtIndex(parent, slot, first, components.get(second));
+            addToSlotAtIndex(parent, slot, second + 1, components.get(first));
+        }
+    }
+
+    /**
      * Clears the specific slot in the parent component and adds components to
      * it.
      *
@@ -143,7 +290,8 @@ public class SlotUtils {
      *            the parent component to add the components to, not
      *            {@code null}
      * @param slot
-     *            the name of the slot inside the parent, not {@code null}
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
      * @param components
      *            components to add to the specified slot.
      * @throws NullPointerException
@@ -164,7 +312,8 @@ public class SlotUtils {
      * @param parent
      *            the parent component to add the elements to, not {@code null}
      * @param slot
-     *            the name of the slot inside the parent, not {@code null}
+     *            the name of the slot inside the parent, or {@code null} for
+     *            the default slot
      * @param elements
      *            elements to add to the specified slot.
      * @throws NullPointerException
@@ -179,9 +328,38 @@ public class SlotUtils {
         addToSlot(parent, slot, elements);
     }
 
+    private static boolean isInSlot(HasElement parent, String slot,
+            Element element) {
+        return parent.getElement().equals(element.getParent())
+                && Objects.equals(slot, element.getAttribute("slot"));
+    }
+
+    private static void requireNoTextInNamedSlot(String slot,
+            Component component) {
+        if (slot != null && component instanceof Text) {
+            throw new IllegalArgumentException(
+                    "Text as a " + slot + " slot content is not supported. "
+                            + "Consider wrapping the Text inside a Div.");
+        }
+    }
+
     private static void addElementToSlot(HasElement parent, Element element,
             String slot) {
-        element.setAttribute("slot", slot);
+        setSlotAttribute(element, slot);
         parent.getElement().appendChild(element);
+    }
+
+    private static void removeElement(HasElement parent, Element element) {
+        setSlotAttribute(element, null);
+        parent.getElement().removeChild(element);
+    }
+
+    private static void setSlotAttribute(Element element, String slot) {
+        if (slot != null) {
+            element.setAttribute("slot", slot);
+        } else if (!element.isTextNode()) {
+            // A text node has no attributes and is always in the default slot
+            element.removeAttribute("slot");
+        }
     }
 }
