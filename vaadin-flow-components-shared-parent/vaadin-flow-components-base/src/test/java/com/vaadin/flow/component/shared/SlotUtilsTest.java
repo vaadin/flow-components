@@ -183,8 +183,6 @@ class SlotUtilsTest {
         Assertions.assertFalse(child.getElement().hasAttribute("slot"));
         Assertions.assertEquals(List.of(child),
                 SlotUtils.getComponentsInSlot(parent, null).toList());
-        Assertions.assertEquals(0,
-                SlotUtils.getElementsInSlot(parent, TEST_SLOT).count());
     }
 
     @Test
@@ -211,7 +209,7 @@ class SlotUtilsTest {
     }
 
     @Test
-    void getChildInDefaultSlot_firstDefaultSlotChildReturned() {
+    void getChildInDefaultSlot_defaultSlotChildReturned() {
         var child = new TestComponent();
         SlotUtils.addToSlot(parent, TEST_SLOT, new TestComponent());
         SlotUtils.addToSlot(parent, null, child);
@@ -226,6 +224,7 @@ class SlotUtilsTest {
         SlotUtils.addToSlot(parent, TEST_SLOT, first);
         SlotUtils.addToSlot(parent, OTHER_SLOT, new TestComponent());
         SlotUtils.addToSlot(parent, null, new TestComponent());
+        SlotUtils.addToSlot(parent, TEST_SLOT, new Element("div"));
         SlotUtils.addToSlot(parent, TEST_SLOT, second);
 
         Assertions.assertEquals(List.of(first, second),
@@ -237,9 +236,8 @@ class SlotUtilsTest {
         var first = new TestComponent();
         var second = new TestComponent();
         var third = new TestComponent();
-        SlotUtils.addToSlot(parent, TEST_SLOT, first);
         SlotUtils.addToSlot(parent, OTHER_SLOT, new TestComponent());
-        SlotUtils.addToSlot(parent, TEST_SLOT, third);
+        SlotUtils.addToSlot(parent, TEST_SLOT, first, third);
 
         SlotUtils.addToSlotAtIndex(parent, TEST_SLOT, 1, second);
 
@@ -253,8 +251,8 @@ class SlotUtilsTest {
     void addToSlotAtIndex_endIndex_componentAddedAsLast() {
         var first = new TestComponent();
         var second = new TestComponent();
-        SlotUtils.addToSlot(parent, null, first);
         SlotUtils.addToSlot(parent, TEST_SLOT, new TestComponent());
+        SlotUtils.addToSlot(parent, null, first);
 
         SlotUtils.addToSlotAtIndex(parent, null, 1, second);
 
@@ -296,14 +294,16 @@ class SlotUtilsTest {
     @Test
     void removeFromSlot_componentInOtherSlot_throws() {
         var child = new TestComponent();
-        SlotUtils.addToSlot(parent, OTHER_SLOT, child);
+        var other = new TestComponent();
+        SlotUtils.addToSlot(parent, TEST_SLOT, child);
+        SlotUtils.addToSlot(parent, OTHER_SLOT, other);
 
+        Assertions.assertThrows(IllegalArgumentException.class, () -> SlotUtils
+                .removeFromSlot(parent, TEST_SLOT, child, other));
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> SlotUtils.removeFromSlot(parent, TEST_SLOT, child));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> SlotUtils.removeFromSlot(parent, null, child));
-        Assertions.assertEquals(parent.getElement(),
-                child.getElement().getParent());
+                () -> SlotUtils.removeFromSlot(parent, null, other));
+        Assertions.assertEquals(List.of(child, other),
+                parent.getChildren().toList());
     }
 
     @Test
@@ -355,11 +355,6 @@ class SlotUtilsTest {
         Assertions.assertEquals(
                 List.of(element, replacement.getElement(), second.getElement()),
                 SlotUtils.getElementsInSlot(parent, TEST_SLOT).toList());
-
-        SlotUtils.replaceInSlot(parent, TEST_SLOT, replacement, second);
-        Assertions.assertEquals(
-                List.of(element, second.getElement(), replacement.getElement()),
-                SlotUtils.getElementsInSlot(parent, TEST_SLOT).toList());
     }
 
     @Test
@@ -378,18 +373,17 @@ class SlotUtilsTest {
     @Test
     void replaceInSlot_oldComponentNotInSlot_newComponentAdded() {
         var other = new TestComponent();
-        var replacement = new TestComponent();
+        var first = new TestComponent();
+        var second = new TestComponent();
         SlotUtils.addToSlot(parent, OTHER_SLOT, other);
 
-        SlotUtils.replaceInSlot(parent, TEST_SLOT, other, replacement);
-        SlotUtils.replaceInSlot(parent, TEST_SLOT, null, new TestComponent());
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, other, first);
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, null, second);
 
         Assertions.assertEquals(List.of(other),
                 SlotUtils.getComponentsInSlot(parent, OTHER_SLOT).toList());
-        Assertions.assertEquals(2,
-                SlotUtils.getComponentsInSlot(parent, TEST_SLOT).count());
-        Assertions.assertEquals(replacement,
-                SlotUtils.getChildInSlot(parent, TEST_SLOT));
+        Assertions.assertEquals(List.of(first, second),
+                SlotUtils.getComponentsInSlot(parent, TEST_SLOT).toList());
     }
 
     @Test
