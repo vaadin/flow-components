@@ -21,11 +21,6 @@
         </dependency>
         <dependency>
             <groupId>com.vaadin</groupId>
-            <artifactId>flow-test-util</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.vaadin</groupId>
             <artifactId>vaadin-app-sidebar-flow</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -33,6 +28,7 @@
             <groupId>com.vaadin</groupId>
             <artifactId>vaadin-app-sidebar-testbench</artifactId>
             <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.vaadin</groupId>
