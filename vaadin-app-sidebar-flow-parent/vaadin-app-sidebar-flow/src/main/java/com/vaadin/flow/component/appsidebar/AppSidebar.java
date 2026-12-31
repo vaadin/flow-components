@@ -37,9 +37,15 @@ import com.vaadin.flow.dom.Element;
  * scrollable content area and a footer.
  *
  * <pre>
+ * SideNav mainNav = new SideNav();
+ * mainNav.addItem(new SideNavItem("Home", "/"));
+ *
+ * SideNav footerNav = new SideNav();
+ * footerNav.addItem(new SideNavItem("Support", "/support"));
+ *
  * AppSidebar sidebar = new AppSidebar();
- * sidebar.getContent().add(mainNavigation);
- * sidebar.getFooter().add(secondaryNavigation);
+ * sidebar.getContent().add(mainNav);
+ * sidebar.getFooter().add(footerNav);
  * </pre>
  * <p>
  * This component is experimental and needs to be enabled with the
