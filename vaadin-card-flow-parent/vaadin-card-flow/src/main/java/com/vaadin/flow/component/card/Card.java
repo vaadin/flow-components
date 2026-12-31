@@ -17,7 +17,6 @@ package com.vaadin.flow.component.card;
 
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import com.vaadin.flow.component.Component;
@@ -31,7 +30,6 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.SlotUtils;
-import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.nodefeature.SignalBindingFeature;
 import com.vaadin.flow.signals.BindingActiveException;
 
@@ -350,15 +348,13 @@ public class Card extends Component implements HasSize, HasAriaLabel,
      * @since 24.7.2
      */
     public Component[] getFooterComponents() {
-        return SlotUtils.getElementsInSlot(this, FOOTER_SLOT_NAME)
-                .map(Element::getComponent).map(Optional::orElseThrow)
+        return SlotUtils.getComponentsInSlot(this, FOOTER_SLOT_NAME)
                 .toArray(Component[]::new);
     }
 
     @Override
     public Stream<Component> getChildren() {
-        return super.getChildren()
-                .filter(child -> !child.getElement().hasAttribute("slot"));
+        return SlotUtils.getComponentsInSlot(this, null);
     }
 
     @Override
@@ -369,7 +365,7 @@ public class Card extends Component implements HasSize, HasAriaLabel,
             throw new BindingActiveException(
                     "removeAll is not allowed while a binding for children exists.");
         }
-        getChildren().toList().forEach(this::remove);
+        SlotUtils.clearSlot(this, null);
     }
 
     /**
@@ -389,29 +385,11 @@ public class Card extends Component implements HasSize, HasAriaLabel,
 
     @Override
     public void addComponentAtIndex(int index, Component component) {
-        if (index < 0) {
-            throw new IllegalArgumentException(
-                    "Cannot add a component with a negative index");
+        if (hasChildrenBinding()) {
+            throw new BindingActiveException(
+                    "addComponentAtIndex is not allowed while a binding for children exists.");
         }
-
-        var children = getChildren().toList();
-
-        if (index > children.size()) {
-            throw new IllegalArgumentException(
-                    "The 'index' argument is out of bounds. The specified index ("
-                            + index
-                            + ") is greater than the current number of child components in the default slot ("
-                            + children.size() + ").");
-        }
-
-        // The default-slot index is relative to getChildren(), which excludes
-        // the slotted children (header, footer, ...) that are interleaved in
-        // the element tree. Translate it to the element index and delegate to
-        // the default implementation so its signal-binding checks still run.
-        var elementIndex = index == children.size()
-                ? getElement().getChildCount()
-                : getElement().indexOfChild(children.get(index).getElement());
-        HasComponents.super.addComponentAtIndex(elementIndex, component);
+        SlotUtils.addToSlotAtIndex(this, null, index, component);
     }
 
     private void doSetTitle(String title) {
