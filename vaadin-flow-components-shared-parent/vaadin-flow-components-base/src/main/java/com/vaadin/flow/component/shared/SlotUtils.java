@@ -80,7 +80,7 @@ public class SlotUtils {
      */
     public static void clearSlot(HasElement parent, String slot) {
         getElementsInSlot(parent, slot).toList()
-                .forEach(element -> removeElement(parent, element));
+                .forEach(element -> removeElementFromSlot(parent, element));
     }
 
     /**
@@ -229,8 +229,8 @@ public class SlotUtils {
                                 + (slot != null ? slot : "default") + " slot");
             }
         });
-        toRemove.forEach(
-                component -> removeElement(parent, component.getElement()));
+        toRemove.forEach(component -> removeElementFromSlot(parent,
+                component.getElement()));
     }
 
     /**
@@ -355,7 +355,8 @@ public class SlotUtils {
         parent.getElement().appendChild(element);
     }
 
-    private static void removeElement(HasElement parent, Element element) {
+    private static void removeElementFromSlot(HasElement parent,
+            Element element) {
         setSlotAttribute(element, null);
         parent.getElement().removeChild(element);
     }
