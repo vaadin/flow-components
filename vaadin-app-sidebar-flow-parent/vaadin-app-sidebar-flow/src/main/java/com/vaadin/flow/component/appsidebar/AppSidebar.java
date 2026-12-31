@@ -79,8 +79,8 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
     }
 
     /**
-     * Gets the main content area of the sidebar. It scrolls when the content
-     * does not fit.
+     * Gets the content area of the sidebar. It scrolls when the content does
+     * not fit.
      *
      * @return the content container
      */
@@ -124,7 +124,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
     }
 
     /**
-     * Container for the components in the main content area of an
+     * Container for the components in the content area of an
      * {@link AppSidebar}.
      *
      * @see AppSidebar#getContent()
