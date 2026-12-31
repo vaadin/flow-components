@@ -359,7 +359,6 @@ public class Card extends Component implements HasSize, HasAriaLabel,
 
     @Override
     public void removeAll() {
-        // SlotUtils does not check for an active children binding.
         if (hasChildrenBinding()) {
             throw new BindingActiveException(
                     "removeAll is not allowed while a binding for children exists.");
