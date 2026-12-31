@@ -343,6 +343,39 @@ class SlotUtilsTest {
     }
 
     @Test
+    void replaceInSlot_elementWithoutComponentInSlot_positionsKept() {
+        var element = new Element("div");
+        var first = new TestComponent();
+        var second = new TestComponent();
+        var replacement = new TestComponent();
+        SlotUtils.addToSlot(parent, TEST_SLOT, element);
+        SlotUtils.addToSlot(parent, TEST_SLOT, first, second);
+
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, first, replacement);
+        Assertions.assertEquals(
+                List.of(element, replacement.getElement(), second.getElement()),
+                SlotUtils.getElementsInSlot(parent, TEST_SLOT).toList());
+
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, replacement, second);
+        Assertions.assertEquals(
+                List.of(element, second.getElement(), replacement.getElement()),
+                SlotUtils.getElementsInSlot(parent, TEST_SLOT).toList());
+    }
+
+    @Test
+    void replaceInSlot_sameComponent_notMoved() {
+        var child = new TestComponent();
+        var other = new TestComponent();
+        SlotUtils.addToSlot(parent, TEST_SLOT, child);
+        SlotUtils.addToSlot(parent, OTHER_SLOT, other);
+
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, child, child);
+
+        Assertions.assertEquals(List.of(child, other),
+                parent.getChildren().toList());
+    }
+
+    @Test
     void replaceInSlot_oldComponentNotInSlot_newComponentAdded() {
         var other = new TestComponent();
         var replacement = new TestComponent();

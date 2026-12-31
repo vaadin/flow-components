@@ -47,8 +47,8 @@ public class SlotUtils {
      */
     public static Stream<Element> getElementsInSlot(HasElement parent,
             String slot) {
-        return parent.getElement().getChildren()
-                .filter(child -> isInSlot(parent, slot, child));
+        return parent.getElement().getChildren().filter(
+                child -> Objects.equals(slot, child.getAttribute("slot")));
     }
 
     /**
@@ -224,8 +224,9 @@ public class SlotUtils {
                 .toList();
         toRemove.forEach(component -> {
             if (!isInSlot(parent, slot, component.getElement())) {
-                throw new IllegalArgumentException("The given component ("
-                        + component + ") is not in the " + slot + " slot");
+                throw new IllegalArgumentException(
+                        "The given component (" + component + ") is not in the "
+                                + (slot != null ? slot : "default") + " slot");
             }
         });
         toRemove.forEach(
@@ -239,7 +240,8 @@ public class SlotUtils {
      * If the old component is {@code null} or not in the slot, the new
      * component is added to the end of the slot. If the new component is
      * {@code null}, the old component is removed. If both components are in the
-     * slot, they swap positions.
+     * slot, they swap positions. If both are the same component, nothing
+     * changes.
      *
      * @param parent
      *            the parent component that has the slot, not {@code null}
@@ -266,19 +268,23 @@ public class SlotUtils {
             return;
         }
 
-        var components = getComponentsInSlot(parent, slot).toList();
-        var oldIndex = components.indexOf(oldComponent);
-        var newIndex = components.indexOf(newComponent);
+        // The indexes count elements, as addToSlotAtIndex does, so that an
+        // element without a component in the slot does not shift them.
+        var elements = getElementsInSlot(parent, slot).toList();
+        var oldIndex = elements.indexOf(oldComponent.getElement());
+        var newIndex = elements.indexOf(newComponent.getElement());
         if (newIndex < 0) {
             removeFromSlot(parent, slot, oldComponent);
             addToSlotAtIndex(parent, slot, oldIndex, newComponent);
-        } else {
+        } else if (oldIndex != newIndex) {
             // Swap: move the latter component to the position of the former,
             // then the former to the position after where the latter was.
-            var first = Math.min(oldIndex, newIndex);
-            var second = Math.max(oldIndex, newIndex);
-            addToSlotAtIndex(parent, slot, first, components.get(second));
-            addToSlotAtIndex(parent, slot, second + 1, components.get(first));
+            var former = oldIndex < newIndex ? oldComponent : newComponent;
+            var latter = oldIndex < newIndex ? newComponent : oldComponent;
+            addToSlotAtIndex(parent, slot, Math.min(oldIndex, newIndex),
+                    latter);
+            addToSlotAtIndex(parent, slot, Math.max(oldIndex, newIndex) + 1,
+                    former);
         }
     }
 

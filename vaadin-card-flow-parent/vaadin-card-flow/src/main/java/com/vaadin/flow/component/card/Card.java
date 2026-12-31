@@ -359,8 +359,7 @@ public class Card extends Component implements HasSize, HasAriaLabel,
 
     @Override
     public void removeAll() {
-        // Removing the children one by one only rejects an active binding
-        // while the bound list is non-empty.
+        // SlotUtils does not check for an active children binding.
         if (hasChildrenBinding()) {
             throw new BindingActiveException(
                     "removeAll is not allowed while a binding for children exists.");
@@ -385,11 +384,29 @@ public class Card extends Component implements HasSize, HasAriaLabel,
 
     @Override
     public void addComponentAtIndex(int index, Component component) {
-        if (hasChildrenBinding()) {
-            throw new BindingActiveException(
-                    "addComponentAtIndex is not allowed while a binding for children exists.");
+        if (index < 0) {
+            throw new IllegalArgumentException(
+                    "Cannot add a component with a negative index");
         }
-        SlotUtils.addToSlotAtIndex(this, null, index, component);
+
+        var children = getChildren().toList();
+
+        if (index > children.size()) {
+            throw new IllegalArgumentException(
+                    "The 'index' argument is out of bounds. The specified index ("
+                            + index
+                            + ") is greater than the current number of child components in the default slot ("
+                            + children.size() + ").");
+        }
+
+        // The default-slot index is relative to getChildren(), which excludes
+        // the slotted children (header, footer, ...) that are interleaved in
+        // the element tree. Translate it to the element index and delegate to
+        // the default implementation so its signal-binding checks still run.
+        var elementIndex = index == children.size()
+                ? getElement().getChildCount()
+                : getElement().indexOfChild(children.get(index).getElement());
+        HasComponents.super.addComponentAtIndex(elementIndex, component);
     }
 
     private void doSetTitle(String title) {
