@@ -70,8 +70,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
     private final AppSidebarFooter footer = new AppSidebarFooter(this);
 
     /**
-     * Gets the container for the header of the sidebar, shown above the main
-     * content. Empty by default.
+     * Gets the header of the sidebar, shown at the top.
      *
      * @return the header container
      */
@@ -80,9 +79,8 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
     }
 
     /**
-     * Gets the container for the main content of the sidebar, such as a
-     * navigation menu. The content scrolls when it does not fit. Empty by
-     * default.
+     * Gets the main content area of the sidebar, shown between the header and
+     * the footer. It scrolls when the content does not fit.
      *
      * @return the content container
      */
@@ -91,9 +89,7 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
     }
 
     /**
-     * Gets the container for the footer of the sidebar, shown below the main
-     * content. Use it for components such as a navigation menu with secondary
-     * links. Empty by default.
+     * Gets the footer of the sidebar, shown at the bottom.
      *
      * @return the footer container
      */
