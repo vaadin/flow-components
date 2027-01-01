@@ -35,6 +35,8 @@ public class TextRendererIT extends AbstractComponentIT {
         Set<String> initialCells = findElements(
                 By.tagName("vaadin-grid-cell-content")).stream()
                 .map(cell -> cell.getText()).collect(Collectors.toSet());
+        Assert.assertTrue("Expected the text to be rendered",
+                initialCells.containsAll(Set.of("foo", "bar")));
 
         $("button").id("refresh").click();
 
@@ -49,5 +51,6 @@ public class TextRendererIT extends AbstractComponentIT {
                 .map(cell -> cell.getText()).collect(Collectors.toSet());
 
         Assert.assertEquals(initialCells, cellsAfterRefresh);
+        checkLogsForErrors();
     }
 }
