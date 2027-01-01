@@ -48,6 +48,8 @@ import com.vaadin.flow.js.JsInvokers;
 public class DisableOnClickController<C extends Component & HasEnabled>
         implements Serializable {
 
+    private static final String LOADING_INDICATOR_ATTRIBUTE = "disable-on-click-loading-indicator";
+
     private final C component;
     private boolean disableOnClick = false;
     private DisableOnClickMode disableOnClickMode = DisableOnClickMode.UNTIL_ENABLED;
@@ -56,6 +58,7 @@ public class DisableOnClickController<C extends Component & HasEnabled>
     private boolean updatingEnabled = false;
     private boolean disabledByClick = false;
     private boolean clientMayDisableItself = false;
+    private String loadingIndicator;
 
     /**
      * Creates a new controller for the given component.
@@ -71,6 +74,17 @@ public class DisableOnClickController<C extends Component & HasEnabled>
                         .setDisabled(!component.isEnabled()));
         enable = new BeforeClientResponseAction(component,
                 () -> setEnabledInternal(true));
+
+        // The client side shows the loading indicator when clicked. Show it
+        // again when the client side element is recreated while the
+        // component is still disabled by the click.
+        component.addAttachListener(event -> {
+            if (disabledByClick && loadingIndicator != null) {
+                component.getElement()
+                        .executeJs(DisableOnClickLoadingIndicatorJs.class)
+                        .showLoadingIndicator();
+            }
+        });
 
         ComponentUtil.addListener(component, ClickEvent.class,
                 (ComponentEventListener) (event -> {
@@ -145,6 +159,39 @@ public class DisableOnClickController<C extends Component & HasEnabled>
     }
 
     /**
+     * Gets the loading indicator that the component shows while it is disabled
+     * on click.
+     *
+     * @return the loading indicator, or {@code null} if none is shown
+     */
+    public String getLoadingIndicator() {
+        return loadingIndicator;
+    }
+
+    /**
+     * Sets the loading indicator that the component shows while it is disabled
+     * on click. When the component is clicked, the client side sets the value
+     * to the {@code loadingIndicator} property of the web component, together
+     * with disabling it. The property is cleared when the component is enabled
+     * again on the client side. It is set again when the component is attached
+     * while it is still disabled by a click. The component's web component must
+     * support the {@code loadingIndicator} property.
+     *
+     * @param loadingIndicator
+     *            the loading indicator to show, an empty string to show only a
+     *            spinner, or {@code null} to not show a loading indicator
+     */
+    public void setLoadingIndicator(String loadingIndicator) {
+        this.loadingIndicator = loadingIndicator;
+        if (loadingIndicator == null) {
+            component.getElement().removeAttribute(LOADING_INDICATOR_ATTRIBUTE);
+        } else {
+            component.getElement().setAttribute(LOADING_INDICATOR_ATTRIBUTE,
+                    loadingIndicator);
+        }
+    }
+
+    /**
      * Gets whether the component is currently disabled because it was clicked
      * while disable on click was turned on. This is no longer the case once the
      * enabled state is set by application code, or the component is enabled
@@ -214,5 +261,21 @@ public class DisableOnClickController<C extends Component & HasEnabled>
          */
         @JsExpression("this.disabled = $0")
         void setDisabled(boolean disabled);
+    }
+
+    /**
+     * The JavaScript that the controller runs in the browser to show the
+     * loading indicator, for
+     * {@link com.vaadin.flow.dom.Element#executeJs(Class)}.
+     */
+    @JsDefinition
+    interface DisableOnClickLoadingIndicatorJs extends JsInvokers {
+
+        /**
+         * Shows the loading indicator of the element, if it is configured and
+         * the element is disabled, until the element is enabled again.
+         */
+        @JsExpression("window.Vaadin.Flow.disableOnClick.showLoadingIndicator(this)")
+        void showLoadingIndicator();
     }
 }
