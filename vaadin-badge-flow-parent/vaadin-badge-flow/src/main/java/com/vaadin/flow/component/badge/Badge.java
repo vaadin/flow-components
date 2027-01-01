@@ -275,10 +275,9 @@ public class Badge extends Component implements HasAriaRole, HasSize, HasText,
      * @return the content component, or {@code null} if not set
      */
     public Component getContent() {
-        return getChildren()
-                .filter(component -> !component.equals(textNode)
-                        && !component.getElement().hasAttribute("slot"))
-                .findAny().orElse(null);
+        return SlotUtils.getComponentsInSlot(this, null)
+                .filter(component -> !component.equals(textNode)).findAny()
+                .orElse(null);
     }
 
     /**

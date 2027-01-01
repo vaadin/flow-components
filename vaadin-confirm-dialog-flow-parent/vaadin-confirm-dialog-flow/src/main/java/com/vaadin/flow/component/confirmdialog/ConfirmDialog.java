@@ -799,10 +799,6 @@ public class ConfirmDialog extends Component
      */
     @Override
     public void removeAll() {
-        getElement().getChildren().forEach(child -> {
-            if (!child.hasAttribute("slot")) {
-                child.removeFromParent();
-            }
-        });
+        SlotUtils.clearSlot(this, null);
     }
 }
