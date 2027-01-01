@@ -17,12 +17,37 @@ package com.vaadin.flow.component.appsidebar.tests;
 
 import com.vaadin.flow.component.appsidebar.AppSidebar;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Input;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.sidenav.SideNav;
+import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.Route;
 
 @Route("vaadin-app-sidebar")
 public class AppSidebarPage extends Div {
 
     public AppSidebarPage() {
-        add(new AppSidebar());
+        var search = new Input();
+        search.setPlaceholder("Search");
+
+        var mainNav = new SideNav();
+        mainNav.addItem(new SideNavItem("Home", "vaadin-app-sidebar",
+                VaadinIcon.HOME.create()));
+        mainNav.addItem(
+                new SideNavItem("People", "people", VaadinIcon.USERS.create()));
+        mainNav.addItem(new SideNavItem("Calendar", "calendar",
+                VaadinIcon.CALENDAR.create()));
+
+        var footerNav = new SideNav();
+        footerNav.addItem(new SideNavItem("Support", "support",
+                VaadinIcon.LIFEBUOY.create()));
+
+        var sidebar = new AppSidebar();
+        sidebar.setHeight("100vh");
+        sidebar.getHeader().add(search);
+        sidebar.getContent().add(mainNav);
+        sidebar.getFooter().add(footerNav);
+
+        add(sidebar);
     }
 }

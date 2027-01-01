@@ -15,19 +15,37 @@
  */
 package com.vaadin.flow.component.appsidebar;
 
+import java.util.Collection;
+import java.util.stream.Stream;
+
 import com.vaadin.experimental.FeatureFlags;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.SlotUtils;
+import com.vaadin.flow.dom.Element;
 
 /**
  * App Sidebar is a sidebar for application navigation, with a header, a
  * scrollable content area and a footer.
+ *
+ * <pre>
+ * SideNav mainNav = new SideNav();
+ * mainNav.addItem(new SideNavItem("Home", "/"));
+ *
+ * SideNav footerNav = new SideNav();
+ * footerNav.addItem(new SideNavItem("Support", "/support"));
+ *
+ * AppSidebar sidebar = new AppSidebar();
+ * sidebar.getContent().add(mainNav);
+ * sidebar.getFooter().add(footerNav);
+ * </pre>
  * <p>
  * This component is experimental and needs to be enabled with the
  * {@code com.vaadin.experimental.appSidebarComponent} feature flag, either in
@@ -46,6 +64,38 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 @JsModule("@vaadin/app-sidebar/src/vaadin-app-sidebar.js")
 public class AppSidebar extends Component implements HasSize, HasStyle {
 
+    private final AppSidebarHeader header = new AppSidebarHeader(this);
+    private final AppSidebarContent content = new AppSidebarContent(this);
+    private final AppSidebarFooter footer = new AppSidebarFooter(this);
+
+    /**
+     * Gets the header of the sidebar.
+     *
+     * @return the header container
+     */
+    public AppSidebarHeader getHeader() {
+        return header;
+    }
+
+    /**
+     * Gets the content area of the sidebar. It scrolls when the content does
+     * not fit.
+     *
+     * @return the content container
+     */
+    public AppSidebarContent getContent() {
+        return content;
+    }
+
+    /**
+     * Gets the footer of the sidebar.
+     *
+     * @return the footer container
+     */
+    public AppSidebarFooter getFooter() {
+        return footer;
+    }
+
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
@@ -58,6 +108,99 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
         if (!featureFlags.isEnabled(
                 AppSidebarFeatureFlagProvider.APP_SIDEBAR_COMPONENT)) {
             throw new AppSidebarExperimentalFeatureException();
+        }
+    }
+
+    /**
+     * Container for the components in the header of an {@link AppSidebar}.
+     *
+     * @see AppSidebar#getHeader()
+     */
+    public static final class AppSidebarHeader extends AppSidebarSection {
+        private AppSidebarHeader(AppSidebar sidebar) {
+            super(sidebar, "header-content");
+        }
+    }
+
+    /**
+     * Container for the components in the content area of an
+     * {@link AppSidebar}.
+     *
+     * @see AppSidebar#getContent()
+     */
+    public static final class AppSidebarContent extends AppSidebarSection {
+        private AppSidebarContent(AppSidebar sidebar) {
+            super(sidebar, null);
+        }
+    }
+
+    /**
+     * Container for the components in the footer of an {@link AppSidebar}.
+     *
+     * @see AppSidebar#getFooter()
+     */
+    public static final class AppSidebarFooter extends AppSidebarSection {
+        private AppSidebarFooter(AppSidebar sidebar) {
+            super(sidebar, "footer");
+        }
+    }
+
+    /**
+     * Defines the common behavior for adding and removing components in the
+     * header, content and footer of an {@link AppSidebar}. The components are
+     * direct children of the sidebar element and are placed in the slot of the
+     * section with their {@code slot} attribute.
+     */
+    abstract static class AppSidebarSection implements HasComponents {
+        private final AppSidebar sidebar;
+        private final String slot;
+
+        AppSidebarSection(AppSidebar sidebar, String slot) {
+            this.sidebar = sidebar;
+            this.slot = slot;
+        }
+
+        /**
+         * Gets the element of the sidebar, which is the parent of the
+         * components in all sections.
+         *
+         * @return the element of the sidebar
+         */
+        @Override
+        public Element getElement() {
+            return sidebar.getElement();
+        }
+
+        @Override
+        public Stream<Component> getChildren() {
+            return SlotUtils.getComponentsInSlot(sidebar, slot);
+        }
+
+        @Override
+        public void add(Collection<Component> components) {
+            SlotUtils.addToSlot(sidebar, slot,
+                    components.toArray(Component[]::new));
+        }
+
+        @Override
+        public void remove(Collection<Component> components) {
+            SlotUtils.removeFromSlot(sidebar, slot,
+                    components.toArray(Component[]::new));
+        }
+
+        @Override
+        public void removeAll() {
+            SlotUtils.clearSlot(sidebar, slot);
+        }
+
+        @Override
+        public void addComponentAtIndex(int index, Component component) {
+            SlotUtils.addToSlotAtIndex(sidebar, slot, index, component);
+        }
+
+        @Override
+        public void replace(Component oldComponent, Component newComponent) {
+            SlotUtils.replaceInSlot(sidebar, slot, oldComponent, newComponent);
         }
     }
 }
