@@ -30,11 +30,6 @@ import com.vaadin.flow.dom.Element;
  * <p>
  * The slot name {@code null} stands for the default slot, which holds the
  * children that have no {@code slot} attribute.
- * <p>
- * {@link #addToSlotAtIndex}, {@link #removeFromSlot} and {@link #replaceInSlot}
- * follow the rules of the matching
- * {@link com.vaadin.flow.component.HasComponents} methods, applied to the
- * children of one slot.
  *
  * @author Vaadin Ltd
  * @since 23.1
@@ -162,9 +157,8 @@ public class SlotUtils {
     }
 
     /**
-     * Adds a component to the specified slot in the parent component, at the
-     * given index among the children that are in that slot. Children in other
-     * slots are not counted.
+     * Adds a component to the specified slot in the parent component at the
+     * given index. The index counts only the children in that slot.
      *
      * @param parent
      *            the parent component to add the component to, not {@code null}
@@ -172,8 +166,7 @@ public class SlotUtils {
      *            the name of the slot inside the parent, or {@code null} for
      *            the default slot
      * @param index
-     *            the index among the children in the slot, from {@code 0} to
-     *            the number of children in the slot
+     *            the index to add the component at
      * @param component
      *            the component to add, not {@code null}
      * @throws IllegalArgumentException
@@ -223,7 +216,7 @@ public class SlotUtils {
      *            the components to remove from the specified slot.
      * @throws IllegalArgumentException
      *             if any of the components has a parent but is not in the
-     *             specified slot of the parent component.
+     *             specified slot.
      * @throws NullPointerException
      *             if the components array or any of the components is
      *             {@code null}.
@@ -257,11 +250,9 @@ public class SlotUtils {
      * another component, which takes the position of the replaced one.
      * <p>
      * If the old component is {@code null} or not in the slot, the new
-     * component is added to the end of the slot, also when both are the same
-     * component. If the new component is {@code null}, the old component is
-     * removed from the slot as by {@link #removeFromSlot}. If both components
-     * are in the slot, they swap positions. If both are the same component in
-     * the slot or both are {@code null}, nothing changes.
+     * component is added to the end of the slot. If the new component is
+     * {@code null}, the old component is removed as by {@link #removeFromSlot}.
+     * If both components are in the slot, they swap positions.
      *
      * @param parent
      *            the parent component that has the slot, not {@code null}
@@ -274,11 +265,8 @@ public class SlotUtils {
      *            the component to put in its place, can be {@code null}
      * @throws IllegalArgumentException
      *             if the new component is a {@link Text} component and the slot
-     *             is not the default slot, or if the new component is
-     *             {@code null} and the old component has a parent but is not in
-     *             the specified slot of the parent component.
-     * @throws NullPointerException
-     *             if the parent is {@code null}.
+     *             is not the default slot, or if the old component cannot be
+     *             removed.
      * @since 25.5
      */
     public static void replaceInSlot(HasElement parent, String slot,
