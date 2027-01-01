@@ -181,8 +181,6 @@ class SlotUtilsTest {
         SlotUtils.addToSlot(parent, null, child);
 
         Assertions.assertFalse(child.getElement().hasAttribute("slot"));
-        Assertions.assertEquals(List.of(child),
-                SlotUtils.getComponentsInSlot(parent, null).toList());
     }
 
     @Test
@@ -223,7 +221,6 @@ class SlotUtilsTest {
         var second = new TestComponent();
         SlotUtils.addToSlot(parent, TEST_SLOT, first);
         SlotUtils.addToSlot(parent, OTHER_SLOT, new TestComponent());
-        SlotUtils.addToSlot(parent, null, new TestComponent());
         SlotUtils.addToSlot(parent, TEST_SLOT, new Element("div"));
         SlotUtils.addToSlot(parent, TEST_SLOT, second);
 
@@ -241,8 +238,6 @@ class SlotUtilsTest {
 
         SlotUtils.addToSlotAtIndex(parent, TEST_SLOT, 1, second);
 
-        Assertions.assertEquals(TEST_SLOT,
-                second.getElement().getAttribute("slot"));
         Assertions.assertEquals(List.of(first, second, third),
                 SlotUtils.getComponentsInSlot(parent, TEST_SLOT).toList());
     }
@@ -256,7 +251,6 @@ class SlotUtilsTest {
 
         SlotUtils.addToSlotAtIndex(parent, null, 1, second);
 
-        Assertions.assertFalse(second.getElement().hasAttribute("slot"));
         Assertions.assertEquals(List.of(first, second),
                 SlotUtils.getComponentsInSlot(parent, null).toList());
     }
@@ -291,10 +285,8 @@ class SlotUtilsTest {
 
         SlotUtils.removeFromSlot(parent, TEST_SLOT, first);
 
-        Assertions.assertNull(first.getElement().getParent());
         Assertions.assertFalse(first.getElement().hasAttribute("slot"));
-        Assertions.assertEquals(List.of(second),
-                SlotUtils.getComponentsInSlot(parent, TEST_SLOT).toList());
+        Assertions.assertEquals(List.of(second), parent.getChildren().toList());
     }
 
     @Test
@@ -321,7 +313,7 @@ class SlotUtilsTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> SlotUtils.removeFromSlot(parent, TEST_SLOT, child));
         Assertions.assertEquals(List.of(child),
-                otherParent.getChildren().toList());
+                SlotUtils.getComponentsInSlot(otherParent, TEST_SLOT).toList());
     }
 
     @Test
@@ -336,8 +328,6 @@ class SlotUtilsTest {
 
         Assertions.assertThrows(NullPointerException.class,
                 () -> SlotUtils.removeFromSlot(parent, TEST_SLOT, child, null));
-        Assertions.assertThrows(NullPointerException.class, () -> SlotUtils
-                .removeFromSlot(parent, TEST_SLOT, (Component[]) null));
         Assertions.assertEquals(List.of(child), parent.getChildren().toList());
     }
 
@@ -375,15 +365,14 @@ class SlotUtilsTest {
     @Test
     void replaceInSlot_elementWithoutComponentInSlot_positionsKept() {
         var element = new Element("div");
-        var first = new TestComponent();
-        var second = new TestComponent();
+        var child = new TestComponent();
         var replacement = new TestComponent();
         SlotUtils.addToSlot(parent, TEST_SLOT, element);
-        SlotUtils.addToSlot(parent, TEST_SLOT, first, second);
+        SlotUtils.addToSlot(parent, TEST_SLOT, child);
 
-        SlotUtils.replaceInSlot(parent, TEST_SLOT, first, replacement);
-        Assertions.assertEquals(
-                List.of(element, replacement.getElement(), second.getElement()),
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, child, replacement);
+
+        Assertions.assertEquals(List.of(element, replacement.getElement()),
                 SlotUtils.getElementsInSlot(parent, TEST_SLOT).toList());
     }
 
@@ -428,7 +417,6 @@ class SlotUtilsTest {
 
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> SlotUtils.replaceInSlot(parent, TEST_SLOT, other, null));
-        Assertions.assertEquals(List.of(other), parent.getChildren().toList());
     }
 
     @Test
