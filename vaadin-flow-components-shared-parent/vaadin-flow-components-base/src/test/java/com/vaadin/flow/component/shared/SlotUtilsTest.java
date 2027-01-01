@@ -278,6 +278,12 @@ class SlotUtilsTest {
     }
 
     @Test
+    void addToSlotAtIndex_nullAsComponent_throws() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> SlotUtils.addToSlotAtIndex(parent, TEST_SLOT, 0, null));
+    }
+
+    @Test
     void removeFromSlot_componentRemovedAndSlotAttributeRemoved() {
         var first = new TestComponent();
         var second = new TestComponent();
@@ -307,8 +313,32 @@ class SlotUtilsTest {
     }
 
     @Test
+    void removeFromSlot_componentInOtherParent_throws() {
+        var otherParent = new TestComponent();
+        var child = new TestComponent();
+        SlotUtils.addToSlot(otherParent, TEST_SLOT, child);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> SlotUtils.removeFromSlot(parent, TEST_SLOT, child));
+        Assertions.assertEquals(List.of(child),
+                otherParent.getChildren().toList());
+    }
+
+    @Test
     void removeFromSlot_componentWithoutParent_doesNotThrow() {
         SlotUtils.removeFromSlot(parent, TEST_SLOT, new TestComponent());
+    }
+
+    @Test
+    void removeFromSlot_nullAsComponent_throwsAndNothingRemoved() {
+        var child = new TestComponent();
+        SlotUtils.addToSlot(parent, TEST_SLOT, child);
+
+        Assertions.assertThrows(NullPointerException.class,
+                () -> SlotUtils.removeFromSlot(parent, TEST_SLOT, child, null));
+        Assertions.assertThrows(NullPointerException.class, () -> SlotUtils
+                .removeFromSlot(parent, TEST_SLOT, (Component[]) null));
+        Assertions.assertEquals(List.of(child), parent.getChildren().toList());
     }
 
     @Test
@@ -384,6 +414,21 @@ class SlotUtilsTest {
                 SlotUtils.getComponentsInSlot(parent, OTHER_SLOT).toList());
         Assertions.assertEquals(List.of(first, second),
                 SlotUtils.getComponentsInSlot(parent, TEST_SLOT).toList());
+    }
+
+    @Test
+    void replaceInSlot_bothComponentsNull_doesNotThrow() {
+        SlotUtils.replaceInSlot(parent, TEST_SLOT, null, null);
+    }
+
+    @Test
+    void replaceInSlot_newComponentNull_oldComponentNotInSlot_throws() {
+        var other = new TestComponent();
+        SlotUtils.addToSlot(parent, OTHER_SLOT, other);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> SlotUtils.replaceInSlot(parent, TEST_SLOT, other, null));
+        Assertions.assertEquals(List.of(other), parent.getChildren().toList());
     }
 
     @Test

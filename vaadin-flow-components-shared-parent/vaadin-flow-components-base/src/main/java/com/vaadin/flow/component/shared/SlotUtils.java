@@ -15,6 +15,7 @@
  */
 package com.vaadin.flow.component.shared;
 
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -29,6 +30,11 @@ import com.vaadin.flow.dom.Element;
  * <p>
  * The slot name {@code null} stands for the default slot, which holds the
  * children that have no {@code slot} attribute.
+ * <p>
+ * {@link #addToSlotAtIndex}, {@link #removeFromSlot} and {@link #replaceInSlot}
+ * follow the rules of the matching
+ * {@link com.vaadin.flow.component.HasComponents} methods, applied to the
+ * children of one slot.
  *
  * @author Vaadin Ltd
  * @since 23.1
@@ -173,16 +179,22 @@ public class SlotUtils {
      * @throws IllegalArgumentException
      *             if the index is out of bounds, or if the component is a
      *             {@link Text} component and the slot is not the default slot.
+     * @throws NullPointerException
+     *             if the component is {@code null}.
      * @since 25.5
      */
     public static void addToSlotAtIndex(HasElement parent, String slot,
             int index, Component component) {
         Objects.requireNonNull(parent, "Parent cannot be null");
-        Objects.requireNonNull(component, "Component cannot be null");
+        Objects.requireNonNull(component, "Component should not be null");
         requireNoTextInNamedSlot(slot, component);
 
+        if (index < 0) {
+            throw new IllegalArgumentException(
+                    "Cannot add a component with a negative index");
+        }
         var elements = getElementsInSlot(parent, slot).toList();
-        if (index < 0 || index > elements.size()) {
+        if (index > elements.size()) {
             throw new IllegalArgumentException(
                     "The index " + index + " is out of bounds for a slot with "
                             + elements.size() + " children");
@@ -212,25 +224,32 @@ public class SlotUtils {
      * @throws IllegalArgumentException
      *             if any of the components has a parent but is not in the
      *             specified slot of the parent component.
+     * @throws NullPointerException
+     *             if the components array or any of the components is
+     *             {@code null}.
      * @since 25.5
      */
     public static void removeFromSlot(HasElement parent, String slot,
             Component... components) {
         Objects.requireNonNull(parent, "Parent cannot be null");
+        Objects.requireNonNull(components, "Components should not be null");
 
-        var toRemove = Stream.of(components)
-                .filter(component -> component != null
-                        && component.getElement().getParent() != null)
-                .toList();
-        toRemove.forEach(component -> {
-            if (!isInSlot(parent, slot, component.getElement())) {
+        var toRemove = new ArrayList<Element>();
+        for (var component : components) {
+            Objects.requireNonNull(component,
+                    "Component to remove cannot be null");
+            var element = component.getElement();
+            if (element.getParent() == null) {
+                continue;
+            }
+            if (!isInSlot(parent, slot, element)) {
                 throw new IllegalArgumentException(
                         "The given component (" + component + ") is not in the "
                                 + (slot != null ? slot : "default") + " slot");
             }
-        });
-        toRemove.forEach(component -> removeElementFromSlot(parent,
-                component.getElement()));
+            toRemove.add(element);
+        }
+        toRemove.forEach(element -> removeElementFromSlot(parent, element));
     }
 
     /**
@@ -240,8 +259,8 @@ public class SlotUtils {
      * If the old component is {@code null} or not in the slot, the new
      * component is added to the end of the slot. If the new component is
      * {@code null}, the old component is removed. If both components are in the
-     * slot, they swap positions. If both are the same component, nothing
-     * changes.
+     * slot, they swap positions. If both are the same component or both are
+     * {@code null}, nothing changes.
      *
      * @param parent
      *            the parent component that has the slot, not {@code null}
@@ -259,7 +278,9 @@ public class SlotUtils {
         Objects.requireNonNull(parent, "Parent cannot be null");
 
         if (newComponent == null) {
-            removeFromSlot(parent, slot, oldComponent);
+            if (oldComponent != null) {
+                removeFromSlot(parent, slot, oldComponent);
+            }
             return;
         }
         if (oldComponent == null
