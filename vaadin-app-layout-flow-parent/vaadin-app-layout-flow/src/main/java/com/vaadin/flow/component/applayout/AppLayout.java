@@ -209,8 +209,7 @@ public class AppLayout extends Component implements RouterLayout, HasStyle {
 
         if (content != null) {
             this.content = content;
-            content.getElement().removeAttribute("slot");
-            add(content);
+            SlotUtils.addToSlot(this, null, content);
         }
     }
 
@@ -307,10 +306,6 @@ public class AppLayout extends Component implements RouterLayout, HasStyle {
         if (isOverlay()) {
             setDrawerOpened(false);
         }
-    }
-
-    private void add(Component component) {
-        getElement().appendChild(component.getElement());
     }
 
     /**

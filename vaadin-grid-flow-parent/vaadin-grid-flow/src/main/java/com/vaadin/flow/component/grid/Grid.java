@@ -5256,9 +5256,7 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
     }
 
     private Optional<Element> getTooltipElement() {
-        return this.getElement().getChildren().filter(
-                child -> Objects.equals(child.getAttribute("slot"), "tooltip"))
-                .findFirst();
+        return SlotUtils.getElementsInSlot(this, "tooltip").findFirst();
     }
 
     /**

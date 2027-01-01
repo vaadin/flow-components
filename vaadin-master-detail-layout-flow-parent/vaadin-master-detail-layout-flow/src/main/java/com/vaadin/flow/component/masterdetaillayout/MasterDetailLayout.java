@@ -35,7 +35,6 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.component.shared.SlotUtils;
-import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.shared.Registration;
 
@@ -122,8 +121,7 @@ public class MasterDetailLayout extends Component
      *         component in the master area
      */
     public Component getMaster() {
-        return SlotUtils.getElementsInSlot(this, "").findFirst()
-                .flatMap(Element::getComponent).orElse(null);
+        return SlotUtils.getChildInSlot(this, MASTER_SLOT);
     }
 
     /**
@@ -134,8 +132,7 @@ public class MasterDetailLayout extends Component
      */
     public void setMaster(Component component) {
         Objects.requireNonNull(component, "Master component cannot be null");
-        SlotUtils.clearSlot(this, MASTER_SLOT);
-        SlotUtils.addToSlot(this, MASTER_SLOT, component);
+        SlotUtils.setSlot(this, MASTER_SLOT, component);
     }
 
     /**
@@ -171,8 +168,7 @@ public class MasterDetailLayout extends Component
      * @since 25.2
      */
     public Component getDetailPlaceholder() {
-        return SlotUtils.getElementsInSlot(this, DETAIL_PLACEHOLDER_SLOT)
-                .findFirst().flatMap(Element::getComponent).orElse(null);
+        return SlotUtils.getChildInSlot(this, DETAIL_PLACEHOLDER_SLOT);
     }
 
     /**
@@ -187,10 +183,7 @@ public class MasterDetailLayout extends Component
      * @since 25.2
      */
     public void setDetailPlaceholder(Component component) {
-        SlotUtils.clearSlot(this, DETAIL_PLACEHOLDER_SLOT);
-        if (component != null) {
-            SlotUtils.addToSlot(this, DETAIL_PLACEHOLDER_SLOT, component);
-        }
+        SlotUtils.setSlot(this, DETAIL_PLACEHOLDER_SLOT, component);
     }
 
     private void doSetDetail(HasElement hasElement) {

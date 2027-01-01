@@ -23,6 +23,7 @@ import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.SlotUtils;
 
 /**
  * A drop zone component for file uploads. When files are dropped on this
@@ -104,16 +105,7 @@ public class UploadDropZone extends Component
      *            the content to set
      */
     public void setContent(Component content) {
-        Component currentContent = getContent();
-        if (currentContent == content) {
-            return;
-        }
-        if (currentContent != null) {
-            getElement().removeChild(currentContent.getElement());
-        }
-        if (content != null) {
-            getElement().appendChild(content.getElement());
-        }
+        SlotUtils.replaceInSlot(this, null, getContent(), content);
     }
 
     /**

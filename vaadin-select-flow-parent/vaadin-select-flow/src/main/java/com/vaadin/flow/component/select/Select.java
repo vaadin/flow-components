@@ -48,6 +48,7 @@ import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasValidationProperties;
 import com.vaadin.flow.component.shared.InputField;
+import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.shared.ValidationUtil;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.component.shared.internal.ValidationController;
@@ -187,8 +188,7 @@ public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
         // string
         setPresentationValue(null);
 
-        listBox.getElement().setAttribute("slot", "overlay");
-        getElement().appendChild(listBox.getElement());
+        SlotUtils.addToSlot(this, "overlay", listBox);
 
         addValueChangeListener(e -> validate());
 

@@ -160,9 +160,7 @@ public class DashboardWidget extends Component {
      * @return the content of the widget
      */
     public Component getContent() {
-        return getChildren().filter(
-                component -> !component.getElement().hasAttribute("slot"))
-                .findAny().orElse(null);
+        return SlotUtils.getComponentsInSlot(this, null).findAny().orElse(null);
     }
 
     /**
@@ -173,16 +171,7 @@ public class DashboardWidget extends Component {
      *            the content to set
      */
     public void setContent(Component content) {
-        Component initialContent = getContent();
-        if (initialContent == content) {
-            return;
-        }
-        if (initialContent != null) {
-            getElement().removeChild(initialContent.getElement());
-        }
-        if (content != null) {
-            getElement().appendChild(content.getElement());
-        }
+        SlotUtils.replaceInSlot(this, null, getContent(), content);
     }
 
     /**

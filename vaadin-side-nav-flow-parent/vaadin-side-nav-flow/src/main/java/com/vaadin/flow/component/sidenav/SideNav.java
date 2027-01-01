@@ -27,6 +27,7 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasThemeVariant;
+import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 
@@ -100,8 +101,7 @@ public class SideNav extends Component implements HasSideNavItems, HasSize,
 
     private Element createAndAppendLabelElement() {
         Element element = new Element("span");
-        element.setAttribute("slot", "label");
-        getElement().appendChild(element);
+        SlotUtils.addToSlot(this, "label", element);
         return element;
     }
 
