@@ -171,16 +171,7 @@ public class DashboardWidget extends Component {
      *            the content to set
      */
     public void setContent(Component content) {
-        Component initialContent = getContent();
-        if (initialContent == content) {
-            return;
-        }
-        if (initialContent != null) {
-            getElement().removeChild(initialContent.getElement());
-        }
-        if (content != null) {
-            getElement().appendChild(content.getElement());
-        }
+        SlotUtils.replaceInSlot(this, null, getContent(), content);
     }
 
     /**

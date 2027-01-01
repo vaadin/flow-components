@@ -342,15 +342,6 @@ public class Badge extends Component implements HasAriaRole, HasSize, HasText,
     }
 
     private void updateContent(Component content) {
-        var oldContent = getContent();
-        if (oldContent == content) {
-            return;
-        }
-        if (oldContent != null) {
-            getElement().removeChild(oldContent.getElement());
-        }
-        if (content != null) {
-            getElement().appendChild(content.getElement());
-        }
+        SlotUtils.replaceInSlot(this, null, getContent(), content);
     }
 }
