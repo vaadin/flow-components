@@ -16,6 +16,7 @@
 package com.vaadin.flow.component.appsidebar;
 
 import java.util.Collection;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import com.vaadin.experimental.FeatureFlags;
@@ -47,6 +48,10 @@ import com.vaadin.flow.dom.Element;
  * sidebar.getFooter().add(footerNav);
  * </pre>
  * <p>
+ * Use {@link #setHeaderTitle(String)} and {@link #setLogo(Component)} to show
+ * the name and the logo of the application in the header, and
+ * {@link #setRail(boolean)} to show the sidebar as a rail.
+ * <p>
  * This component is experimental and needs to be enabled with the
  * {@code com.vaadin.experimental.appSidebarComponent} feature flag, either in
  * the experimental features tab of Copilot or in
@@ -67,6 +72,52 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
     private final AppSidebarHeader header = new AppSidebarHeader(this);
     private final AppSidebarContent content = new AppSidebarContent(this);
     private final AppSidebarFooter footer = new AppSidebarFooter(this);
+
+    /**
+     * Gets the title shown in the header of the sidebar.
+     *
+     * @return the title, or {@code null} if no title is set
+     * @see #setHeaderTitle(String)
+     */
+    public String getHeaderTitle() {
+        return getElement().getProperty("headerTitle");
+    }
+
+    /**
+     * Sets the title shown in the header of the sidebar, next to the logo, such
+     * as the name of the application. By default, no title is set.
+     *
+     * @param headerTitle
+     *            the title, or {@code null} to remove it
+     */
+    public void setHeaderTitle(String headerTitle) {
+        if (headerTitle == null) {
+            getElement().removeProperty("headerTitle");
+        } else {
+            getElement().setProperty("headerTitle", headerTitle);
+        }
+    }
+
+    /**
+     * Gets the logo shown in the header of the sidebar.
+     *
+     * @return the logo component, or {@code null} if no logo is set
+     * @see #setLogo(Component)
+     */
+    public Component getLogo() {
+        return SlotUtils.getChildInSlot(this, "logo");
+    }
+
+    /**
+     * Sets the logo shown in the header of the sidebar, such as an image or an
+     * icon. By default, no logo is set.
+     *
+     * @param logo
+     *            the logo component, or {@code null} to remove it
+     */
+    public void setLogo(Component logo) {
+        SlotUtils.setSlot(this, "logo", logo);
+    }
 
     /**
      * Gets the header of the sidebar.
@@ -94,6 +145,60 @@ public class AppSidebar extends Component implements HasSize, HasStyle {
      */
     public AppSidebarFooter getFooter() {
         return footer;
+    }
+
+    /**
+     * Gets whether the sidebar is shown as a rail.
+     *
+     * @return {@code true} if the sidebar is shown as a rail, {@code false}
+     *         otherwise. The default is {@code false}.
+     * @see #setRail(boolean)
+     */
+    public boolean isRail() {
+        return getElement().getProperty("rail", false);
+    }
+
+    /**
+     * Sets whether the sidebar is shown as a rail. In a rail, the components
+     * that support it look as defined by
+     * {@link #setRailMode(AppSidebarRailMode)}, for example only showing their
+     * icons.
+     * <p>
+     * The default is {@code false}.
+     *
+     * @param rail
+     *            {@code true} to show the sidebar as a rail, {@code false} to
+     *            show it in full
+     */
+    public void setRail(boolean rail) {
+        getElement().setProperty("rail", rail);
+    }
+
+    /**
+     * Gets how the components in the sidebar look when the sidebar is shown as
+     * a rail.
+     *
+     * @return the rail mode, {@link AppSidebarRailMode#ICON_ONLY} by default
+     * @see #setRailMode(AppSidebarRailMode)
+     */
+    public AppSidebarRailMode getRailMode() {
+        return AppSidebarRailMode
+                .fromValue(getElement().getProperty("railMode"));
+    }
+
+    /**
+     * Sets how the components in the sidebar look when the sidebar is shown as
+     * a rail. The mode has no effect until you enable the rail with
+     * {@link #setRail(boolean)}.
+     * <p>
+     * The default is {@link AppSidebarRailMode#ICON_ONLY}.
+     *
+     * @param railMode
+     *            the rail mode to set, not {@code null}
+     */
+    public void setRailMode(AppSidebarRailMode railMode) {
+        Objects.requireNonNull(railMode, "The rail mode should not be null");
+        getElement().setProperty("railMode", railMode.getValue());
     }
 
     @Override
