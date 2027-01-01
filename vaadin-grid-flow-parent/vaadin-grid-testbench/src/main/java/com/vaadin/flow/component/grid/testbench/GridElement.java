@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.NoSuchElementException;
@@ -33,6 +34,36 @@ import com.vaadin.testbench.elementsbase.Element;
  */
 @Element("vaadin-grid")
 public class GridElement extends TestBenchElement {
+
+    /**
+     * Which columns a method of {@link GridElement} returns or reads from.
+     */
+    public enum ColumnScope {
+        /**
+         * Data columns and the selection checkbox column of a grid in
+         * multi-selection mode.
+         */
+        ALL,
+        /**
+         * Data columns only, leaving out the selection checkbox column of a
+         * grid in multi-selection mode. See
+         * {@link GridColumnElement#isSelectionColumn()}.
+         * <p>
+         * Column index parameters of other methods, such as
+         * {@link GridElement#getCell(int, int)}, still count the selection
+         * column, so an index into a list read with this scope does not match
+         * them on a grid in multi-selection mode.
+         */
+        DATA
+    }
+
+    /**
+     * JavaScript arrow function that, given a column element, returns whether
+     * it is the selection checkbox column of a grid in multi-selection mode.
+     */
+    static final String IS_SELECTION_COLUMN_FUNCTION = "(column) => column.selectAll !== undefined";
+
+    private static final String COLUMN_SCOPE_NULL_MESSAGE = "Column scope cannot be null";
 
     protected void waitUntilLoadingFinished() {
         waitUntil(e -> !isLoading());
@@ -316,16 +347,39 @@ public class GridElement extends TestBenchElement {
      *
      * @return a list of grid column elements which can be used to refer to the
      *         given column
+     * @see #getVisibleColumns(ColumnScope)
      */
     public List<GridColumnElement> getVisibleColumns() {
+        return getVisibleColumns(ColumnScope.ALL);
+    }
+
+    /**
+     * Gets the currently visible columns in the grid, in their visual order.
+     * <p>
+     * With {@link ColumnScope#DATA}, the selection checkbox column of a grid in
+     * multi-selection mode is left out, so the returned columns line up with
+     * the cell rows returned by the cell content methods called with the same
+     * scope, such as {@link #getAllCellContents(ColumnScope)}.
+     *
+     * @param scope
+     *            which columns to return, not {@code null}
+     * @return a list of grid column elements which can be used to refer to the
+     *         given column
+     */
+    public List<GridColumnElement> getVisibleColumns(ColumnScope scope) {
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         @SuppressWarnings("unchecked")
         List<TestBenchElement> columns = (List<TestBenchElement>) executeScript(
                 """
-                        const [grid] = arguments;
+                        const [grid, includeSelectionColumn] = arguments;
+                        const isSelectionColumn = %s;
                         return grid._getColumns()
                             .filter((column) => !column.hidden)
+                            .filter((column) => includeSelectionColumn || !isSelectionColumn(column))
                             .sort((a, b) => a._order - b._order);
-                        """, this);
+                        """
+                        .formatted(IS_SELECTION_COLUMN_FUNCTION),
+                this, scope == ColumnScope.ALL);
         return columns.stream()
                 .map(element -> element.wrap(GridColumnElement.class)).toList();
     }
@@ -546,12 +600,10 @@ public class GridElement extends TestBenchElement {
      * @return the multi-select column, or null
      */
     private GridColumnElement getMultiSelectColumn() {
-        TestBenchElement column = (TestBenchElement) executeScript(
-                """
-                        const [grid] = arguments;
-                        return grid._getColumns().find((column) => column.selectAll !== undefined) ?? null;
-                        """,
-                this);
+        TestBenchElement column = (TestBenchElement) executeScript("""
+                const [grid] = arguments;
+                return grid._getColumns().find(%s) ?? null;
+                """.formatted(IS_SELECTION_COLUMN_FUNCTION), this);
         if (column == null) {
             return null;
         }
@@ -607,26 +659,32 @@ public class GridElement extends TestBenchElement {
     }
 
     /**
-     * JavaScript arrow function that, given a grid row (a {@code tr} element),
-     * returns the text content of the cells of its non-hidden columns in column
-     * order. The text extraction matches {@link GridTHTDElement#getText()}: the
+     * JavaScript arrow function that, given a grid row (a {@code tr} element)
+     * and whether to include the selection checkbox column, returns the text
+     * content of the cells of its non-hidden columns in column order. The text
+     * extraction matches {@link GridTHTDElement#getText()}: the
      * {@code textContent} of the nodes assigned to the cell's slot are joined,
      * and a value that is only whitespace is returned as an empty string.
      */
     private static final String ROW_CELL_CONTENTS_FUNCTION = """
-            (row) => Array.from(row.children)
-                .filter((cell) => cell._column && !cell._column.hidden)
-                .sort((a, b) => a._column._order - b._column._order)
-                .map((cell) => {
-                    const slot = cell.firstElementChild;
-                    if (!slot || !slot.assignedNodes) {
-                        return '';
-                    }
-                    const text = Array.from(slot.assignedNodes())
-                        .map((node) => node.textContent).join('');
-                    return text.trim() === '' ? '' : text;
-                })
-            """;
+            (row, includeSelectionColumn) => {
+                const isSelectionColumn = %s;
+                return Array.from(row.children)
+                    .filter((cell) => cell._column && !cell._column.hidden)
+                    .filter((cell) => includeSelectionColumn
+                        || !isSelectionColumn(cell._column))
+                    .sort((a, b) => a._column._order - b._column._order)
+                    .map((cell) => {
+                        const slot = cell.firstElementChild;
+                        if (!slot || !slot.assignedNodes) {
+                            return '';
+                        }
+                        const text = Array.from(slot.assignedNodes())
+                            .map((node) => node.textContent).join('');
+                        return text.trim() === '' ? '' : text;
+                    });
+            }
+            """.formatted(IS_SELECTION_COLUMN_FUNCTION);
 
     /**
      * Gets the text content of the rows that are currently in the viewport as a
@@ -639,15 +697,45 @@ public class GridElement extends TestBenchElement {
      * include rows outside the viewport.
      * <p>
      * Each row holds one entry for each column in {@link #getVisibleColumns()},
-     * in the same order. This includes columns that are scrolled out of view
-     * horizontally or not rendered because of lazy column rendering. Hidden
-     * columns are not included. The text of each cell matches
+     * in the same order. On a grid in multi-selection mode, each row starts
+     * with an empty entry for the selection checkbox column; use
+     * {@link #getVisibleCellContents(ColumnScope)} with
+     * {@link ColumnScope#DATA} to leave it out. Columns that are scrolled out
+     * of view horizontally or not rendered because of lazy column rendering are
+     * included. Hidden columns are not included. The text of each cell matches
      * {@link GridTHTDElement#getText()}.
      *
      * @return a list of rows, each holding the cell text for every column in
      *         {@link #getVisibleColumns()}
      */
     public List<List<String>> getVisibleCellContents() {
+        return getVisibleCellContents(ColumnScope.ALL);
+    }
+
+    /**
+     * Gets the text content of the rows that are currently in the viewport as a
+     * 2D list, ordered by row index. Only the rows are limited to the viewport,
+     * not the columns. This is a fast operation requiring only a single browser
+     * round-trip.
+     * <p>
+     * Rows that are rendered but scrolled out of view are not included; use
+     * {@link #getAllCellContents()} or {@link #getCellContents(int, int)} to
+     * include rows outside the viewport.
+     * <p>
+     * Each row holds one entry for each column in
+     * {@link #getVisibleColumns(ColumnScope)} called with the same scope, in
+     * the same order. Columns that are scrolled out of view horizontally or not
+     * rendered because of lazy column rendering are included. Hidden columns
+     * are not included. The text of each cell matches
+     * {@link GridTHTDElement#getText()}.
+     *
+     * @param scope
+     *            which columns to read, not {@code null}
+     * @return a list of rows, each holding the cell text for every column in
+     *         {@link #getVisibleColumns(ColumnScope)}
+     */
+    public List<List<String>> getVisibleCellContents(ColumnScope scope) {
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         waitUntilLoadingFinished();
         // The grid renders a buffer of rows outside the viewport, so filter the
         // rendered rows down to the ones that are at least partially visible.
@@ -656,7 +744,7 @@ public class GridElement extends TestBenchElement {
         // eager rendering attaches and renders them synchronously, so switch
         // temporarily and restore the original mode before the browser paints.
         String script = """
-                const [grid] = arguments;
+                const [grid, includeSelectionColumn] = arguments;
                 const rowCellContents = %s;
                 const columnRendering = grid.columnRendering;
                 grid.columnRendering = 'eager';
@@ -666,7 +754,7 @@ public class GridElement extends TestBenchElement {
                     return Array.from(grid._getRenderedRows())
                         .filter((row) => row.index >= first && row.index <= last)
                         .sort((a, b) => a.index - b.index)
-                        .map(rowCellContents);
+                        .map((row) => rowCellContents(row, includeSelectionColumn));
                 } finally {
                     grid.columnRendering = columnRendering;
                 }
@@ -674,7 +762,7 @@ public class GridElement extends TestBenchElement {
                 .formatted(ROW_CELL_CONTENTS_FUNCTION);
         @SuppressWarnings("unchecked")
         List<List<String>> result = (List<List<String>>) executeScript(script,
-                this);
+                this, scope == ColumnScope.ALL);
         return result != null ? result : new ArrayList<>();
     }
 
@@ -683,9 +771,12 @@ public class GridElement extends TestBenchElement {
      * index. The grid is scrolled as needed to load the requested rows.
      * <p>
      * Each row holds one entry for each column in {@link #getVisibleColumns()},
-     * in the same order. This includes columns that are scrolled out of view
-     * horizontally or not rendered because of lazy column rendering. Hidden
-     * columns are not included. The text of each cell matches
+     * in the same order. On a grid in multi-selection mode, each row starts
+     * with an empty entry for the selection checkbox column; use
+     * {@link #getCellContents(int, int, ColumnScope)} with
+     * {@link ColumnScope#DATA} to leave it out. Columns that are scrolled out
+     * of view horizontally or not rendered because of lazy column rendering are
+     * included. Hidden columns are not included. The text of each cell matches
      * {@link GridTHTDElement#getText()}.
      *
      * @param fromRow
@@ -700,6 +791,35 @@ public class GridElement extends TestBenchElement {
      */
     public List<List<String>> getCellContents(int fromRow, int toRow)
             throws IndexOutOfBoundsException {
+        return getCellContents(fromRow, toRow, ColumnScope.ALL);
+    }
+
+    /**
+     * Gets the text content of the given row range as a 2D list, ordered by row
+     * index. The grid is scrolled as needed to load the requested rows.
+     * <p>
+     * Each row holds one entry for each column in
+     * {@link #getVisibleColumns(ColumnScope)} called with the same scope, in
+     * the same order. Columns that are scrolled out of view horizontally or not
+     * rendered because of lazy column rendering are included. Hidden columns
+     * are not included. The text of each cell matches
+     * {@link GridTHTDElement#getText()}.
+     *
+     * @param fromRow
+     *            starting row index (inclusive)
+     * @param toRow
+     *            ending row index (inclusive)
+     * @param scope
+     *            which columns to read, not {@code null}
+     * @return a list of rows, each holding the cell text for every column in
+     *         {@link #getVisibleColumns(ColumnScope)}
+     * @throws IndexOutOfBoundsException
+     *             if the grid is empty, if the row indexes are out of bounds,
+     *             or if {@code fromRow} is greater than {@code toRow}
+     */
+    public List<List<String>> getCellContents(int fromRow, int toRow,
+            ColumnScope scope) throws IndexOutOfBoundsException {
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         int rowCount = getRowCount();
         if (rowCount == 0) {
             throw new IndexOutOfBoundsException(
@@ -712,7 +832,7 @@ public class GridElement extends TestBenchElement {
                             + " with fromRow <= toRow, but were " + fromRow
                             + " and " + toRow);
         }
-        return collectCellContents(fromRow, toRow);
+        return collectCellContents(fromRow, toRow, scope);
     }
 
     /**
@@ -720,7 +840,8 @@ public class GridElement extends TestBenchElement {
      * row. The caller is responsible for validating the range against the row
      * count.
      */
-    private List<List<String>> collectCellContents(int fromRow, int toRow) {
+    private List<List<String>> collectCellContents(int fromRow, int toRow,
+            ColumnScope scope) {
         // Only a window of rows is rendered at a time, so scroll through the
         // range and collect each rendered row by its index to avoid duplicates.
         // With lazy column rendering, the cells of columns outside the
@@ -728,14 +849,14 @@ public class GridElement extends TestBenchElement {
         // eager rendering attaches and renders them synchronously, so switch
         // temporarily and restore the original mode before the browser paints.
         String script = """
-                const [grid, fromRow, toRow] = arguments;
+                const [grid, fromRow, toRow, includeSelectionColumn] = arguments;
                 const rowCellContents = %s;
                 const columnRendering = grid.columnRendering;
                 grid.columnRendering = 'eager';
                 try {
                     return Array.from(grid._getRenderedRows())
                         .filter((row) => row.index >= fromRow && row.index <= toRow)
-                        .map((row) => [row.index, rowCellContents(row)]);
+                        .map((row) => [row.index, rowCellContents(row, includeSelectionColumn)]);
                 } finally {
                     grid.columnRendering = columnRendering;
                 }
@@ -749,7 +870,7 @@ public class GridElement extends TestBenchElement {
 
             @SuppressWarnings("unchecked")
             List<List<Object>> chunk = (List<List<Object>>) executeScript(
-                    script, this, fromRow, toRow);
+                    script, this, fromRow, toRow, scope == ColumnScope.ALL);
 
             int maxIndex = scrollRow;
             for (List<Object> row : chunk) {
@@ -778,20 +899,46 @@ public class GridElement extends TestBenchElement {
      * {@link GridTHTDElement#getText()} on individual cells.
      * <p>
      * Each row holds one entry for each column in {@link #getVisibleColumns()},
-     * in the same order. This includes columns that are scrolled out of view
-     * horizontally or not rendered because of lazy column rendering. Hidden
-     * columns are not included. The text of each cell matches
+     * in the same order. On a grid in multi-selection mode, each row starts
+     * with an empty entry for the selection checkbox column; use
+     * {@link #getAllCellContents(ColumnScope)} with {@link ColumnScope#DATA} to
+     * leave it out. Columns that are scrolled out of view horizontally or not
+     * rendered because of lazy column rendering are included. Hidden columns
+     * are not included. The text of each cell matches
      * {@link GridTHTDElement#getText()}.
      *
      * @return a list of rows, each holding the cell text for every column in
      *         {@link #getVisibleColumns()}
      */
     public List<List<String>> getAllCellContents() {
+        return getAllCellContents(ColumnScope.ALL);
+    }
+
+    /**
+     * Gets the text content of all rows in the grid as a 2D list, ordered by
+     * row index. The grid is scrolled through all pages, so this may take a few
+     * seconds for large grids, but is much faster than calling
+     * {@link GridTHTDElement#getText()} on individual cells.
+     * <p>
+     * Each row holds one entry for each column in
+     * {@link #getVisibleColumns(ColumnScope)} called with the same scope, in
+     * the same order. Columns that are scrolled out of view horizontally or not
+     * rendered because of lazy column rendering are included. Hidden columns
+     * are not included. The text of each cell matches
+     * {@link GridTHTDElement#getText()}.
+     *
+     * @param scope
+     *            which columns to read, not {@code null}
+     * @return a list of rows, each holding the cell text for every column in
+     *         {@link #getVisibleColumns(ColumnScope)}
+     */
+    public List<List<String>> getAllCellContents(ColumnScope scope) {
+        Objects.requireNonNull(scope, COLUMN_SCOPE_NULL_MESSAGE);
         int rowCount = getRowCount();
         if (rowCount == 0) {
             return new ArrayList<>();
         }
-        return collectCellContents(0, rowCount - 1);
+        return collectCellContents(0, rowCount - 1, scope);
     }
 
     /**

@@ -43,4 +43,18 @@ public class GridColumnElement extends TestBenchElement {
     public GridTHTDElement getFooterCell() {
         return getPropertyElement("_footerCell").wrap(GridTHTDElement.class);
     }
+
+    /**
+     * Checks whether this column is the selection checkbox column of a grid in
+     * multi-selection mode. The selection column is not one of the columns
+     * returned by {@code Grid.getColumns()} on the server.
+     *
+     * @return {@code true} if this column is the selection checkbox column,
+     *         {@code false} otherwise
+     * @see GridElement.ColumnScope#DATA
+     */
+    public boolean isSelectionColumn() {
+        return (Boolean) executeScript("return (%s)(arguments[0]);"
+                .formatted(GridElement.IS_SELECTION_COLUMN_FUNCTION), this);
+    }
 }
