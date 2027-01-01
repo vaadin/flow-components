@@ -74,6 +74,8 @@ class CardSignalTest extends AbstractSignalsTest {
 
         var exception = Assertions.assertThrows(BindingActiveException.class,
                 () -> card.removeAll());
+        // The message names the method that was called, not the per-child
+        // remove that the implementation uses internally.
         Assertions.assertTrue(exception.getMessage().startsWith("removeAll"),
                 "Unexpected message: " + exception.getMessage());
         Assertions.assertEquals(1, card.getChildren().count());
@@ -87,7 +89,8 @@ class CardSignalTest extends AbstractSignalsTest {
         var listSignal = new ValueSignal<>(List.<ValueSignal<String>> of());
         card.bindChildren(listSignal, Span::new);
 
-        // The binding is reported even when the default slot is empty.
+        // Nothing is in the default slot, so there is no child whose removal
+        // would report the active binding.
         Assertions.assertThrows(BindingActiveException.class,
                 () -> card.removeAll());
         Assertions.assertSame(header, card.getHeader());

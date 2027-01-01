@@ -17,6 +17,7 @@ package com.vaadin.flow.component.card;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import com.vaadin.flow.component.Component;
@@ -30,6 +31,7 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.SlotUtils;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.nodefeature.SignalBindingFeature;
 import com.vaadin.flow.signals.BindingActiveException;
 
@@ -348,22 +350,26 @@ public class Card extends Component implements HasSize, HasAriaLabel,
      * @since 24.7.2
      */
     public Component[] getFooterComponents() {
-        return SlotUtils.getComponentsInSlot(this, FOOTER_SLOT_NAME)
+        return SlotUtils.getElementsInSlot(this, FOOTER_SLOT_NAME)
+                .map(Element::getComponent).map(Optional::orElseThrow)
                 .toArray(Component[]::new);
     }
 
     @Override
     public Stream<Component> getChildren() {
-        return SlotUtils.getComponentsInSlot(this, null);
+        return super.getChildren()
+                .filter(child -> !child.getElement().hasAttribute("slot"));
     }
 
     @Override
     public void removeAll() {
+        // Removing the children one by one only rejects an active binding
+        // while the bound list is non-empty.
         if (hasChildrenBinding()) {
             throw new BindingActiveException(
                     "removeAll is not allowed while a binding for children exists.");
         }
-        SlotUtils.clearSlot(this, null);
+        getChildren().toList().forEach(this::remove);
     }
 
     /**
