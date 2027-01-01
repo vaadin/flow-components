@@ -406,6 +406,17 @@ class SlotUtilsTest {
     }
 
     @Test
+    void replaceInSlot_textInNamedSlot_throwsAndOldComponentKept() {
+        var child = new TestComponent();
+        SlotUtils.addToSlot(parent, TEST_SLOT, child);
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> SlotUtils
+                .replaceInSlot(parent, TEST_SLOT, child, new Text("text")));
+        Assertions.assertEquals(List.of(child),
+                SlotUtils.getComponentsInSlot(parent, TEST_SLOT).toList());
+    }
+
+    @Test
     void replaceInSlot_bothComponentsNull_doesNotThrow() {
         SlotUtils.replaceInSlot(parent, TEST_SLOT, null, null);
     }

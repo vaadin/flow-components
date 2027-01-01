@@ -257,10 +257,11 @@ public class SlotUtils {
      * another component, which takes the position of the replaced one.
      * <p>
      * If the old component is {@code null} or not in the slot, the new
-     * component is added to the end of the slot. If the new component is
-     * {@code null}, the old component is removed. If both components are in the
-     * slot, they swap positions. If both are the same component or both are
-     * {@code null}, nothing changes.
+     * component is added to the end of the slot, also when both are the same
+     * component. If the new component is {@code null}, the old component is
+     * removed from the slot as by {@link #removeFromSlot}. If both components
+     * are in the slot, they swap positions. If both are the same component in
+     * the slot or both are {@code null}, nothing changes.
      *
      * @param parent
      *            the parent component that has the slot, not {@code null}
@@ -271,6 +272,13 @@ public class SlotUtils {
      *            the component to replace, can be {@code null}
      * @param newComponent
      *            the component to put in its place, can be {@code null}
+     * @throws IllegalArgumentException
+     *             if the new component is a {@link Text} component and the slot
+     *             is not the default slot, or if the new component is
+     *             {@code null} and the old component has a parent but is not in
+     *             the specified slot of the parent component.
+     * @throws NullPointerException
+     *             if the parent is {@code null}.
      * @since 25.5
      */
     public static void replaceInSlot(HasElement parent, String slot,
@@ -283,6 +291,8 @@ public class SlotUtils {
             }
             return;
         }
+        // Validate before the old component is removed
+        requireNoTextInNamedSlot(slot, newComponent);
         if (oldComponent == null
                 || !isInSlot(parent, slot, oldComponent.getElement())) {
             addToSlot(parent, slot, newComponent);
