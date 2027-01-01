@@ -44,6 +44,7 @@ import com.vaadin.flow.component.shared.HasValidationProperties;
 import com.vaadin.flow.component.shared.InputField;
 import com.vaadin.flow.component.shared.SelectionPreservationHandler;
 import com.vaadin.flow.component.shared.SelectionPreservationMode;
+import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.shared.ValidationUtil;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.component.shared.internal.ValidationController;
@@ -701,9 +702,7 @@ public class RadioButtonGroup<T>
     private void rebuild() {
         synchronized (dataProvider) {
             // Remove children in the default slot
-            getChildren()
-                    .filter(child -> !child.getElement().hasAttribute("slot"))
-                    .forEach(child -> child.getElement().removeFromParent());
+            SlotUtils.clearSlot(this, null);
 
             final AtomicInteger itemCounter = new AtomicInteger(0);
             getDataProvider().fetch(DataViewUtils.getQuery(this))

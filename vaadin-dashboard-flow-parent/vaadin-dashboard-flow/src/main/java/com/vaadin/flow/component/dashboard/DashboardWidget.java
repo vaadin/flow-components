@@ -160,9 +160,7 @@ public class DashboardWidget extends Component {
      * @return the content of the widget
      */
     public Component getContent() {
-        return getChildren().filter(
-                component -> !component.getElement().hasAttribute("slot"))
-                .findAny().orElse(null);
+        return SlotUtils.getComponentsInSlot(this, null).findAny().orElse(null);
     }
 
     /**
