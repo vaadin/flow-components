@@ -102,7 +102,17 @@ class GridSelectionSignalHelper {
 
         Registration listenerReg = target.addValueChangeListener(event -> {
             if (!fromSignal[0]) {
-                writeCallback.accept(target.getValue());
+                V newValue = target.getValue();
+                writeCallback.accept(newValue);
+                V signalValue = valueSignal.peek();
+                if (!Objects.equals(signalValue, newValue)) {
+                    fromSignal[0] = true;
+                    try {
+                        target.setValue(signalValue);
+                    } finally {
+                        fromSignal[0] = false;
+                    }
+                }
             }
         });
 

@@ -124,6 +124,21 @@ class GridSingleSelectSignalTest extends AbstractSignalsTest {
     }
 
     @Test
+    void bindValue_rejectedClientSelectionRevertsToSignalValue() {
+        grid.setItems("foo", "bar", "baz");
+        var signal = new ValueSignal<>("foo");
+        grid.asSingleSelect().bindValue(signal, value -> {
+        });
+        UI.getCurrent().add(grid);
+
+        ((GridSingleSelectionModel<String>) grid.getSelectionModel())
+                .selectFromClient("bar");
+
+        Assertions.assertEquals("foo", grid.asSingleSelect().getValue());
+        Assertions.assertEquals("foo", signal.peek());
+    }
+
+    @Test
     void bindValue_switchToMulti_bindingCleanedUp() {
         grid.setItems("foo", "bar", "baz");
         var signal = new ValueSignal<>("foo");
