@@ -1920,6 +1920,10 @@ public class Grid<T> extends Component implements HasStyle, HasSize,
                 && !(getSelectionModel() instanceof GridNoneSelectionModel)) {
             selectionPreservationHandler.handleDataChange(dataChangeEvent);
         }
+        if (getSelectionModel() instanceof AbstractGridMultiSelectionModel) {
+            ((AbstractGridMultiSelectionModel<T>) getSelectionModel())
+                    .updateSelectAllCheckboxState();
+        }
     }
 
     protected void initConnector() {

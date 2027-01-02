@@ -15,6 +15,7 @@
  */
 package com.vaadin.flow.component.grid;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -800,6 +801,7 @@ class AbstractGridMultiSelectionModelTest {
     @Test
     void setItemSelectableProvider_updatesSelectAllVisibility() {
         grid.setSelectionMode(SelectionMode.MULTI);
+        grid.setItems("foo", "bar");
 
         AbstractGridMultiSelectionModel<String> selectionModel = (AbstractGridMultiSelectionModel<String>) grid
                 .getSelectionModel();
@@ -825,6 +827,85 @@ class AbstractGridMultiSelectionModelTest {
         grid.setItemSelectableProvider(null);
         Assertions.assertFalse(selectionColumn.getElement()
                 .getProperty("_selectAllHidden", false));
+    }
+
+    @Test
+    void itemsChange_updatesSelectAllCheckboxStateAndVisibility() {
+        grid.setSelectionMode(SelectionMode.MULTI);
+        List<String> items = new ArrayList<>(List.of("A"));
+        var dataView = grid.setItems(items);
+        var selectionModel = (GridMultiSelectionModel<String>) grid
+                .getSelectionModel();
+        Element columnElement = getGridSelectionColumn(grid).getElement();
+
+        selectionModel.selectAll();
+        Assertions.assertTrue(
+                (boolean) columnElement.getPropertyRaw("selectAll"));
+        Assertions.assertFalse(
+                columnElement.getProperty("_selectAllHidden", false));
+
+        items.add("B");
+        dataView.refreshAll();
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("selectAll"));
+        Assertions.assertTrue(
+                (boolean) columnElement.getPropertyRaw("_indeterminate"));
+        Assertions.assertFalse(
+                columnElement.getProperty("_selectAllHidden", false));
+
+        items.clear();
+        dataView.refreshAll();
+        Assertions.assertTrue(
+                columnElement.getProperty("_selectAllHidden", false));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("selectAll"));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("_indeterminate"));
+    }
+
+    @Test
+    void emptyItems_thenClearSelection_keepsSelectAllUncheckedAndHidden() {
+        grid.setSelectionMode(SelectionMode.MULTI);
+        List<String> items = new ArrayList<>(List.of("A"));
+        var dataView = grid.setItems(items);
+        var selectionModel = (GridMultiSelectionModel<String>) grid
+                .getSelectionModel();
+        Element columnElement = getGridSelectionColumn(grid).getElement();
+
+        selectionModel.select("A");
+        items.clear();
+        dataView.refreshAll();
+        grid.asMultiSelect().setValue(Set.of());
+
+        Assertions.assertTrue(
+                columnElement.getProperty("_selectAllHidden", false));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("selectAll"));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("_indeterminate"));
+    }
+
+    @Test
+    void addingItemsToEmptyGrid_showsUncheckedSelectAll() {
+        grid.setSelectionMode(SelectionMode.MULTI);
+        List<String> items = new ArrayList<>();
+        var dataView = grid.setItems(items);
+        Element columnElement = getGridSelectionColumn(grid).getElement();
+
+        Assertions.assertTrue(
+                columnElement.getProperty("_selectAllHidden", false));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("selectAll"));
+
+        items.add("A");
+        dataView.refreshAll();
+
+        Assertions.assertFalse(
+                columnElement.getProperty("_selectAllHidden", false));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("selectAll"));
+        Assertions.assertFalse(
+                (boolean) columnElement.getPropertyRaw("_indeterminate"));
     }
 
     @Test
