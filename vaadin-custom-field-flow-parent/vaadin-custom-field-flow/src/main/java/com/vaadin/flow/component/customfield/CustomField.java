@@ -31,6 +31,8 @@ import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.shared.HasValidationProperties;
 import com.vaadin.flow.component.shared.InputField;
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.dom.SignalBinding;
+import com.vaadin.flow.signals.Signal;
 
 /**
  * A {@link HasValue} whose UI content can be constructed by the user, enabling
@@ -206,6 +208,48 @@ public abstract class CustomField<T> extends AbstractField<CustomField<T>, T>
     @Override
     public void setLabel(String label) {
         getElement().setProperty("label", label);
+    }
+
+    /**
+     * Sets the read-only state of this custom field.
+     * <p>
+     * This sets or removes the {@code readonly} attribute on the custom field
+     * element for styling purposes. It does not change the read-only state of
+     * the individual field components inside the custom field; set those
+     * components read-only separately.
+     *
+     * @param readOnly
+     *            whether the custom field is read-only
+     */
+    @Override
+    public void setReadOnly(boolean readOnly) {
+        getElement().setAttribute("readonly", readOnly);
+    }
+
+    /**
+     * Gets the read-only state of this custom field.
+     *
+     * @return {@code true} if the {@code readonly} attribute is present,
+     *         {@code false} otherwise
+     */
+    @Override
+    public boolean isReadOnly() {
+        return getElement().hasAttribute("readonly");
+    }
+
+    /**
+     * Binds a signal to the {@code readonly} attribute of this custom field.
+     * <p>
+     * As with {@link #setReadOnly(boolean)}, this does not change the read-only
+     * state of the individual field components inside the custom field.
+     *
+     * @param readOnlySignal
+     *            the signal to bind, not {@code null}
+     * @return the binding
+     */
+    @Override
+    public SignalBinding<Boolean> bindReadOnly(Signal<Boolean> readOnlySignal) {
+        return getElement().bindAttributeBoolean("readonly", readOnlySignal);
     }
 
     /**
