@@ -95,8 +95,37 @@ public abstract class AbstractGridMultiSelectionModel<T>
     }
 
     void updateSelectAllCheckboxVisibility() {
-        selectionColumn
-                .setSelectAllCheckBoxVisibility(isSelectAllCheckboxVisible());
+        selectionColumn.setSelectAllCheckBoxVisibility(
+                isSelectAllCheckboxVisible() && hasItems());
+    }
+
+    private boolean hasItems() {
+        if (isHierarchicalDataProvider()) {
+            return true;
+        }
+        DataProvider<T, ?> dataProvider = getGrid().getDataCommunicator()
+                .getDataProvider();
+        if (!dataProvider.isInMemory()) {
+            return true;
+        }
+        return getDataProviderSize() > 0;
+    }
+
+    void updateSelectAllCheckboxState() {
+        if (!isSelectAllCheckboxVisible()) {
+            return;
+        }
+        long size = getDataProviderSize();
+        boolean hierarchical = isHierarchicalDataProvider();
+        boolean lazy = !getGrid().getDataCommunicator().getDataProvider()
+                .isInMemory();
+        selectionColumn.setSelectAllCheckBoxVisibility(
+                size > 0 || hierarchical || lazy);
+        selectionColumn.setSelectAllCheckboxState(
+                !hierarchical && size > 0 && size == selected.size());
+        selectionColumn.setSelectAllCheckboxIndeterminateState(hierarchical
+                ? selected.size() > 0
+                : size > 0 && selected.size() > 0 && selected.size() < size);
     }
 
     private void insertSelectionColumn(Grid<T> grid,
@@ -133,18 +162,7 @@ public abstract class AbstractGridMultiSelectionModel<T>
         ComponentUtil.fireEvent(getGrid(), new ClientItemToggleEvent<>(
                 getGrid(), item, true, selectionColumn.isShiftKeyDown()));
 
-        if (!isSelectAllCheckboxVisible()) {
-            // Skip changing the state of Select All checkbox if it was
-            // meant to be hidden
-            return;
-        }
-
-        long size = getDataProviderSize();
-        selectionColumn.setSelectAllCheckboxState(
-                !isHierarchicalDataProvider() && size == selected.size());
-        selectionColumn.setSelectAllCheckboxIndeterminateState(
-                isHierarchicalDataProvider() ? selected.size() > 0
-                        : selected.size() > 0 && selected.size() < size);
+        updateSelectAllCheckboxState();
     }
 
     @Override
@@ -163,17 +181,8 @@ public abstract class AbstractGridMultiSelectionModel<T>
         ComponentUtil.fireEvent(getGrid(), new ClientItemToggleEvent<>(
                 getGrid(), item, false, selectionColumn.isShiftKeyDown()));
 
-        if (!isSelectAllCheckboxVisible()) {
-            // Skip changing the state of Select All checkbox if it was
-            // meant to be hidden
-            return;
-        }
-
-        long size = getDataProviderSize();
+        updateSelectAllCheckboxState();
         selectionColumn.setSelectAllCheckboxState(false);
-        selectionColumn.setSelectAllCheckboxIndeterminateState(
-                isHierarchicalDataProvider() ? selected.size() > 0
-                        : selected.size() > 0 && selected.size() < size);
     }
 
     @Override
@@ -349,8 +358,7 @@ public abstract class AbstractGridMultiSelectionModel<T>
     public void setSelectAllCheckboxVisibility(
             SelectAllCheckboxVisibility selectAllCheckboxVisibility) {
         this.selectAllCheckboxVisibility = selectAllCheckboxVisibility;
-        selectionColumn
-                .setSelectAllCheckBoxVisibility(isSelectAllCheckboxVisible());
+        updateSelectAllCheckboxVisibility();
     }
 
     @Override
@@ -538,12 +546,7 @@ public abstract class AbstractGridMultiSelectionModel<T>
         fireSelectionEvent(new MultiSelectionEvent<>(getGrid(),
                 getGrid().asMultiSelect(), oldSelection, userOriginated));
 
-        long size = getDataProviderSize();
-        selectionColumn.setSelectAllCheckboxState(
-                !isHierarchicalDataProvider() && size == selected.size());
-        selectionColumn.setSelectAllCheckboxIndeterminateState(
-                isHierarchicalDataProvider() ? selected.size() > 0
-                        : selected.size() > 0 && selected.size() < size);
+        updateSelectAllCheckboxState();
     }
 
     private Map<Object, T> mapItemsById(Set<T> items) {
