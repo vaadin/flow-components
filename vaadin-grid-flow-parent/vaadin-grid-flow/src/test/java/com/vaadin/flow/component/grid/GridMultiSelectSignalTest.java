@@ -120,6 +120,22 @@ class GridMultiSelectSignalTest extends AbstractSignalsTest {
     }
 
     @Test
+    void bindValue_rejectedClientSelectionRevertsToSignalValue() {
+        grid.setItems("foo", "bar", "baz");
+        grid.setSelectionMode(Grid.SelectionMode.MULTI);
+        var signal = new ValueSignal<>(Set.of("foo"));
+        grid.asMultiSelect().bindValue(signal, value -> {
+        });
+        UI.getCurrent().add(grid);
+
+        ((GridMultiSelectionModel<String>) grid.getSelectionModel())
+                .selectFromClient("bar");
+
+        Assertions.assertEquals(Set.of("foo"), grid.asMultiSelect().getValue());
+        Assertions.assertEquals(Set.of("foo"), signal.peek());
+    }
+
+    @Test
     void bindValue_switchToSingle_bindingCleanedUp() {
         grid.setItems("foo", "bar", "baz");
         grid.setSelectionMode(Grid.SelectionMode.MULTI);
