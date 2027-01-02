@@ -100,6 +100,13 @@ class MultiSelectListBoxTest {
     }
 
     @Test
+    void updateSelection_overlappingAddedAndRemovedItems_keepsAddedItem() {
+        listBox.setValue(createSet(foo));
+        listBox.updateSelection(createSet(foo, bar), createSet(foo));
+        Assertions.assertEquals(createSet(foo, bar), listBox.getValue());
+    }
+
+    @Test
     void setValue_eventFired() {
         listBox.setValue(createSet(foo));
         assertValueChangeEvents(createSet(foo));
