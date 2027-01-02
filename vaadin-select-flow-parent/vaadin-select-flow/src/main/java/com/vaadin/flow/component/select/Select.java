@@ -48,6 +48,8 @@ import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasValidationProperties;
 import com.vaadin.flow.component.shared.InputField;
+import com.vaadin.flow.component.shared.SelectionPreservationHandler;
+import com.vaadin.flow.component.shared.SelectionPreservationMode;
 import com.vaadin.flow.component.shared.ValidationUtil;
 import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.component.shared.internal.ValidationController;
@@ -171,6 +173,8 @@ public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
     private ValidationController<Select<T>, T> validationController = new ValidationController<>(
             this);
 
+    private SelectionPreservationHandler<T> selectionPreservationHandler;
+
     /**
      * Constructs a select.
      */
@@ -191,6 +195,8 @@ public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
         getElement().appendChild(listBox.getElement());
 
         addValueChangeListener(e -> validate());
+
+        initSelectionPreservationHandler();
 
         getElement().addPropertyChangeListener("opened", event -> fireEvent(
                 new OpenedChangeEvent(this, event.isUserOriginated())));
@@ -744,6 +750,36 @@ public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
                 this::identifierProviderChanged, (filter, sorting) -> reset());
     }
 
+    /**
+     * Gets the selection preservation mode.
+     *
+     * @return the selection preservation mode
+     *
+     * @see #setSelectionPreservationMode(SelectionPreservationMode)
+     * @since 25.5
+     */
+    public SelectionPreservationMode getSelectionPreservationMode() {
+        return selectionPreservationHandler.getSelectionPreservationMode();
+    }
+
+    /**
+     * Sets the selection preservation mode. Determines what happens with the
+     * selection when {@link DataProvider#refreshAll} is called. The selection
+     * is discarded in any case when a new data provider is set. The default is
+     * {@link SelectionPreservationMode#DISCARD}.
+     *
+     * @param selectionPreservationMode
+     *            the selection preservation mode to switch to, not {@code null}
+     *
+     * @see SelectionPreservationMode
+     * @since 25.5
+     */
+    public void setSelectionPreservationMode(
+            SelectionPreservationMode selectionPreservationMode) {
+        selectionPreservationHandler
+                .setSelectionPreservationMode(selectionPreservationMode);
+    }
+
     @Override
     public void onEnabledStateChanged(boolean enabled) {
         getElement().setProperty("disabled", !enabled);
@@ -1059,12 +1095,15 @@ public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
                 .map(child -> (VaadinItem<T>) child);
     }
 
-    @SuppressWarnings("unchecked")
     private void reset() {
         keyMapper.removeAll();
         listBox.removeAll();
         clear();
+        rebuild();
+    }
 
+    @SuppressWarnings("unchecked")
+    private void rebuild() {
         if (isEmptySelectionAllowed()) {
             addEmptySelectionItem();
         }
@@ -1099,8 +1138,41 @@ public class Select<T> extends AbstractSinglePropertyField<Select<T>, T>
                         updateItem(item);
                     });
         } else {
-            reset();
+            keyMapper.removeAll();
+            listBox.removeAll();
+            selectionPreservationHandler.handleDataChange(event);
+            rebuild();
+            // Re-sync the presentation value so the element property uses the
+            // new keys matching the rebuilt items.
+            setPresentationValue(getValue());
         }
+    }
+
+    private void initSelectionPreservationHandler() {
+        selectionPreservationHandler = new SelectionPreservationHandler<>(
+                SelectionPreservationMode.DISCARD) {
+
+            @Override
+            public void onPreserveAll(DataChangeEvent<T> dataChangeEvent) {
+                // NO-OP
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public void onPreserveExisting(DataChangeEvent<T> dataChangeEvent) {
+                T initialValue = getValue();
+                if (getDataProvider().fetch(DataViewUtils.getQuery(Select.this))
+                        .noneMatch(
+                                item -> valueEquals((T) item, initialValue))) {
+                    clear();
+                }
+            }
+
+            @Override
+            public void onDiscard(DataChangeEvent<T> dataChangeEvent) {
+                clear();
+            }
+        };
     }
 
     private void addEmptySelectionItem() {

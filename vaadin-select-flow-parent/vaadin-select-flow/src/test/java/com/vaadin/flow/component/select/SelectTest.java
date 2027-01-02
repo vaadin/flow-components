@@ -41,6 +41,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.select.data.SelectListDataView;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.InputField;
+import com.vaadin.flow.component.shared.SelectionPreservationMode;
 import com.vaadin.flow.data.provider.DataProvider;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
@@ -691,6 +692,122 @@ class SelectTest {
     }
 
     @Test
+    void setSelectionPreservationMode_getSelectionPreservationMode() {
+        Assertions.assertEquals(SelectionPreservationMode.DISCARD,
+                select.getSelectionPreservationMode());
+
+        select.setSelectionPreservationMode(
+                SelectionPreservationMode.PRESERVE_EXISTING);
+        Assertions.assertEquals(SelectionPreservationMode.PRESERVE_EXISTING,
+                select.getSelectionPreservationMode());
+
+        select.setSelectionPreservationMode(
+                SelectionPreservationMode.PRESERVE_ALL);
+        Assertions.assertEquals(SelectionPreservationMode.PRESERVE_ALL,
+                select.getSelectionPreservationMode());
+
+        NullPointerException exception = Assertions.assertThrows(
+                NullPointerException.class,
+                () -> select.setSelectionPreservationMode(null));
+        Assertions.assertEquals("Selection preservation mode cannot be null.",
+                exception.getMessage());
+    }
+
+    @Test
+    void discardSelectionOnDataChange_noExtraChangeEventsFired() {
+        List<HasValue.ValueChangeEvent<String>> events = new ArrayList<>();
+        select.addValueChangeListener(events::add);
+        List<String> items = new ArrayList<>(
+                Arrays.asList("Item 1", "Item 2", "Item 3"));
+        select.setItems(items);
+        select.setSelectionPreservationMode(SelectionPreservationMode.DISCARD);
+
+        select.setValue(items.get(0));
+        events.clear();
+
+        select.getDataProvider().refreshAll();
+
+        Assertions.assertNull(select.getValue());
+        Assertions.assertEquals(1, events.size());
+    }
+
+    @Test
+    void preserveExistingSelectionOnDataChange_noExtraChangeEventsFired() {
+        List<HasValue.ValueChangeEvent<String>> events = new ArrayList<>();
+        select.addValueChangeListener(events::add);
+        List<String> items = new ArrayList<>(
+                Arrays.asList("Item 1", "Item 2", "Item 3"));
+        SelectListDataView<String> dataView = select.setItems(items);
+        select.setSelectionPreservationMode(
+                SelectionPreservationMode.PRESERVE_EXISTING);
+
+        select.setValue("Item 2");
+        events.clear();
+        String oldKey = select.getElement().getProperty("value");
+
+        dataView.removeItem("Item 1");
+        Assertions.assertEquals("Item 2", select.getValue());
+        Assertions.assertTrue(events.isEmpty());
+        String newKey = select.getElement().getProperty("value");
+        Assertions.assertEquals(itemKey(select, 0), newKey);
+        Assertions.assertNotEquals(oldKey, newKey);
+
+        dataView.addItem("Item 4");
+        Assertions.assertEquals("Item 2", select.getValue());
+        Assertions.assertTrue(events.isEmpty());
+        Assertions.assertEquals(itemKey(select, 0),
+                select.getElement().getProperty("value"));
+
+        dataView.refreshAll();
+        Assertions.assertEquals("Item 2", select.getValue());
+        Assertions.assertTrue(events.isEmpty());
+
+        dataView.removeItem("Item 2");
+        Assertions.assertNull(select.getValue());
+        Assertions.assertEquals(1, events.size());
+    }
+
+    @Test
+    void preserveAllSelectionOnDataChange_noExtraChangeEventsFired() {
+        List<HasValue.ValueChangeEvent<String>> events = new ArrayList<>();
+        select.addValueChangeListener(events::add);
+        List<String> items = new ArrayList<>(
+                Arrays.asList("Item 1", "Item 2", "Item 3"));
+        select.setItems(items);
+        select.setSelectionPreservationMode(
+                SelectionPreservationMode.PRESERVE_ALL);
+
+        select.setValue("Item 1");
+        events.clear();
+
+        select.getDataProvider().refreshAll();
+        Assertions.assertEquals("Item 1", select.getValue());
+        Assertions.assertTrue(events.isEmpty());
+
+        items.remove("Item 2");
+        select.getDataProvider().refreshAll();
+        Assertions.assertEquals("Item 1", select.getValue());
+        Assertions.assertTrue(events.isEmpty());
+
+        items.remove("Item 1");
+        select.getDataProvider().refreshAll();
+        Assertions.assertEquals("Item 1", select.getValue());
+        Assertions.assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void setItems_discardsSelectionWhenPreservingExisting() {
+        select.setItems("Item 1", "Item 2");
+        select.setSelectionPreservationMode(
+                SelectionPreservationMode.PRESERVE_EXISTING);
+        select.setValue("Item 1");
+
+        select.setItems("Item 1", "Item 2");
+
+        Assertions.assertNull(select.getValue());
+    }
+
+    @Test
     void elementHasValue_wrapIntoField_doesNotThrow() {
         Element element = new Element("vaadin-select");
         element.setProperty("value", "foo");
@@ -1049,6 +1166,11 @@ class SelectTest {
 
     private Element getListBoxChild(int index) {
         return getListBox().getChild(index);
+    }
+
+    private static String itemKey(Select<?> select, int index) {
+        return select.getElement().getChild(0).getChild(index)
+                .getProperty("value");
     }
 
     private Element getListBox() {
