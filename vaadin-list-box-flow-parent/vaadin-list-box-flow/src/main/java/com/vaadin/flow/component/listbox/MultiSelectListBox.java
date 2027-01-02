@@ -149,8 +149,8 @@ public class MultiSelectListBox<T>
     @Override
     public void updateSelection(Set<T> addedItems, Set<T> removedItems) {
         Set<T> value = new HashSet<>(getValue());
-        value.addAll(addedItems);
         value.removeAll(removedItems);
+        value.addAll(addedItems);
         setValue(value);
     }
 
