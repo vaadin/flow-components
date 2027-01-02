@@ -47,6 +47,15 @@ class ListBoxUnitTest {
     }
 
     @Test
+    void setTooltipTextBeforeSetItems_preservesTooltipElement() {
+        listBox.setTooltipText("Tooltip for list box");
+        listBox.setItems(ITEM1, ITEM2);
+
+        Assertions.assertTrue(listBox.getElement().getChildren()
+                .anyMatch(child -> "vaadin-tooltip".equals(child.getTag())));
+    }
+
+    @Test
     void getValue_returnsNull() {
         Assertions.assertNull(listBox.getValue());
     }

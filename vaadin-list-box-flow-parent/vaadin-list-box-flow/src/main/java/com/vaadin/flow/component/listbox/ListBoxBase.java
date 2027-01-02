@@ -288,7 +288,7 @@ public abstract class ListBoxBase<C extends ListBoxBase<C, ITEM, VALUE>, ITEM, V
 
     @SuppressWarnings("unchecked")
     void rebuild() {
-        removeAll();
+        getItemComponents().forEach(this::remove);
 
         synchronized (dataProvider) {
             final AtomicInteger itemCounter = new AtomicInteger(0);
