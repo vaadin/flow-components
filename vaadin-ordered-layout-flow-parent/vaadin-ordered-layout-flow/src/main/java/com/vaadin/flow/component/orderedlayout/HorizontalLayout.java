@@ -33,7 +33,9 @@ import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.ElementDetachEvent;
 import com.vaadin.flow.dom.ElementDetachListener;
+import com.vaadin.flow.internal.nodefeature.SignalBindingFeature;
 import com.vaadin.flow.shared.Registration;
+import com.vaadin.flow.signals.BindingActiveException;
 
 /**
  * Horizontal Layout places components side-by-side in a row. By default, it has
@@ -372,6 +374,7 @@ public class HorizontalLayout extends Component implements ThemableLayout,
      * @since 24.7
      */
     public void addToStart(Collection<Component> components) {
+        verifyNoActiveBinding("addToStart");
         var idx = getChildren().filter((child) -> {
             var slotName = child.getElement().getAttribute("slot");
             return slotName == null;
@@ -420,6 +423,7 @@ public class HorizontalLayout extends Component implements ThemableLayout,
      */
     public void addToMiddle(Collection<Component> components) {
         Objects.requireNonNull(components, "Components should not be null");
+        verifyNoActiveBinding("addToMiddle");
 
         var idx = getChildren().filter((child) -> {
             var slotName = child.getElement().getAttribute("slot");
@@ -479,6 +483,7 @@ public class HorizontalLayout extends Component implements ThemableLayout,
      */
     public void addToEnd(Collection<Component> components) {
         Objects.requireNonNull(components, "Components should not be null");
+        verifyNoActiveBinding("addToEnd");
 
         components.stream()
                 .map(component -> Objects.requireNonNull(component,
@@ -495,6 +500,21 @@ public class HorizontalLayout extends Component implements ThemableLayout,
                 });
 
         updateChildDetachListeners();
+    }
+
+    private void verifyNoActiveBinding(String methodName) {
+        getElement().getNode()
+                .getFeatureIfInitialized(SignalBindingFeature.class)
+                .ifPresent(feature -> {
+                    if (feature.hasBinding(SignalBindingFeature.TEXT)) {
+                        throw new BindingActiveException(methodName
+                                + " is not allowed while a binding for text exists.");
+                    }
+                    if (feature.hasBinding(SignalBindingFeature.CHILDREN)) {
+                        throw new BindingActiveException(methodName
+                                + " is not allowed while a binding for children exists.");
+                    }
+                });
     }
 
     private Map<Element, Registration> childDetachListenerMap = new HashMap<>();
